@@ -760,10 +760,17 @@ test('B-013: las fuentes corregidas apuntan a los registros verificados y ningun
   assert.equal(K.SOURCES.SPIERING_2021, undefined, 'la cita SPIERING_2021 no se pudo verificar y se reemplazó');
   assert.equal(K.SOURCES.SPIERING_MANT_2021.url, 'https://pubmed.ncbi.nlm.nih.gov/33629972/');
   assert.match(K.SOURCES.SPIERING_MANT_2021.title, /J Strength Cond Res 2021;35\(5\):1449-58/);
-  assert.match(K.SOURCES.SPIERING_MANT_2021.title, /solo se leyó el resumen/);
+  assert.match(K.SOURCES.SPIERING_MANT_2021.title, /se leyó el texto completo/);
   assert.equal(K.SOURCES.SILBERNAGEL_2007.url, 'https://pubmed.ncbi.nlm.nih.gov/17307888/');
   assert.match(K.SOURCES.SILBERNAGEL_2007.title, /Am J Sports Med 2007;35\(6\):897-906/);
-  assert.match(K.SOURCES.SILBERNAGEL_2007.title, /de pago y no se leyó/);
+  assert.match(K.SOURCES.SILBERNAGEL_2007.title, /Se leyó el texto completo \(pp\. 899 y 902\)/);
+  // DEC-045: las lecturas de la descarga están en la pestaña Fuentes, con su alcance.
+  ['ACSM_2026', 'KEOGH_2017', 'NSCA_5', 'BELL_2023', 'BELL_2025', 'ROGERSON_2024', 'COLEMAN_2024', 'PANCAR_2026'].forEach(id => assert.match(K.SOURCES[id].title, /Se leyó/, id));
+  assert.match(K.SOURCES.HELMS_TRAIN.title, /No se leyó el texto completo/);
+  // Los identificadores de las fuentes nuevas, comprobados en PubMed y Crossref.
+  const pmid = n => `https://pubmed.ncbi.nlm.nih.gov/${n}/`;
+  assert.deepEqual(['ACSM_2026', 'KEOGH_2017', 'BELL_2023', 'BELL_2025', 'ROGERSON_2024', 'COLEMAN_2024', 'PANCAR_2026'].map(id => K.SOURCES[id].url),
+    [pmid(41843416), pmid(27328853), pmid(37730925), 'https://doi.org/10.1519/SSC.0000000000000910', pmid(38499934), pmid(38274324), pmid(41730991)]);
   // El umbral de dolor vive en el registro del núcleo nuevo, con la misma fuente y nivel.
   const r = REGISTRO.REGLAS.find(x => x.id === 'UMBRAL_DOLOR_BANDERA');
   assert.deepEqual(r.fuentes, ['SILBERNAGEL_2007']);

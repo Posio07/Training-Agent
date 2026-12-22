@@ -1,8 +1,10 @@
-# Registro simplificado: de 77 criterios E4 a 5
+# Registro simplificado de los criterios E4
 
 Aprobado por Emanuel en el chat del proyecto el 2026-12-22 (siete decisiones, todas "sí"). Según CLAUDE.md, cada DEC nace `Propuesto` y solo pasa a `Aceptado` con su comentario en el PR.
 
 Base analizada: `main` en 388bde6, `ifbb-pro-agent/js/core-v2/registro.js` (83 reglas, 77 E4).
+
+**Meta (Emanuel, 2026-12-22; reemplaza la de pasar de 77 criterios E4 a 5):** quedarán al menos 11 criterios E4. La meta es que cada E4 diga qué parte tiene fuente y qué parte es criterio de la app. No se amplía la escala para llegar a 5. Detalle en `docs/research/validacion-literatura.md`.
 
 **Principio que guía todo:** una regla de entrenamiento se queda si tiene fuente. Si no la tiene, se quita, se fusiona, pasa a ajuste del usuario o a cálculo. Lo que siga siendo criterio propio lo dice abiertamente. No se agregan reglas nuevas sin fuente.
 
@@ -15,24 +17,29 @@ Base analizada: `main` en 388bde6, `ifbb-pro-agent/js/core-v2/registro.js` (83 r
 | SPIERING | Spiering et al. 2021, J Strength Cond Res 35(5):1449-1458, PMID 33629972 | Texto completo |
 | SILBERNAGEL | Silbernagel et al. 2007, Am J Sports Med 35(6):897-906, PMID 17307888 | Texto completo |
 | KEOGH | Keogh y Winwood 2017, Sports Med 47(3):479-501, PMID 27328853 | Manuscrito aceptado; se citan páginas del PDF |
+| BELL 2023 | Bell et al. 2023, Sports Med Open 9(1):87, PMID 37730925 | Texto completo, sin material suplementario |
+| BELL 2025 | Bell et al. 2025, Strength Cond J, doi 10.1519/SSC.0000000000000910 | Texto completo, sin material suplementario |
+| ROGERSON | Rogerson et al. 2024, Sports Med Open 10(1):26, PMID 38499934 | Texto completo, sin material suplementario |
+| COLEMAN | Coleman et al. 2024, PeerJ 12:e16777, PMID 38274324 | Texto completo, sin material suplementario |
+| PANCAR | Pancar et al. 2026, Sci Rep 16:10299, PMID 41730991 | Texto completo, sin material suplementario |
 
 - Las páginas de NSCA son las del PDF completo (1 a 1876), no las impresas.
 - NSCA es un manual para atletas, no un estudio. Lleva su propia etiqueta, por debajo de E1. El nombre y el lugar de esa etiqueta en la escala los propone el DEC de la fase 1.
 - Si NSCA y ACSM chocan, manda ACSM.
 - Helms 2015 no se leyó completo. No se sube de nivel ninguna regla por esa fuente.
 
-## Las 28 reglas que quedan con fuente
+## Reglas con alguna fuente (en varias, la fuente no fija el número)
 
 | Regla | Valor hoy | Valor nuevo | Fuente |
 | --- | --- | --- | --- |
 | NECESIDAD_SEMANAL_POR_NIVEL | 18/14/10 | igual; el 14 es punto medio, sin fuente propia | ACSM 856, 865 |
 | REZAGADOS_TOPE_SERIES | 20, solo rezagados | 20 para todos los músculos | ACSM 865 |
 | FACTOR_PISO_MANTENIMIENTO | 0,5 | igual | SPIERING 1456 (33-66 % menos volumen) |
-| SERIES_MIN_POR_EJERCICIO | 2 | igual | ACSM 865 |
+| SERIES_MIN_POR_EJERCICIO | 2 | igual; E1 como mínimo por ejercicio | ACSM 865 |
 | SERIES_MIN_PATRON_PRINCIPAL | 4 | 3 | NSCA 1249 |
 | MAX_SERIES_POR_EJERCICIO | 5 | igual | NSCA 1250 (3-6) |
 | PESO_SERIE_INDIRECTA | 0,5 | igual | Pelland 2026, ya citado en el registro |
-| SUB_PATRONES_POR_MUSCULO | mapa | igual; se presenta como equilibrio, no como exigencia de la evidencia | ACSM 866; NSCA 1208 |
+| SUB_PATRONES_POR_MUSCULO | mapa | igual, E4; se presenta como equilibrio, no como exigencia de la evidencia | ACSM 866 (horizontal y vertical en el tren superior; en el mapa solo toca la espalda) |
 | ORDEN_POR_DEMANDA | sí | igual | NSCA 1218; KEOGH PDF 28; ACSM 855 |
 | DIAS_POR_SEMANA | 3-6 | novato 2-3, intermedio 3-4, avanzado 4-6 como recomendación; la app acepta 2-6 | NSCA 1213; ACSM 862 |
 | INTENSIDAD_REPETICIONES_PRINCIPAL | 6-12 | igual | NSCA 1249 |
@@ -46,8 +53,8 @@ Base analizada: `main` en 388bde6, `ifbb-pro-agent/js/core-v2/registro.js` (83 r
 | DESCANSO_TOP_SET_S | 180 | igual | NSCA 1253 (2-5 min) |
 | PROGRESION_DOBLE | rango alto en todas las series | subir al hacer 2 repeticiones o más sobre el objetivo en la última serie, en 2 sesiones seguidas y con buena técnica | NSCA 1241-1242 |
 | PROGRESION_CARGA_TREN_SUPERIOR | 2-5 % | regla única, 2,5-10 %, menor en tren superior; renombrar | NSCA 1242-1243 |
-| DESCARGA_INTERVALO_SEMANAS | 4-6 | 3 semanas de carga y la 4.ª de descarga | NSCA 1591, 1599, 1602 (práctica aceptada, no efecto demostrado) |
-| DESCARGA_REDUCCION_VOLUMEN_PORCENTAJE | 50 | igual | SPIERING 1456 (30-70 %); NSCA 1189 |
+| DESCARGA_INTERVALO_SEMANAS | 4-6 | igual, E4 | BELL 2023 p. 2 (4-6); ROGERSON (media 5,6); BELL 2025 tabla 3 (4-8). Práctica habitual, no efecto demostrado |
+| DESCARGA_REDUCCION_VOLUMEN_PORCENTAJE | 50 | igual, E4 | BELL 2025 tabla 3 (40-60 % con necesidad de recuperación moderada; opinión experta) |
 | DESCARGA_DURACION_SEMANAS | 1 | igual | NSCA 1599 |
 | UMBRAL_DOLOR_BANDERA | 5 | igual, como techo | SILBERNAGEL 899, 902 (solo tendón de Aquiles; extrapolado a otras zonas) |
 | DOLOR_SESIONES_MINIMAS | 2 | pasa a seguimiento: ceder a la mañana siguiente y no subir de semana a semana; renombrar | SILBERNAGEL 899; NSCA 1652 |
@@ -56,14 +63,14 @@ Base analizada: `main` en 388bde6, `ifbb-pro-agent/js/core-v2/registro.js` (83 r
 
 CARDIO_MINIMO_SALUD (150 min, OMS, E1) pasa a ser la meta para todos los perfiles.
 
-## Los 5 criterios que quedan (E4, dichos como criterio)
+## Criterios propios, sin fuente para el valor (E4)
 
 MAX_LUMBAR_ALTA_POR_SESION (1), MAX_SERIES_LUMBAR_MEDIA_POR_SESION (8), FACTOR_NECESIDAD_ENFASIS (1,25), FACTOR_NECESIDAD_GRUPO_CHICO (0,6), EXCLUSIONES_POR_LESION (lista).
 
 ## Dejan de ser reglas de entrenamiento (8)
 
 - Ajustes del usuario: TIEMPO_DISPONIBLE_POR_DEFECTO_MIN, MAX_EJERCICIOS_PRIORITARIOS, ENFASIS_POR_DIVISION (plantilla editable).
-- Cálculos: SEGUNDOS_EJECUCION_SERIE, FACTOR_UNILATERAL, PESO_SIN_RELACION, ORDEN_EVIDENCIA, DIVISOR_1RM_EPLEY (estimar solo con 10 repeticiones o menos, NSCA 1225).
+- Cálculos: SEGUNDOS_EJECUCION_SERIE, FACTOR_UNILATERAL, PESO_SIN_RELACION, ORDEN_EVIDENCIA, DIVISOR_1RM_EPLEY (estimar solo con menos de 10 repeticiones; según NSCA 1225 es más preciso así y con más del 75 % del 1RM).
 
 ## Fases: un PR por fase, siempre desde `main` ya actualizado
 
@@ -113,7 +120,9 @@ Al salir el press banca, el día de empuje con lesión de hombro queda sin top s
 Las aperturas (`chest.fly_cable`, `chest.fly_pecdeck`) con lesión de hombro **no están aprobadas**: medir y proponer, sin implementar.
 
 ### Fase 3. Textos y prescripción por ejercicio
-INTENSIDAD_*, REPS_RANGO_* (quedan dos rangos: 6-12 y 8-15; vacuum y paseo del granjero llevan su etiqueta en el catálogo), PROGRESION_* y DESCARGA_*. Quitar DESCARGA_CAIDAS_DE_RENDIMIENTO_SESIONES y PROGRESION_CARGA_TREN_INFERIOR.
+INTENSIDAD_*, REPS_RANGO_* (quedan dos rangos: 6-12 y 8-15; vacuum y paseo del granjero llevan su etiqueta en el catálogo), PROGRESION_* y DESCARGA_*. Quitar PROGRESION_CARGA_TREN_INFERIOR.
+De DESCARGA_CAIDAS_DE_RENDIMIENTO_SESIONES se quita el número 2, pero se conserva adelantar la descarga por fatiga o bajo rendimiento. El intervalo de descarga se queda en 4-6 semanas (no pasa a 3 de carga y la 4.ª de descarga).
+Texto de descarga propuesto: «Cada 4-6 semanas, o antes si baja tu rendimiento o acumulas mucha fatiga, puedes hacer una semana con la mitad de las series y el mismo peso. Es una recomendación, no una obligación.»
 Quitar BACKOFF_REDUCCION_PORCENTAJE: el back-off pasa a ser serie de hipertrofia al 67-80 %. Ojo: la validación A5 de `dolor.js` usa ese número; proponer qué la reemplaza antes de tocarla.
 Corregir la frase de descarga de `textos.js`: con un valor distinto de 50 dice "reduce el volumen al X %", que significa otra cosa.
 
