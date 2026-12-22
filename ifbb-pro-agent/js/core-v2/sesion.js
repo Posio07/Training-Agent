@@ -35,7 +35,7 @@
     const cat = catalogo || CATALOGO;
     const ej = planSesion.ejercicios[indice];
     if (!ej) throw new Error('Ejercicio inexistente: ' + indice);
-    const enSesion = new Set(planSesion.ejercicios.map(e => e.varianteId));
+    const enSesion = new Set(planSesion.ejercicios.filter(e => !e.omitido).map(e => e.varianteId));
     const ultima = ultimaVariante(workouts, ej.patron, cat);
     return cat.VARIANTES.filter(v => v.patron === ej.patron && habilitada(v, perfil, cat) && (v.id === ej.varianteId || !enSesion.has(v.id)))
       .map(v => ({ varianteId: v.id, nombre: v.nombre, planificada: v.id === ej.varianteId, ultimaUsada: v.id === ultima }));
@@ -92,7 +92,7 @@
     const opciones = variantesDelEjercicio(planSesion, indice, perfil, [], cat);
     const avisos = [];
     if (!opciones.some(o => o.varianteId === varianteId)) avisos.push({ regla: 'no-disponible', texto: 'Esa variante no está disponible para este perfil o ya está en la sesión.' });
-    const otrasAltas = planSesion.ejercicios.filter((e, i) => i !== indice && lumbarAlta(cat, e.varianteId)).length;
+    const otrasAltas = planSesion.ejercicios.filter((e, i) => i !== indice && !e.omitido && lumbarAlta(cat, e.varianteId)).length;
     if (lumbarAlta(cat, varianteId) && otrasAltas >= valor('MAX_LUMBAR_ALTA_POR_SESION')) avisos.push({ regla: 'A2', texto: 'Con esta variante la sesión tendría dos ejercicios de demanda lumbar alta.' });
     if (ej.topSet && !nueva.topSetElegible) avisos.push({ regla: 'top-set', texto: 'Esta variante no es elegible para el top set (DEC-008): el ejercicio pasa a series normales.' });
     return { permitido: avisos.every(a => a.regla !== 'no-disponible'), avisos };

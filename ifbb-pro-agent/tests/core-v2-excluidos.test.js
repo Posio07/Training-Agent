@@ -73,6 +73,9 @@ test('sesión en curso: sin series se cambia; con series registradas queda y se 
   const c = enCurso('lower_back', 'quads.squat_back');
   PANTALLA.corregirSesionEnCurso(c.rec, c.p);
   assert.equal(c.rec.exercises[c.j].sets.length, 0);
+  // Cambiar de variante otro ejercicio después de omitir uno: cada ejercicio sigue en su lugar.
+  const otra = PANTALLA.prepararSesion(c.p, c.rec.dayIndex, { sesion: c.rec.sesionBase || c.rec.planSesion, hoy: '2026-12-22' });
+  assert.deepEqual(otra.ejercicios.map(e => e.pattern), c.rec.exercises.map(e => e.pattern));
   assert.ok(SS.isValid(c.rec));
 });
 
