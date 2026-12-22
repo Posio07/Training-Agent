@@ -654,10 +654,10 @@
     view.innerHTML = `
       <div class="card accent">
         <h2>Fuentes utilizadas</h2>
-        <p class="muted">Todas las cifras del plan proceden de estas referencias: revisiones sistemáticas, metaanálisis, posicionamientos oficiales de sociedades científicas (ISSN, ACSM), organismos reguladores y el reglamento federativo. No se usan blogs, foros ni opiniones de influencers. Las reglas de seguridad propias de la app (límite de déficit al 30 % y suelo en el gasto en reposo) se señalan como tales cuando se aplican.</p>
+        <p class="muted">Estas son las referencias de la app y, donde se indica, cuánto se leyó de cada una. No todas las cifras del plan salen de un estudio: algunas vienen de un manual o de opinión experta, y otras son criterio propio de la app. No se usan blogs, foros ni opiniones de influencers. Las reglas de seguridad propias de la app (límite de déficit al 30 % y suelo en el gasto en reposo) se señalan como tales cuando se aplican.</p>
       </div>
       <div class="card">
-        ${list.map(s => `<div class="source-item"><div class="k">${esc(s.type)} · ${esc(s.id)}</div><div class="t">${esc(s.short)}</div><div class="muted">${esc(s.title)}</div><a href="${esc(s.url)}" target="_blank" rel="noopener">Ver referencia</a></div>`).join('')}
+        ${list.map(s => `<div class="source-item"><div class="k">${esc(s.type)} · ${esc(s.id)}</div><div class="t">${esc(s.short)}</div><div class="muted">${esc(s.title)}</div>${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">Ver referencia</a>` : ''}</div>`).join('')}
       </div>
       <div class="card">
         <h3>Limitaciones conocidas</h3>
