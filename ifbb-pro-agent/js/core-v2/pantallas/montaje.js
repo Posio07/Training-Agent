@@ -70,15 +70,17 @@
         for (const k of new Set(fd.keys())) campos[k] = PERFIL.CAMPOS_LISTA.includes(k) ? fd.getAll(k) : fd.get(k);
         const r = PERFIL.leerPerfil(campos, editando && editando.data);
         if (r.errores.length) { q('#form-errors').innerHTML = r.errores.map(x => `<div class="alert danger">${esc(x)}</div>`).join(''); return; }
+        let mensaje = 'Perfil guardado';
         if (editando) {
           // El plan guardado solo se regenera si cambió algo de lo que lo define (paso 3.1).
-          ALMACEN.actualizarDatos(editando, r.datos, { planId: ctx.id(), ahora: ctx.ahora() });
+          const regenerado = ALMACEN.actualizarDatos(editando, r.datos, { planId: ctx.id(), ahora: ctx.ahora() });
+          if (regenerado && editando.planGuardado.cambioPorLesion) mensaje = 'Perfil guardado. Tu plan cambió por la lesión: revísalo en Entreno.';
           alm.activeId = editando.id;
         } else {
           const p = ALMACEN.crearPerfil(r.datos, { id: ctx.id(), planId: ctx.id(), ahora: ctx.ahora() });
           alm.profiles.push(p); alm.activeId = p.id;
         }
-        guardar(); ctx.aviso('Perfil guardado'); ir('plan');
+        guardar(); ctx.aviso(mensaje); ir('plan');
       };
     }
 
@@ -96,9 +98,12 @@
       // no traer `health` (por ejemplo, uno importado) y el tamizaje lo necesita armado.
       const salud = ENGINE.computeHealthScreen(ENGINE.normalizeProfile(p.data));
       if (salud.blocked) { raiz.innerHTML = ''; ctx.pantallaBloqueo(raiz, p, salud); return; }
-      raiz.innerHTML = `<div id="entreno">${ENTRENO.htmlEntreno({ datos: p.data, guardado: p.planGuardado, siguiente: ctx.siguiente ? ctx.siguiente(p) : 0 })}</div>`;
+      raiz.innerHTML = `<div id="entreno">${ENTRENO.htmlEntreno({ datos: p.data, workouts: p.workouts, guardado: p.planGuardado, siguiente: ctx.siguiente ? ctx.siguiente(p) : 0 })}</div>`;
       const regenerar = () => { p.planGuardado = PLAN.regenerar(p.data, { id: ctx.id(), ahora: ctx.ahora() }); p.updatedAt = ctx.ahora(); guardar(); ctx.aviso('Plan regenerado'); renderPlan(); };
       raiz.querySelectorAll('[data-regenerar], [data-aplicar-version]').forEach(b => b.onclick = regenerar);
+      // DEC-046: "Ahora no" calla la pregunta hasta la próxima versión del generador; "Entendido" cierra el aviso del cambio por lesión.
+      raiz.querySelectorAll('[data-ahora-no]').forEach(b => b.onclick = () => { p.planGuardado.ahoraNo = PLAN.VERSION_MOTOR; guardar(); renderPlan(); });
+      raiz.querySelectorAll('[data-entendido]').forEach(b => b.onclick = () => { delete p.planGuardado.cambioPorLesion; guardar(); renderPlan(); });
       raiz.querySelectorAll('[data-salida]').forEach(b => b.onclick = () => {
         const aviso = AVISO.avisoPendiente(AVISO.construirAviso(p.planGuardado.plan), p.data, p.planGuardado);
         const salida = aviso.salidas.find(s => s.id === b.dataset.salida);

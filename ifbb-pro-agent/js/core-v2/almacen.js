@@ -79,7 +79,13 @@
   // Cambia los datos de un perfil: regenera el plan solo si cambió algo que lo define (paso 3.1). Devuelve true si lo regeneró.
   function actualizarDatos(perfil, datos, opciones) {
     perfil.data = datos; perfil.updatedAt = opciones.ahora;
-    if (PLAN.estadoDelPlan(perfil.planGuardado, datos).regenerar) { perfil.planGuardado = PLAN.regenerar(datos, { id: opciones.planId, ahora: opciones.ahora }); return true; }
+    if (PLAN.estadoDelPlan(perfil.planGuardado, datos).regenerar) {
+      const anterior = perfil.planGuardado;
+      perfil.planGuardado = PLAN.regenerar(datos, { id: opciones.planId, ahora: opciones.ahora });
+      const cambio = PLAN.cambioPorLesion(anterior, perfil.planGuardado);
+      if (cambio) perfil.planGuardado.cambioPorLesion = cambio;
+      return true;
+    }
     return false;
   }
 

@@ -89,6 +89,17 @@
   // Regenerar (botón, cambio de campos o decisión de aplicar una versión nueva): plan nuevo, id nuevo y sin aceptaciones.
   function regenerar(perfil, opciones) { return crearPlan(perfil, opciones); }
 
+  // DEC-046: si al regenerar se declaró una lesión nueva y cambiaron los ejercicios, qué salió y qué entró (para avisarlo). Si no, null.
+  function cambioPorLesion(anterior, nuevo) {
+    if (!anterior) return null;
+    const zonas = nuevo.firma.lesiones.filter(z => !(anterior.firma.lesiones || []).includes(z));
+    if (!zonas.length) return null;
+    const nombres = g => new Map([].concat(...g.plan.sesiones.map(s => s.ejercicios.map(e => [e.varianteId, e.nombre]))));
+    const antes = nombres(anterior), despues = nombres(nuevo);
+    const salen = [...antes].filter(([id]) => !despues.has(id)).map(x => x[1]), entran = [...despues].filter(([id]) => !antes.has(id)).map(x => x[1]);
+    return salen.length || entran.length ? { zonas, salen, entran } : null;
+  }
+
   // La aceptación de una sesión CONCRETA de un plan CONCRETO. Devuelve un plan guardado nuevo (no muta el recibido).
   function aceptarSesion(planGuardado, indice, ahora) {
     const sesion = planGuardado.plan.sesiones[indice];
@@ -114,5 +125,5 @@
     return ok ? x : null;
   }
 
-  return { VERSION_MOTOR, CAMPOS, crearPlan, estadoDelPlan, regenerar, aceptarSesion, aceptacionVigente, leerPlanGuardado };
+  return { VERSION_MOTOR, CAMPOS, crearPlan, estadoDelPlan, regenerar, cambioPorLesion, aceptarSesion, aceptacionVigente, leerPlanGuardado };
 });
