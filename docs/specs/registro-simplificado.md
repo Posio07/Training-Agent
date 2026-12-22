@@ -67,6 +67,18 @@ MAX_LUMBAR_ALTA_POR_SESION (1), MAX_SERIES_LUMBAR_MEDIA_POR_SESION (8), FACTOR_N
 
 ## Fases: un PR por fase, siempre desde `main` ya actualizado
 
+### Orden de trabajo (Emanuel, 2026-12-22, después de la fase 2)
+
+Un PR por etapa. Al terminar cada una: revisor, resumen y parar hasta que Emanuel mergee.
+
+1. Cerrar DEC-044 (solo documentación).
+2. Validación de la literatura (`docs/research/validacion-literatura.md`), sin cambiar ningún plan.
+3. B-072: reproducir en la app, proponer y esperar respuesta antes de escribir código.
+4. Investigador: press inclinado y aperturas con lesión de hombro (B-073). Solo propuesta.
+5. Fase 6 (seguimiento del dolor, B-019): solo el diseño; esperar aprobación.
+
+**La fase 6 va antes que la fase 3.** La numeración de las fases no cambia.
+
 ### Fase 1. Limpieza sin cambio de salida
 Quitar o fusionar:
 - Sin lector: AUMENTO_SEMANAL_MAXIMO_PORCENTAJE, RATIO_AGUDO_CRONICO_MAXIMO, VENTANA_HISTORIAL_SEMANAS, HISTORIAL_MINIMO_SEMANAS_RAMPA.
