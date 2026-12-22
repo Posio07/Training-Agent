@@ -39,8 +39,8 @@ test('registro: E1 a E3 llevan fuente real; "criterio de diseño" solo en E4', (
   });
   // La etiqueta M (manual de referencia) es NSCA y nada más (DEC-043).
   R.REGLAS.filter(r => r.nivel === 'M').forEach(r => assert.match(r.fuente, /^NSCA,/, `${r.id}: M sin NSCA`));
-  // El factor de definición conserva el texto que pidió Emanuel (2026-11-07) hasta que se quite.
-  assert.equal(R.regla('FACTOR_NECESIDAD_DEFINICION').fuente, 'rango general consistente con la literatura; valores puntuales sin respaldo, criterio de diseño E4');
+  // La necesidad y el factor de definición conservan el texto que pidió Emanuel (2026-11-07).
+  ['NECESIDAD_SEMANAL_POR_NIVEL', 'FACTOR_NECESIDAD_DEFINICION'].forEach(id => assert.equal(R.regla(id).fuente, 'rango general consistente con la literatura; valores puntuales sin respaldo, criterio de diseño E4', id));
   ['NECESIDAD_SEMANAL_POR_NIVEL', 'FACTOR_NECESIDAD_DEFINICION', 'FACTOR_NECESIDAD_ENFASIS'].forEach(id => assert.deepEqual(R.regla(id).fuentes, [], `${id}: no debe citar SCHOENFELD_VOL ni HELMS_TRAIN`));
 });
 
@@ -278,9 +278,7 @@ test('DEC-026: ninguna regla queda sin DEC de origen y las ratificadas apuntan a
   assert.deepEqual(R.REGLAS.filter(r => r.dec === 'sin DEC').map(r => r.id), []);
   const ratificadas = ['NECESIDAD_SEMANAL_POR_NIVEL', 'FACTOR_NECESIDAD_GRUPO_CHICO', 'MAX_DIAS_GRUPO_CHICO', 'SERIES_MIN_POR_EJERCICIO',
     'CARDIO_DEFINICION_SESIONES_AVANZADO', 'CARDIO_DEFINICION_SESIONES', 'CARDIO_DEFINICION_MINUTOS', 'CARDIO_MANTENIMIENTO_SESIONES', 'CARDIO_MANTENIMIENTO_MINUTOS', 'CARDIO_INTENSIDAD_PORCENTAJE_FCMAX'];
-  ratificadas.forEach(id => assert.equal(R.regla(id).dec, 'DEC-026', id));
-  // DEC-043 les puso fuente a dos; las otras siguen como criterio de diseño.
-  ratificadas.forEach(id => assert.equal(R.regla(id).nivel, ['NECESIDAD_SEMANAL_POR_NIVEL', 'SERIES_MIN_POR_EJERCICIO'].includes(id) ? 'E1' : 'E4', id));
+  ratificadas.forEach(id => { assert.equal(R.regla(id).dec, 'DEC-026', id); assert.equal(R.regla(id).nivel, 'E4', id); });
   assert.equal(ratificadas.length, 10, 'las 11 de DEC-026 menos el mínimo de 4, que se eliminó en el paso 2');
   assert.throws(() => R.regla('NECESIDAD_MINIMA_SERIES'), /inexistente/, 'el mínimo de 4 series se eliminó en el paso 2 (DEC-026)');
 });

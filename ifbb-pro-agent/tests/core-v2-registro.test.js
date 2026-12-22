@@ -7,16 +7,15 @@ const R = require('../js/core-v2/registro.js');
 const REP = require('../js/core-v2/reparto.js');
 const DECS = new Set(fs.readdirSync(path.join(__dirname, '..', '..', 'docs', 'decisions')).map(f => (f.match(/^(DEC-\d+)\.md$/) || [])[1]).filter(Boolean));
 
-test('DEC-043: nivel de cada regla con fuente cuyo valor no cambió, y los cinco criterios propios dicen que lo son', () => {
-  const niveles = {
-    E1: ['NECESIDAD_SEMANAL_POR_NIVEL', 'SERIES_MIN_POR_EJERCICIO'],
-    E2: ['FACTOR_PISO_MANTENIMIENTO', 'PESO_SERIE_INDIRECTA', 'UMBRAL_DOLOR_BANDERA'],
-    M: ['MAX_SERIES_POR_EJERCICIO', 'SUB_PATRONES_POR_MUSCULO', 'ORDEN_POR_DEMANDA', 'INTENSIDAD_REPETICIONES_PRINCIPAL', 'TOP_SET_REPETICIONES', 'TOP_SET_RIR',
-      'DESCANSO_MULTIARTICULAR_S', 'DESCANSO_AISLAMIENTO_S', 'DESCANSO_TOP_SET_S', 'DESCARGA_REDUCCION_VOLUMEN_PORCENTAJE', 'DESCARGA_DURACION_SEMANAS'],
-    E4: ['MAX_LUMBAR_ALTA_POR_SESION', 'MAX_SERIES_LUMBAR_MEDIA_POR_SESION', 'FACTOR_NECESIDAD_ENFASIS', 'FACTOR_NECESIDAD_GRUPO_CHICO', 'EXCLUSIONES_POR_LESION'],
-  };
-  Object.entries(niveles).forEach(([nivel, ids]) => ids.forEach(id => assert.equal(R.regla(id).nivel, nivel, id)));
-  niveles.E4.forEach(id => assert.match(R.regla(id).fuente, /^criterio propio de la app/, id));
+test('DEC-043: solo sube a M la regla cuyo valor fija NSCA; las demás siguen en E4 y los cinco criterios propios lo dicen', () => {
+  const manual = ['DESCANSO_AISLAMIENTO_S', 'DESCANSO_MULTIARTICULAR_S', 'DESCANSO_TOP_SET_S', 'DESCARGA_DURACION_SEMANAS', 'DESCARGA_REDUCCION_VOLUMEN_PORCENTAJE',
+    'INTENSIDAD_REPETICIONES_PRINCIPAL', 'MAX_SERIES_POR_EJERCICIO', 'ORDEN_POR_DEMANDA', 'TOP_SET_REPETICIONES', 'TOP_SET_RIR'];
+  assert.deepEqual(R.REGLAS.filter(r => r.nivel === 'M').map(r => r.id).sort(), manual);
+  // Fuentes que no alcanzan para subir de nivel (revisión narrativa, un solo ensayo, supuesto de los autores o lectura de la app).
+  ['NECESIDAD_SEMANAL_POR_NIVEL', 'SERIES_MIN_POR_EJERCICIO', 'FACTOR_PISO_MANTENIMIENTO', 'PESO_SERIE_INDIRECTA', 'UMBRAL_DOLOR_BANDERA', 'SUB_PATRONES_POR_MUSCULO']
+    .forEach(id => assert.equal(R.regla(id).nivel, 'E4', id));
+  ['MAX_LUMBAR_ALTA_POR_SESION', 'MAX_SERIES_LUMBAR_MEDIA_POR_SESION', 'FACTOR_NECESIDAD_ENFASIS', 'FACTOR_NECESIDAD_GRUPO_CHICO', 'EXCLUSIONES_POR_LESION']
+    .forEach(id => { assert.equal(R.regla(id).nivel, 'E4', id); assert.match(R.regla(id).fuente, /^criterio propio de la app/, id); });
 });
 
 test('DEC-043: ajustes y cálculos están fuera de las reglas y sin nivel; las 12 reglas quitadas ya no existen', () => {
