@@ -25,7 +25,6 @@
   const SIN_RESPALDO_PUNTUAL = 'rango general consistente con la literatura; valores puntuales sin respaldo, criterio de diseño E4';
   const PELLAND = 'Pelland JC et al. 2026, Sports Med 56(2):481-505, doi 10.1007/s40279-025-02344-w';
   const ACSM_2026 = 'ACSM 2026, postura sobre prescripción del entrenamiento de fuerza: infografía oficial (~10 series por grupo muscular a la semana para hipertrofia)';
-  const SPIERING = 'Spiering et al. 2021, J Strength Cond Res 35(5):1449-1458 (revisión narrativa; respalda el concepto de mantener con menos volumen, no la cifra)';
   const KEOGH_TUNG = 'Keogh y Winwood 2017, Sports Med 47(3):479-501 (PMID 27328853) y Tung et al. 2024, BMJ Open Sport Exerc Med 10(4):e001884 (PMID 39650568): dónde ocurren las lesiones, no cómo evitarlas';
   const OMS_2020 = 'Bull FC et al. 2020, Br J Sports Med 54(24):1451-1462, doi 10.1136/bjsports-2020-102955 (PMID 33239350); directrices de la OMS 2020 (ISBN 9789240015128): 150 a 300 min por semana de actividad aeróbica moderada, el extremo inferior como mínimo de salud para la población general (aplicarlo a un plan de definición es una extrapolación)';
 
