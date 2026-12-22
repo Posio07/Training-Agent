@@ -1,0 +1,64 @@
+/* Uso en el teléfono (DEC-041), sobre la app real: la fecha es la del teléfono, registrar una serie no mueve la pantalla y borrar una medición pide confirmación. */
+const assert = require('assert');
+const { chromium, devices } = require('playwright');
+const C = require('./e2e-comun.js');
+
+(async () => {
+  const { base, cerrar } = await C.servir();
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext(Object.assign({}, devices['Pixel 7'], { timezoneId: 'America/Bogota' }));
+  const page = await ctx.newPage();
+  const errores = [];
+  page.on('pageerror', e => errores.push(e.message));
+  // 9 de la noche del 22 en Bogotá: en UTC ya es el 23.
+  await page.clock.setFixedTime(new Date('2026-12-23T02:00:00Z'));
+  await page.addInitScript(([k, s]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, s); }, [C.CLAVE, JSON.stringify(C.estado({ profiles: [C.perfil('p1', {})] }))]);
+  await page.goto(base, { waitUntil: 'networkidle' });
+
+  await page.click('[data-pt=training]');
+  await page.locator('[data-start-session]:visible').first().click();
+  const desplazado = () => page.evaluate(() => document.querySelector('.session-mode-body').scrollTop);
+  const registrar = async i => {
+    await page.fill(`[data-sm-reps="${i}"]`, '8');
+    await page.locator(`[data-sm-done="${i}"]`).scrollIntoViewIfNeeded();
+    const antes = await desplazado();
+    await page.click(`[data-sm-done="${i}"]`);
+    await page.click('#sm-timer-skip');
+    return antes;
+  };
+  await registrar(0);
+  const antes = await registrar(1);
+  assert.ok(antes > 100, `la prueba necesita la pantalla desplazada (está en ${antes})`);
+  assert.ok(Math.abs((await desplazado()) - antes) < 60, `registrar una serie movió la pantalla: de ${antes} a ${await desplazado()}`);
+  await page.click('[data-sm-edit="0"]');
+  assert.ok((await desplazado()) > 100, 'abrir el editor de una serie movió la pantalla al inicio');
+  await page.fill('[data-set-editor] [name=reps]', '9');
+  await page.click('[data-set-editor] [type=submit]');
+  assert.ok((await desplazado()) > 100, 'guardar la edición movió la pantalla al inicio');
+  await page.click('[data-sm-edit="1"]');
+  await page.click('[data-editor-delete]');
+  await page.click('#modal-confirm');
+  assert.ok((await desplazado()) > 100, 'borrar una serie movió la pantalla al inicio');
+  await page.click('#sm-next');
+  assert.strictEqual(await desplazado(), 0, 'el ejercicio siguiente empieza arriba');
+  assert.strictEqual((await C.leer(page)).profiles[0].workouts[0].date, '2026-12-22', 'la serie lleva la fecha del teléfono');
+
+  await page.click('#sm-finish');
+  await page.click('#sm-back-to-plan');
+  await page.click('[data-tab=progress]');
+  assert.strictEqual(await page.inputValue('#log-form [name=date]'), '2026-12-22');
+  await page.fill('#log-form [name=weightKg]', '84');
+  await page.click('#log-form button[type=submit]');
+  const mediciones = async () => (await C.leer(page)).profiles[0].log.length;
+  const total = await mediciones();
+  await page.locator('[data-del]').first().click();
+  await page.click('#modal-cancel');
+  assert.strictEqual(await mediciones(), total, 'cancelar no borra');
+  await page.locator('[data-del]').first().click();
+  await page.click('#modal-confirm');
+  assert.strictEqual(await mediciones(), total - 1, 'confirmar borra una');
+
+  assert.deepStrictEqual(errores, []);
+  await browser.close(); cerrar();
+  console.log('e2e uso en el teléfono sobre la app real: OK');
+})().catch(e => { console.error(e); process.exit(1); });

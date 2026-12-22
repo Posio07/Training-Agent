@@ -20,7 +20,8 @@
   const view = $('#view');
 
   /* ---------- Estado y persistencia ---------- */
-  const todayIso = () => new Date().toISOString().slice(0, 10);
+  // La fecha de HOY en el teléfono, no en UTC (DEC-041): al oeste de Greenwich, una sesión de la noche quedaba con la fecha de mañana.
+  const todayIso = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   // El almacenamiento, sin lógica propia: la clave, la forma y el guardado con aviso salen de core-v2/almacen.js.
   const state = ALMACEN.cargar(storageOrNull());
@@ -570,8 +571,10 @@
       if (!entry.weightKg) { toast('Indica el peso'); return; }
       p.log = p.log || []; p.log.push(entry); p.updatedAt = todayIso(); save(); toast('Medición guardada'); renderProgress();
     };
-    view.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
-      const idx = Number(b.dataset.del); const sorted = log; const target = sorted[idx];
+    view.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+      const target = log[Number(b.dataset.del)];
+      // DEC-041: borrar una medición no se puede deshacer, así que se confirma.
+      if (!(await confirmModal(`¿Borrar la medición del ${fmtDate(target.date)}? No se puede deshacer.`, { confirmLabel: 'Borrar', cancelLabel: 'Cancelar' }))) return;
       p.log = p.log.filter(x => x !== target); save(); renderProgress();
     });
     // Fuerza por variante y sesiones registradas: los pinta core-v2/pantallas/progreso.js.
