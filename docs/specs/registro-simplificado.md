@@ -70,7 +70,7 @@ MAX_LUMBAR_ALTA_POR_SESION (1), MAX_SERIES_LUMBAR_MEDIA_POR_SESION (8), FACTOR_N
 ## Dejan de ser reglas de entrenamiento (8)
 
 - Ajustes del usuario: TIEMPO_DISPONIBLE_POR_DEFECTO_MIN, MAX_EJERCICIOS_PRIORITARIOS, ENFASIS_POR_DIVISION (plantilla editable).
-- Cálculos: SEGUNDOS_EJECUCION_SERIE, FACTOR_UNILATERAL, PESO_SIN_RELACION, ORDEN_EVIDENCIA, DIVISOR_1RM_EPLEY (estimar solo con menos de 10 repeticiones y más del 75 % del 1RM, NSCA 1225).
+- Cálculos: SEGUNDOS_EJECUCION_SERIE, FACTOR_UNILATERAL, PESO_SIN_RELACION, ORDEN_EVIDENCIA, DIVISOR_1RM_EPLEY (estimar solo con menos de 10 repeticiones; según NSCA 1225 es más preciso así y con más del 75 % del 1RM).
 
 ## Fases: un PR por fase, siempre desde `main` ya actualizado
 

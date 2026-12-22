@@ -221,14 +221,14 @@
     ACSM_2026: {
       id: 'ACSM_2026',
       short: 'ACSM Position Stand: prescripción del entrenamiento de fuerza (Currier 2026)',
-      title: 'Currier BS et al. American College of Sports Medicine Position Stand. Resistance Training Prescription for Muscle Function, Hypertrophy, and Physical Performance in Healthy Adults: An Overview of Reviews. Med Sci Sports Exerc 2026;58(4):851-872. Se leyó el texto completo, sin los apéndices en línea. Aconseja al menos dos series por ejercicio; no da una cifra exacta de repeticiones en reserva.',
+      title: 'Currier BS et al. American College of Sports Medicine Position Stand. Resistance Training Prescription for Muscle Function, Hypertrophy, and Physical Performance in Healthy Adults: An Overview of Reviews. Med Sci Sports Exerc 2026;58(4):851-872. Se leyó el texto completo, sin los apéndices en línea. Aconseja al menos dos series por ejercicio. Propone terminar a 2-3 repeticiones en reserva y dice que no hay datos para fijar una cifra exacta.',
       url: 'https://pubmed.ncbi.nlm.nih.gov/41843416/',
       type: 'Posicionamiento oficial de sociedad científica',
     },
     KEOGH_2017: {
       id: 'KEOGH_2017',
       short: 'Keogh y Winwood 2017 (Sports Med, lesiones)',
-      title: 'Keogh JWL, Winwood PW. The Epidemiology of Injuries Across the Weight-Training Sports. Sports Med 2017;47(3):479-501. Se leyó el manuscrito aceptado. Describe dónde ocurren las lesiones en deportistas de competición, no cómo evitarlas.',
+      title: 'Keogh JWL, Winwood PW. The Epidemiology of Injuries Across the Weight-Training Sports. Sports Med 2017;47(3):479-501. Se leyó el manuscrito aceptado. Describe dónde ocurren las lesiones en deportistas de competición; no prueba que un cambio las evite.',
       url: 'https://pubmed.ncbi.nlm.nih.gov/27328853/',
       type: 'Revisión sistemática',
     },
@@ -248,7 +248,7 @@
     BELL_2025: {
       id: 'BELL_2025',
       short: 'Bell et al. 2025 (Strength Cond J, descarga)',
-      title: 'Bell L et al. A Practical Approach to Deloading: Recommendations and Considerations for Strength and Physique Sports. Strength Cond J 2025;48(4):413-423. Se leyó el texto completo, sin material suplementario. Opinión experta para atletas: con necesidad de recuperación moderada, 40-60 % menos volumen durante 5-7 días; no explica de dónde sale el porcentaje.',
+      title: 'Bell L et al. A Practical Approach to Deloading: Recommendations and Considerations for Strength and Physique Sports. Strength Cond J 2026;48(4):413-423 (publicado en línea en 2025). Se leyó el texto completo, sin material suplementario. Opinión experta para atletas: con necesidad de recuperación moderada, 40-60 % menos volumen durante 5-7 días; no explica de dónde sale el porcentaje.',
       url: 'https://doi.org/10.1519/SSC.0000000000000910',
       type: 'Opinión experta',
     },
@@ -269,7 +269,7 @@
     PANCAR_2026: {
       id: 'PANCAR_2026',
       short: 'Pancar et al. 2026 (Sci Rep, descarga en principiantes)',
-      title: 'Pancar Z et al. Effects of deload periods in resistance training on muscle hypertrophy and strength endurance in untrained young men using a randomized within subject design. Sci Rep 2026;16:10299. Se leyó el texto completo, sin material suplementario. Bajar las series en las semanas 4 y 8 no redujo el progreso; 19 hombres sin experiencia y dos ejercicios.',
+      title: 'Pancar Z et al. Effects of deload periods in resistance training on muscle hypertrophy and strength endurance in untrained young men using a randomized within subject design. Sci Rep 2026;16:10299. Se leyó el texto completo, sin material suplementario. Bajar las series y la frecuencia en las semanas 4 y 8 no redujo el progreso en grosor muscular ni en resistencia de fuerza; 19 hombres sin experiencia y dos ejercicios.',
       url: 'https://pubmed.ncbi.nlm.nih.gov/41730991/',
       type: 'Ensayo aleatorizado',
     },
