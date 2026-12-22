@@ -13,7 +13,7 @@ const C = require('./e2e-comun.js');
   page.on('pageerror', e => errores.push(e.message));
   // 9 de la noche del 22 en Bogotá: en UTC ya es el 23.
   await page.clock.setFixedTime(new Date('2026-12-23T02:00:00Z'));
-  await page.addInitScript(([k, s]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, s); }, [C.CLAVE, JSON.stringify(C.estado({ profiles: [C.perfil('p1', {})] }))]);
+  await page.addInitScript(([k, s]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, s); }, [C.CLAVE, JSON.stringify(C.estado({ profiles: [C.perfil('p1', {}), C.perfil('p2', {})] }))]);
   await page.goto(base, { waitUntil: 'networkidle' });
 
   await page.click('[data-pt=training]');
@@ -77,6 +77,50 @@ const C = require('./e2e-comun.js');
   await page.click('#modal-confirm');
   assert.strictEqual(await mediciones(), total - 1, 'confirmar borra una');
 
+  // DEC-042: el botón es solo del perfil dueño de la sesión; descartar lo quita.
+  const empezar = async () => {
+    await page.click('[data-tab=plan]');
+    await page.click('[data-pt=training]');
+    await page.locator('.session-body:not([inert]) [data-start-session]').click();
+  };
+  const salir = async () => { await page.click('#sm-close'); await page.click('#modal-confirm'); await page.waitForSelector('#btn-reanudar'); };
+  const abrirPerfil = async id => { await page.click('[data-tab=profiles]'); await page.click(`.profile-item[data-id="${id}"] [data-act=open]`); await page.waitForSelector('.subtabs'); };
+  await empezar();
+  await salir();
+  await abrirPerfil('p2');
+  assert.strictEqual(await page.locator('#btn-reanudar').count(), 0, 'la sesión de otro perfil no se ofrece acá');
+  await abrirPerfil('p1');
+  await page.waitForSelector('#btn-reanudar');
+  await page.click('[data-pt=training]');
+  await page.locator('.session-body:not([inert]) [data-start-session]').click(); // con una en curso, ofrece reanudar o descartar
+  await page.click('#resume-no');
+  await page.click('#modal-confirm');
+  await page.waitForSelector('#btn-reanudar', { state: 'detached', timeout: 5000 });
+
+  // DEC-042: sin barra no se pregunta por el peso, y con todas las series hechas se termina directo.
+  await empezar();
+  let sinBarra = 0;
+  for (;;) {
+    const barra = await page.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem(window.SESSION_STORE.STORAGE_KEY));
+      return window.CORE_V2_CATALOGO.variantePorId(s.exercises[s.exIndex].exerciseId).barra;
+    });
+    while (await page.locator('[data-sm-done]').count()) {
+      const i = await page.locator('[data-sm-done]').first().getAttribute('data-sm-done');
+      if (barra) await page.fill(`[data-sm-weight="${i}"]`, '40'); else sinBarra++;
+      await page.fill(`[data-sm-reps="${i}"]`, '8');
+      await page.click(`[data-sm-done="${i}"]`);
+      assert.strictEqual(await page.locator('.modal-overlay').count(), 0, 'no debía preguntar por el peso');
+      await page.click('#sm-timer-skip');
+    }
+    if (await page.locator('#sm-next-arrow').isDisabled()) break;
+    await page.click('#sm-next');
+  }
+  assert.ok(sinBarra > 0, 'la prueba necesita ejercicios sin barra');
+  await page.click('#sm-finish');
+  await page.waitForSelector('#sm-back-to-plan', { timeout: 5000 }); // sin confirmación
+  await page.click('#sm-back-to-plan');
+
   // B-067 y B-068: cintura/estatura legible y el ritmo con dos decimales.
   await page.evaluate(k => { const e = JSON.parse(localStorage.getItem(k)); Object.assign(e.profiles[0].data, { waistCm: 86, targetDate: '2027-06-01' }); localStorage.setItem(k, JSON.stringify(e)); }, C.CLAVE);
   await page.reload({ waitUntil: 'networkidle' });
@@ -84,6 +128,18 @@ const C = require('./e2e-comun.js');
   const medidas = await page.textContent('#plan-body');
   assert.match(medidas, /Cintura\/estatura actual: 0,48 /);
   assert.match(medidas, /Ritmo: \d+,\d\d % del peso/);
+  await page.click('[data-pt=summary]');
+  assert.match(await page.textContent('#plan-body'), /Ritmo de pérdida \d+,\d\d % del peso/);
+  // Con discos en libras, el gráfico de fuerza que arma la pantalla dice libras.
+  await page.evaluate(k => {
+    const e = JSON.parse(localStorage.getItem(k)), p = e.profiles[0];
+    p.data.plateUnit = 'lb';
+    p.workouts = ['2026-12-01', '2026-12-08'].map((date, i) => ({ setKey: 'x' + i, sessionId: 'x' + i, date, exerciseId: 'quads.squat_back', setType: 'top', setNumber: 1, weight: 100 + i, reps: 5, savedAt: i + 1 }));
+    localStorage.setItem(k, JSON.stringify(e));
+  }, C.CLAVE);
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.click('[data-tab=progress]');
+  assert.match(await page.textContent('svg.chart[aria-label="Evolución del top set"]'), /101 lb × 5/);
 
   assert.deepStrictEqual(errores, []);
   await browser.close(); cerrar();

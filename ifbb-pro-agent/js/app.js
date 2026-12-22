@@ -253,7 +253,7 @@
     const tabs = [['summary', 'Resumen'], ['nutrition', 'Dieta'], ['training', 'Entreno'], ['targets', 'Medidas'], ['supps', 'Suplementos']];
     view.innerHTML = `
       ${plan.health.disclaimer ? `<p class="nota">${esc(plan.health.disclaimer)}</p>` : ''}
-      ${sesion.hayEnCurso() ? '<div class="card accent"><p>Tienes una sesión en curso.</p><div class="btn-row"><button class="btn btn-primary" id="btn-reanudar">Reanudar sesión</button></div></div>' : ''}
+      ${sesion.hayEnCurso(p.id) ? '<div class="card accent"><p>Tienes una sesión en curso.</p><div class="btn-row"><button class="btn btn-primary" id="btn-reanudar">Reanudar sesión</button></div></div>' : ''}
       <div class="subtabs">${tabs.map(([id, l]) => `<button class="btn ${ui.planTab === id ? 'active' : ''}" data-pt="${id}">${l}</button>`).join('')}</div>
       <div id="plan-body"></div>`;
     view.querySelectorAll('[data-pt]').forEach(b => b.onclick = () => { ui.planTab = b.dataset.pt; renderPlan(); });

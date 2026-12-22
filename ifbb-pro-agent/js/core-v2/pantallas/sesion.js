@@ -464,7 +464,7 @@
         SS.clearActive(ctx.storage); ctx.aviso('Sesión descartada'); ctx.alSalir && ctx.alSalir();
       };
     }
-    return { iniciar, ofrecerReanudar, reanudar, hayEnCurso: () => !!SS.loadActive(ctx.storage), estado: () => sm };
+    return { iniciar, ofrecerReanudar, reanudar, hayEnCurso: idPerfil => { const r = SS.loadActive(ctx.storage); return !!r && r.profileId === idPerfil; }, estado: () => sm };
   }
 
   return { crearSesion, htmlVariantes, prepararSesion, tipoDeSerie, htmlSerie, htmlEjercicioSesion, htmlResumen, platesForWeight, parseRestSeconds };
