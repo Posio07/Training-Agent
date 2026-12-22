@@ -37,7 +37,7 @@
     });
   }
 
-  function graficoFuerza(points) {
+  function graficoFuerza(points, unit) {
     const W = 340, H = 160, L = 36, R = 8, T = 10, B = 24;
     const xs = points.map(p => new Date(p.date + 'T00:00:00').getTime());
     const ys = points.map(p => p.weight);
@@ -46,7 +46,7 @@
     const X = x => L + (x - x0) / (x1 - x0) * (W - L - R);
     const Y = y => T + (yMax - y) / (yMax - yMin) * (H - T - B);
     const path = points.map((p, i) => `${i ? 'L' : 'M'}${X(xs[i]).toFixed(1)},${Y(ys[i]).toFixed(1)}`).join(' ');
-    const dots = points.map((p, i) => `<circle class="${p.short ? 'dot-short' : 'dot'}" cx="${X(xs[i]).toFixed(1)}" cy="${Y(ys[i]).toFixed(1)}" r="3.5"><title>${fmtDate(p.date)}: ${n1(p.weight)} kg × ${p.reps}${p.short ? ' (sesión de X min)' : ''}</title></circle>`).join('');
+    const dots = points.map((p, i) => `<circle class="${p.short ? 'dot-short' : 'dot'}" cx="${X(xs[i]).toFixed(1)}" cy="${Y(ys[i]).toFixed(1)}" r="3.5"><title>${fmtDate(p.date)}: ${n1(p.weight)} ${esc(unit)} × ${p.reps}${p.short ? ' (sesión de X min)' : ''}</title></circle>`).join('');
     const ticks = [yMin + 1, (yMin + yMax) / 2, yMax - 1].map(v => `<text x="${L - 4}" y="${Y(v) + 3}" text-anchor="end">${n1(v)}</text>`).join('');
     return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución del top set">
       <line class="axis" x1="${L}" y1="${T}" x2="${L}" y2="${H - B}"/><line class="axis" x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}"/>
@@ -56,14 +56,14 @@
   }
 
 
-  function htmlFuerza(workouts, varianteId) {
+  function htmlFuerza(workouts, varianteId, unit = 'kg') {
     const vars = variantesRegistradas(workouts);
     if (!vars.length) return '<p class="muted">Completa dos sesiones para ver tu evolución de fuerza.</p>';
     const elegida = vars.some(v => v.id === varianteId) ? varianteId : vars[0].id;
     const selector = `<label class="help" for="strength-exercise-select">Variante</label><select id="strength-exercise-select">${vars.map(v => `<option value="${esc(v.id)}" ${v.id === elegida ? 'selected' : ''}>${esc(v.nombre)}</option>`).join('')}</select>`;
     const puntos = puntosDeFuerza(workouts, elegida);
     if (puntos.length < 2) return `${selector}<p class="muted">Completa dos sesiones con esta variante para ver tu evolución de fuerza.</p>`;
-    return `${selector}${graficoFuerza(puntos)}<p class="help">Marca hueca = sesión de X min (la que armaste con «hoy tengo X min»). El progreso es de cada variante: si cambias de variante, empieza su propia línea.</p>`;
+    return `${selector}${graficoFuerza(puntos, unit)}<p class="help">Marca hueca = sesión de X min (la que armaste con «hoy tengo X min»). El progreso es de cada variante: si cambias de variante, empieza su propia línea.</p>`;
   }
 
   /* ---------- Historial de sesiones ---------- */
@@ -99,7 +99,7 @@
       if (!p) { raiz.innerHTML = '<div class="empty"><p>Abre un perfil para ver su progreso.</p></div>'; return; }
       const vars = variantesRegistradas(p.workouts);
       if (!vars.some(v => v.id === varianteId)) varianteId = vars[0] ? vars[0].id : null;
-      raiz.innerHTML = `<div class="card"><h3>Fuerza</h3>${htmlFuerza(p.workouts, varianteId)}</div>${htmlHistorial(p, { editandoId, abiertaId, sesionActivaId: ctx.sesionActivaId() })}`;
+      raiz.innerHTML = `<div class="card"><h3>Fuerza</h3>${htmlFuerza(p.workouts, varianteId, p.data.plateUnit || 'kg')}</div>${htmlHistorial(p, { editandoId, abiertaId, sesionActivaId: ctx.sesionActivaId() })}`;
       const sel = raiz.querySelector('#strength-exercise-select');
       if (sel) sel.onchange = () => { varianteId = sel.value; render(); };
       raiz.querySelectorAll('.hist-session').forEach(d => d.ontoggle = () => { if (d.open) abiertaId = d.dataset.sid; else if (abiertaId === d.dataset.sid) abiertaId = null; });

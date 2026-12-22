@@ -65,7 +65,7 @@ const { abrir, leer, leerSesion, CLAVE, CLAVE_VIEJA } = require('./e2e-comun.js'
   assert.equal((await act()).exercises[0].sets[1].setType, 'normal', 'A5');
   await page.selectOption('[data-sm-zona]', 'lumbar'); await hecha(2, 85, 8, 8);
   assert.equal((await perfil()).painFlags.lumbar.marcada, true, 'A6');
-  await page.click('#sm-finish'); await page.waitForSelector('#sm-back-to-plan'); await page.click('#sm-back-to-plan'); await page.waitForSelector('.subtabs');
+  await page.click('#sm-finish'); await page.click('#modal-confirm'); await page.waitForSelector('#sm-back-to-plan'); await page.click('#sm-back-to-plan'); await page.waitForSelector('.subtabs');
 
   // 4. Recargar: todo persiste en el almacenamiento de la app; el progreso es por variante.
   await page.reload({ waitUntil: 'networkidle' });

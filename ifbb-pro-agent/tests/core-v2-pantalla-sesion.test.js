@@ -121,6 +121,8 @@ test('el resumen muestra la diferencia exacta contra el top set anterior de la m
   sm.values[0][0] = { weight: '110', reps: '5', done: true };
   p.workouts = [{ exerciseId: 'quads.squat_back', setType: 'top', weight: 100, reps: 5, sessionId: 'vieja', date: '2026-11-01', savedAt: 1, setNumber: 1 }];
   assert.match(S.htmlResumen(sm, p, 60000), /\+10 kg/);
+  // Con discos en libras, el resumen dice libras.
+  assert.match(S.htmlResumen(sm, Object.assign({}, p, { data: Object.assign({}, p.data, { plateUnit: 'lb' }) }), 60000), /110 lb × 5[\s\S]*\+10 lb/);
   p.workouts[0].weight = 115;
   assert.match(S.htmlResumen(sm, p, 60000), /cmp-down/);
   assert.ok(!/<img/.test(S.htmlEjercicioSesion(Object.assign(sm, { exIndex: 0 }), p, null, [], { date: '"><img src=x>', sets: [{ setType: 'normal', weight: 1, reps: '<img src=y>' }] })));

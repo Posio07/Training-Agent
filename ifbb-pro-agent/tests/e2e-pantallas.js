@@ -75,7 +75,7 @@ const { abrir, leer, CLAVE, CLAVE_VIEJA } = require('./e2e-comun.js');
   await page.click('#day-body-1 [data-start-session]');
   await page.waitForSelector('#session-mode-root .session-mode'); // abre el modo sesión
   // Se termina sin registrar nada, para no dejar una sesión en curso que el resto del recorrido tendría que reanudar.
-  await page.click('#sm-finish'); await page.waitForSelector('#sm-back-to-plan');
+  await page.click('#sm-finish'); await page.click('#modal-confirm'); await page.waitForSelector('#sm-back-to-plan');
   await page.click('#sm-back-to-plan');
   await page.waitForSelector('#session-mode-root', { state: 'detached' });
 

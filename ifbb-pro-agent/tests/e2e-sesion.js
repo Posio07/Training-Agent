@@ -90,7 +90,7 @@ const { abrir, leer, leerSesion } = require('./e2e-comun.js');
   assert.equal((await page.textContent('.sm-exmeta')).length > 0, true);
 
   // 5. Terminar: resumen con el top set del día.
-  await page.click('#sm-finish');
+  await page.click('#sm-finish'); await page.click('#modal-confirm');
   await page.waitForSelector('#sm-back-to-plan');
   assert.match(await page.textContent('#session-mode-root'), /Top sets del día/);
   await page.click('#sm-back-to-plan');

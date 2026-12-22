@@ -166,9 +166,9 @@
           </select>
           <label class="check"><input type="checkbox" name="healthDiabetesMed" ${h.diabetes.medication ? 'checked' : ''}> Uso insulina u otro fármaco que baja la glucosa</label>
 
-          <label>Lesiones (marcá la zona si tenés una)</label>
+          <label>Lesiones (marca la zona si tienes una)</label>
           <div id="injury-zones">${K.INJURY_ZONES.map(z => injuryZoneRow(z, K.INJURY_LABELS[z], injuriesByZone[z])).join('')}</div>
-          <p class="help">Con cualquier zona marcada, el plan queda en pausa hasta que confirmes que un profesional te autorizó a entrenar con esa lesión (se pide una vez por zona y se vuelve a pedir si agregás otra, si el dolor de una zona aumenta o si cambia su diagnóstico). Como precaución (E4) se evitan algunos ejercicios de la zona: no es una adaptación a tu lesión. En Modo sesión podés registrar el dolor de cada serie que la involucre.</p>
+          <p class="help">Con cualquier zona marcada, el plan queda en pausa hasta que confirmes que un profesional te autorizó a entrenar con esa lesión (se pide una vez por zona y se vuelve a pedir si agregas otra, si el dolor de una zona aumenta o si cambia su diagnóstico). Como precaución (E4) se evitan algunos ejercicios de la zona: no es una adaptación a tu lesión. En Modo sesión puedes registrar el dolor de cada serie que la involucre.</p>
 
           ${hasHealthData ? '<div class="btn-row"><button type="button" class="btn btn-danger" id="btn-clear-health">Borrar datos de salud</button></div>' : ''}
         </fieldset>

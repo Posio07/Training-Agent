@@ -108,7 +108,7 @@ test('DEC-009 Capa 1: síntomas bloquea el plan hasta marcar autorización médi
   const withSymptoms = Object.assign({}, male, { healthSymptoms: true });
   const blocked = E.buildPlan(withSymptoms, TODAY);
   assert.equal(blocked.health.blocked, true);
-  assert.ok(/consultá a un médico/i.test(blocked.health.blockReason));
+  assert.ok(/consulta a un médico/i.test(blocked.health.blockReason));
 
   const cleared = Object.assign({}, withSymptoms, { healthMedicalClearance: true });
   const unblocked = E.buildPlan(cleared, TODAY);
