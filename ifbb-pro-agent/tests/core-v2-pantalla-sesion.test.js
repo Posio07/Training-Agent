@@ -89,7 +89,7 @@ test('el resumen compara el top set con el de la última vez de la misma variant
 test('los descansos de la sesión se leen con los segundos del registro (también los decimales: 2,5 min = 150 s)', () => {
   const R = require('../js/core-v2/registro.js');
   const r = S.prepararSesion(perfil(), DIA_SENTADILLA, { hoy });
-  const esperado = { top: R.valor('DESCANSO_TOP_SET_S'), backoff: R.valor('DESCANSO_BACKOFF_S') };
+  const esperado = { top: R.valor('DESCANSO_TOP_SET_S'), backoff: R.valor('DESCANSO_MULTIARTICULAR_S') };
   const e = r.ejercicios[0];
   assert.equal(S.parseRestSeconds(e.sets[0].restLabel), esperado.top);
   assert.equal(S.parseRestSeconds(e.sets[1].restLabel), esperado.backoff);

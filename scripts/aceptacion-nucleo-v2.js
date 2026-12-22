@@ -159,7 +159,7 @@ function evaluar(filas, ctx) {
     out.push({
       id: 9, titulo: 'La frecuencia y las garantías de DEC-014, DEC-017 y DEC-020 se cumplen, o el usuario ve el aviso único',
       estado: v.length || vFrec.length ? 'no cumple' : (frecAvisada ? 'cumple con aviso' : 'cumple'),
-      resumen: `Pisos (DEC-014/017/020: ${REG.valor('PISO_SEMANAL_GRUPO')} series fraccionadas por semana para los grupos mayores, ${REG.valor('FACTOR_PISO_MANTENIMIENTO') * REG.valor('PISO_SEMANAL_GRUPO')} con énfasis reducido, ${REG.valor('MINIMO_SEMANAL_GRUPO_CHICO')} los chicos) y series reales: ${v.length} sin aviso. Frecuencia mínima de ${frecMin} sesiones por semana en los grupos mayores: ${frecAvisada} caso(s) por debajo con aviso en el aviso único (DEC-036, aviso y no restricción) y ${vFrec.length} sin aviso`,
+      resumen: `Pisos (DEC-014/017/020: ${REG.valor('PISO_SEMANAL_GRUPO')} series fraccionadas por semana para los grupos mayores, ${REG.valor('FACTOR_PISO_MANTENIMIENTO') * REG.valor('PISO_SEMANAL_GRUPO')} con énfasis reducido, ${REG.valor('FACTOR_PISO_MANTENIMIENTO') * REG.valor('PISO_SEMANAL_GRUPO')} los chicos) y series reales: ${v.length} sin aviso. Frecuencia mínima de ${frecMin} sesiones por semana en los grupos mayores: ${frecAvisada} caso(s) por debajo con aviso en el aviso único (DEC-036, aviso y no restricción) y ${vFrec.length} sin aviso`,
       detalle: v.slice(0, 5).concat(vFrec.slice(0, 5)),
     });
   }
@@ -195,7 +195,7 @@ function evaluar(filas, ctx) {
   }
   // 12. Todo grupo del perfil tiene por semana un ejercicio directo con 2 series o más, o el aviso único lo dice (DEC-029).
   {
-    const MIN = REG.valor('EJERCICIO_DIRECTO_SEMANAL_MIN_SERIES'), v = []; let avisados = 0;
+    const MIN = REG.valor('SERIES_MIN_POR_EJERCICIO'), v = []; let avisados = 0;
     filas.forEach(f => REP.MUSCULOS.forEach(m => {
       const tiene = f.pl.sesiones.some(s => s.ejercicios.some(e => e.grupo === m && e.series >= MIN));
       if (tiene) return;
@@ -241,7 +241,7 @@ const DECLARADAS_PARA_BORRAR = [];
 const SOLO_TESTS_QUE_SE_QUEDAN = [ // prueban comportamiento real: se conservan
   'aviso.js: `bloqueMinimoMin`', 'catalogo.js: `PATRONES`', 'dolor.js: `clasificarBackoff`', 'dolor.js: `aplicarLectura`', 'dolor.js: `zonasMarcadas`', 'pantallas/entreno.js: `avisosDelPlan`', 'pantallas/progreso.js: `variantesRegistradas`',
   'pantallas/progreso.js: `puntosDeFuerza`', 'pantallas/progreso.js: `htmlFuerza`', 'pantallas/progreso.js: `htmlHistorial`', 'pantallas/sesion.js: `htmlVariantes`', 'pantallas/sesion.js: `prepararSesion`', 'pantallas/sesion.js: `tipoDeSerie`',
-  'pantallas/sesion.js: `htmlSerie`', 'pantallas/sesion.js: `htmlEjercicioSesion`', 'pantallas/sesion.js: `htmlResumen`', 'plan.js: `CAMPOS`', 'registro.js: `REGLAS`', 'reparto.js: `GRUPOS_CHICOS`', 'sesion.js: `ultimaVariante`',
+  'pantallas/sesion.js: `htmlSerie`', 'pantallas/sesion.js: `htmlEjercicioSesion`', 'pantallas/sesion.js: `htmlResumen`', 'plan.js: `CAMPOS`', 'registro.js: `REGLAS`', 'registro.js: `PARAMETROS`', 'reparto.js: `GRUPOS_CHICOS`', 'sesion.js: `ultimaVariante`',
   // Quedan solo en los tests desde el corte (antes las usaban la página de prueba y la vista previa del reparto, borradas): todas prueban comportamiento real.
   'almacen.js: `CLAVE`', 'catalogo.js: `variantesDePatron`', 'pantallas/sesion.js: `platesForWeight`', 'pantallas/sesion.js: `parseRestSeconds`',
   'reparto.js: `compararDecision`', 'reparto.js: `SPLITS`', 'reparto.js: `TIPOS`', 'reparto.js: `MUSCULOS`', 'reparto.js: `GRUPOS_MAYORES`', 'reparto.js: `pesosDe`',

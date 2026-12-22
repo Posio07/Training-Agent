@@ -41,13 +41,13 @@ test('DEC-037: todo patrón que aporta a un músculo del mapa está en exactamen
   });
 });
 
-test('DEC-037: el mapa es una regla del registro, E4, con su DEC de origen y pendiente de validar', () => {
+test('DEC-037: el mapa es una regla del registro, con nivel de manual (M), su DEC de origen y pendiente de validar', () => {
   const r = R.regla('SUB_PATRONES_POR_MUSCULO');
-  assert.equal(r.nivel, 'E4');
+  assert.equal(r.nivel, 'M');
   assert.equal(r.dec, 'DEC-037');
   assert.equal(r.estado, 'implementada', 'el reparto la lee para informar la cobertura');
   assert.match(r.nota, /[Pp]endiente de validar/);
-  assert.deepEqual(r.fuentes, [], 'criterio de diseño: no cita una fuente que no se leyó');
+  assert.deepEqual(r.fuentes, [], 'no suma fuentes a las que muestra la app');
 });
 
 /* ---------- La cobertura que expone el plan ---------- */

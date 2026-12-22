@@ -144,7 +144,7 @@ test('A4: solo con la bandera de hombro; más de 2 ejercicios de demanda alta de
 test('las reglas nuevas de A4 y A6 están en el registro con nivel, DEC existente y estado implementada', () => {
   const REG = require('../js/core-v2/registro.js');
   ['DOLOR_SESIONES_LIMPIAS_DESMARCAR', 'MAX_HOMBRO_ALTO_POR_SESION', 'UMBRAL_DOLOR_BANDERA', 'DOLOR_SESIONES_MINIMAS', 'DOLOR_VENTANA_DIAS', 'BACKOFF_REDUCCION_PORCENTAJE'].forEach(id => {
-    const r = REG.regla(id); assert.equal(r.estado, 'implementada', id); assert.equal(r.nivel, 'E4', id);
+    const r = REG.regla(id); assert.equal(r.estado, 'implementada', id); assert.equal(r.nivel, id === 'UMBRAL_DOLOR_BANDERA' ? 'E2' : 'E4', id);
   });
   assert.equal(REG.regla('MAX_HOMBRO_ALTO_POR_SESION').tipo, 'aviso');
   assert.ok(fs.existsSync(path.join(__dirname, '..', '..', 'docs', 'decisions', 'DEC-034.md')));

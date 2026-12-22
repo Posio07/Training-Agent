@@ -21,7 +21,7 @@ test('registro: cada regla lleva id, valor, nivel E1 a E4, fuente, tipo, paso, e
     assert.ok(!ids.has(r.id), `id repetido: ${r.id}`);
     ids.add(r.id);
     assert.notEqual(r.valor, undefined, `${r.id}: sin valor`);
-    assert.ok(['E1', 'E2', 'E3', 'E4'].includes(r.nivel), `${r.id}: nivel ${r.nivel}`);
+    assert.ok(['E1', 'E2', 'E3', 'M', 'E4'].includes(r.nivel), `${r.id}: nivel ${r.nivel}`);
     assert.ok(typeof r.fuente === 'string' && r.fuente.length > 0, `${r.id}: sin fuente`);
     assert.ok(['estricta', 'aviso'].includes(r.tipo), `${r.id}: tipo ${r.tipo}`);
     assert.ok([1, 2, 3, 4, 5, 6, 7, 'fuera'].includes(r.paso), `${r.id}: paso ${r.paso}`);
@@ -37,28 +37,25 @@ test('registro: E1 a E3 llevan fuente real; "criterio de diseño" solo en E4', (
   R.REGLAS.forEach(r => {
     if (r.nivel !== 'E4') assert.notEqual(r.fuente, 'criterio de diseño', `${r.id}: ${r.nivel} no puede ser criterio de diseño`);
   });
-  // Las tres entradas de la necesidad semanal llevan el texto exacto que pidió Emanuel (2026-11-07).
-  const texto = 'rango general consistente con la literatura; valores puntuales sin respaldo, criterio de diseño E4';
-  ['NECESIDAD_SEMANAL_POR_NIVEL', 'FACTOR_NECESIDAD_DEFINICION', 'FACTOR_NECESIDAD_ENFASIS'].forEach(id => {
-    assert.equal(R.regla(id).fuente, texto, id);
-    assert.equal(R.regla(id).nivel, 'E4', id);
-    assert.deepEqual(R.regla(id).fuentes, [], `${id}: no debe citar SCHOENFELD_VOL ni HELMS_TRAIN`);
-  });
+  // La etiqueta M (manual de referencia) es NSCA y nada más (DEC-043).
+  R.REGLAS.filter(r => r.nivel === 'M').forEach(r => assert.match(r.fuente, /^NSCA,/, `${r.id}: M sin NSCA`));
+  // El factor de definición conserva el texto que pidió Emanuel (2026-11-07) hasta que se quite.
+  assert.equal(R.regla('FACTOR_NECESIDAD_DEFINICION').fuente, 'rango general consistente con la literatura; valores puntuales sin respaldo, criterio de diseño E4');
+  ['NECESIDAD_SEMANAL_POR_NIVEL', 'FACTOR_NECESIDAD_DEFINICION', 'FACTOR_NECESIDAD_ENFASIS'].forEach(id => assert.deepEqual(R.regla(id).fuentes, [], `${id}: no debe citar SCHOENFELD_VOL ni HELMS_TRAIN`));
 });
 
 test('registro: el estado coincide con el uso real (implementada = la lee código de core-v2)', () => {
   const archivos = fs.readdirSync(DIR).filter(f => f.endsWith('.js') && f !== 'registro.js');
   const codigo = archivos.map(f => fs.readFileSync(path.join(DIR, f), 'utf8')).join('\n');
-  R.REGLAS.forEach(r => {
+  R.REGLAS.concat(R.PARAMETROS).forEach(r => {
     const leida = new RegExp(`(?:valor|regla)\\('${r.id}'\\)`).test(codigo);
     assert.equal(leida, r.estado === 'implementada', `${r.id}: estado ${r.estado}, pero ${leida ? 'sí' : 'no'} la lee el código`);
   });
 });
 
-test('registro: ningún descanso baja del piso respaldado; el mínimo de grupo chico es piso × factor', () => {
+test('registro: ningún descanso baja del piso respaldado', () => {
   const piso = R.valor('DESCANSO_PISO_RESPALDADO_S');
   R.REGLAS.filter(r => /^DESCANSO_(?!PISO)/.test(r.id)).forEach(r => assert.ok(r.valor >= piso, `${r.id}: ${r.valor} s < ${piso} s`));
-  assert.equal(R.valor('MINIMO_SEMANAL_GRUPO_CHICO'), R.valor('PISO_SEMANAL_GRUPO') * R.valor('FACTOR_PISO_MANTENIMIENTO'));
 });
 
 test('registro: los ids de fuente existen en KNOWLEDGE.SOURCES', () => {
@@ -127,10 +124,10 @@ test('catálogo: la duración de una serie sale del registro (150/75 s + 45 s; u
 test('registro: los números aprobados por Emanuel (spec y trazabilidad, 2026-11-07 y 2026-11-08) están tal cual', () => {
   const aprobados = {
     NECESIDAD_SEMANAL_POR_NIVEL: { advanced: 18, intermediate: 14, novice: 10 },
-    FACTOR_NECESIDAD_DEFINICION: 0.85, FACTOR_NECESIDAD_ENFASIS: 1.25, FACTOR_NECESIDAD_ENFASIS_REDUCIDO: 0.5, FACTOR_NECESIDAD_GRUPO_CHICO: 0.6,
+    FACTOR_NECESIDAD_DEFINICION: 0.85, FACTOR_NECESIDAD_ENFASIS: 1.25, FACTOR_NECESIDAD_GRUPO_CHICO: 0.6,
     REZAGADOS_TOPE_SERIES: 20, MAX_SERIES_FRACCIONADAS_MUSCULO_SESION: 11, MAX_EJERCICIOS_PRIORITARIOS: 3,
-    DESCANSO_MULTIARTICULAR_S: 150, DESCANSO_AISLAMIENTO_S: 75, DESCANSO_TOP_SET_S: 180, DESCANSO_BACKOFF_S: 150, FACTOR_UNILATERAL: 2,
-    TOP_SET_REPETICIONES: [4, 6], TOP_SET_RIR: [1, 2], SERIES_MIN_PATRON_PRINCIPAL: 4, EJERCICIO_DIRECTO_SEMANAL_MIN_SERIES: 2, BACKOFF_REDUCCION_PORCENTAJE: 10, MAX_DIAS_GRUPO_CHICO: 2,
+    DESCANSO_MULTIARTICULAR_S: 150, DESCANSO_AISLAMIENTO_S: 75, DESCANSO_TOP_SET_S: 180, FACTOR_UNILATERAL: 2,
+    TOP_SET_REPETICIONES: [4, 6], TOP_SET_RIR: [1, 2], SERIES_MIN_PATRON_PRINCIPAL: 4, BACKOFF_REDUCCION_PORCENTAJE: 10, MAX_DIAS_GRUPO_CHICO: 2,
     CARDIO_MINIMO_SALUD: 150, CARDIO_SALUD_SESIONES: 3, CARDIO_SALUD_MINUTOS: 50, CARDIO_INTENSIDAD_PORCENTAJE_FCMAX: [60, 70],
     CARDIO_MANTENIMIENTO_SESIONES: 2, CARDIO_MANTENIMIENTO_MINUTOS: 25,
   };
@@ -281,7 +278,9 @@ test('DEC-026: ninguna regla queda sin DEC de origen y las ratificadas apuntan a
   assert.deepEqual(R.REGLAS.filter(r => r.dec === 'sin DEC').map(r => r.id), []);
   const ratificadas = ['NECESIDAD_SEMANAL_POR_NIVEL', 'FACTOR_NECESIDAD_GRUPO_CHICO', 'MAX_DIAS_GRUPO_CHICO', 'SERIES_MIN_POR_EJERCICIO',
     'CARDIO_DEFINICION_SESIONES_AVANZADO', 'CARDIO_DEFINICION_SESIONES', 'CARDIO_DEFINICION_MINUTOS', 'CARDIO_MANTENIMIENTO_SESIONES', 'CARDIO_MANTENIMIENTO_MINUTOS', 'CARDIO_INTENSIDAD_PORCENTAJE_FCMAX'];
-  ratificadas.forEach(id => { assert.equal(R.regla(id).dec, 'DEC-026', id); assert.equal(R.regla(id).nivel, 'E4', id); });
+  ratificadas.forEach(id => assert.equal(R.regla(id).dec, 'DEC-026', id));
+  // DEC-043 les puso fuente a dos; las otras siguen como criterio de diseño.
+  ratificadas.forEach(id => assert.equal(R.regla(id).nivel, ['NECESIDAD_SEMANAL_POR_NIVEL', 'SERIES_MIN_POR_EJERCICIO'].includes(id) ? 'E1' : 'E4', id));
   assert.equal(ratificadas.length, 10, 'las 11 de DEC-026 menos el mínimo de 4, que se eliminó en el paso 2');
   assert.throws(() => R.regla('NECESIDAD_MINIMA_SERIES'), /inexistente/, 'el mínimo de 4 series se eliminó en el paso 2 (DEC-026)');
 });
@@ -310,7 +309,7 @@ test('paso 4: sin mínimo de 4 series, y el piso de mantenimiento de un grupo re
   const d = REP.demandas(REP.normalizarPerfil({ sex: 'F', level: 'novice', daysPerWeek: 4, division: 'bikini_w', goal: 'cut' }));
   assert.equal(d.biceps.necesidad, 3, '10 × 0,85 × 0,6 × 0,5 = 2,55 → 3: ya no se sube a 4');
   assert.equal(d.quads.piso, R.valor('PISO_SEMANAL_GRUPO') * R.valor('FACTOR_PISO_MANTENIMIENTO'));
-  assert.equal(d.biceps.piso, R.valor('MINIMO_SEMANAL_GRUPO_CHICO'));
+  assert.equal(d.biceps.piso, 5);
   assert.ok(d.quads.objetivo >= d.quads.piso);
 });
 
@@ -511,10 +510,6 @@ test('el reparto es determinista: el mismo perfil da el mismo plan', () => {
   REP.generarPlan(emanuelRef).sesiones.forEach(s => assert.ok(s.ejercicios.length > 0));
 });
 
-test('registro: el descanso de back-off es el del multiarticular (el reparto cuenta el back-off como una serie normal)', () => {
-  assert.equal(R.valor('DESCANSO_BACKOFF_S'), R.valor('DESCANSO_MULTIARTICULAR_S'));
-});
-
 test('paso 5: una relación a_verificar cuenta 0, salvo el grupo donde se programa, que cuenta como directo (DEC-016)', () => {
   const w = REP.pesosDe(C, 'chest.incline_press_db');
   assert.equal(w.chest, 1, 'el grupo del ejercicio es directo aunque su fila sea a_verificar');
@@ -552,7 +547,7 @@ test('DEC-029: el patrón principal de cada sesión lleva al menos 4 series de t
 
 test('DEC-029: todo grupo del perfil lleva por semana al menos un ejercicio directo con 2 series o más, o el aviso único lo dice (360 planes)', () => {
   barrido.forEach(({ d, plan }) => REP.MUSCULOS.forEach(m => {
-    const directos = plan.sesiones.flatMap(s => s.ejercicios).filter(e => e.grupo === m && e.series >= R.valor('EJERCICIO_DIRECTO_SEMANAL_MIN_SERIES'));
+    const directos = plan.sesiones.flatMap(s => s.ejercicios).filter(e => e.grupo === m && e.series >= R.valor('SERIES_MIN_POR_EJERCICIO'));
     if (directos.length) return;
     assert.ok(plan.avisos.sinDirecto.some(x => x.musculo === m), `${d} días ${m}: sin ejercicio directo y sin aviso`);
   }));

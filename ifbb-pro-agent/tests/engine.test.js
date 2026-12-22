@@ -767,9 +767,9 @@ test('B-013: las fuentes corregidas apuntan a los registros verificados y ningun
   // El umbral de dolor vive en el registro del núcleo nuevo, con la misma fuente y nivel.
   const r = REGISTRO.REGLAS.find(x => x.id === 'UMBRAL_DOLOR_BANDERA');
   assert.deepEqual(r.fuentes, ['SILBERNAGEL_2007']);
-  assert.equal(r.nivel, 'E4');
+  assert.equal(r.nivel, 'E2'); // DEC-043: la especificación dice que se leyó el texto completo
   assert.match(r.fuente, /Silbernagel/);
-  assert.match(r.fuente, /Sprague et al\. 2021/);
+  assert.match(r.fuente, /tendón de Aquiles/);
   // Todo id de fuente que el plan declara existe en SOURCES (con y sin lesiones ni objetivo de salud).
   [{}, { healthGoal: true }, { healthGoal: true, injuryZones: ['shoulder', 'knee'] }].forEach(extra => {
     const plan = E.buildPlan(Object.assign({}, male, extra, extra.injuryZones ? { health: cleared(cleared(E.normalizeProfile(Object.assign({}, male, extra)).health, 'shoulder', '2026-09-01'), 'knee', '2026-09-01') } : {}), TODAY);

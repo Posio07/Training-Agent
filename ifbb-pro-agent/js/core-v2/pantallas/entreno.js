@@ -32,7 +32,7 @@
     const descanso = `${REGISTRO.valor(e.tipo === 'multiarticular' ? 'DESCANSO_MULTIARTICULAR_S' : 'DESCANSO_AISLAMIENTO_S')} s`;
     if (e.topSet) {
       const top = fila('type-top', e.nombre, rango(e.topSet.repeticiones), '1', `${REGISTRO.valor('DESCANSO_TOP_SET_S')} s`, e.topSet.rir, true);
-      const back = e.topSet.backoffs > 0 ? `<div class="backoff">${fila(clase, `Back-off (−${e.topSet.backoffReduccionPorcentaje} % carga)`, reps, e.topSet.backoffs, `${REGISTRO.valor('DESCANSO_BACKOFF_S')} s`, null, false)}</div>` : '';
+      const back = e.topSet.backoffs > 0 ? `<div class="backoff">${fila(clase, `Back-off (−${e.topSet.backoffReduccionPorcentaje} % carga)`, reps, e.topSet.backoffs, `${REGISTRO.valor('DESCANSO_MULTIARTICULAR_S')} s`, null, false)}</div>` : '';
       return `<div class="ex-group">${top}${back}</div>`;
     }
     return `<div class="ex-group">${fila(clase, e.nombre, reps, e.series, descanso, null, false)}</div>`;

@@ -50,7 +50,7 @@ test('B-039 (B86): el conteo fraccionado usa directa = 1, indirecta = 0,5 y ning
   assert.equal(REG.valor('PESO_SERIE_INDIRECTA'), 0.5);
   assert.equal(REG.valor('PESO_SIN_RELACION'), 0);
   const indirecta = REG.REGLAS.find(r => r.id === 'PESO_SERIE_INDIRECTA');
-  assert.equal(indirecta.nivel, 'E4', 'el 0,5 es criterio de diseño, no un dato medido');
+  assert.equal(indirecta.nivel, 'E2', 'DEC-043: con salvedad; el 0,5 es la convención declarada como supuesto');
   assert.match(indirecta.fuente, /convención del modelo de mejor ajuste/);
   // 4 series de prensa: cuádriceps directa (4), glúteo indirecta (2). 3 de hip thrust: glúteo 3, isquios 0 (ninguna).
   assert.deepEqual(fraccionado([[una('quads.leg_press'), 4], [una('glutes.hip_thrust'), 3]]), { quads: 4, glutes: 5 });
