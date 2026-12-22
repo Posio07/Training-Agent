@@ -8,6 +8,7 @@ const SESION = require('../js/core-v2/sesion.js');
 const PANTALLA = require('../js/core-v2/pantallas/sesion.js');
 const ENTRENO = require('../js/core-v2/pantallas/entreno.js');
 const CATALOGO = require('../js/core-v2/catalogo.js');
+const DOLOR = require('../js/core-v2/dolor.js');
 const SS = require('../js/sessionStore.js');
 
 const datos = { sex: 'M', age: 30, level: 'intermediate', daysPerWeek: 4, division: 'general_m', goal: 'cut', tiempoDisponibleMin: 75 };
@@ -77,6 +78,23 @@ test('sesión en curso: sin series se cambia; con series registradas queda y se 
   const otra = PANTALLA.prepararSesion(c.p, c.rec.dayIndex, { sesion: c.rec.sesionBase || c.rec.planSesion, hoy: '2026-12-22' });
   assert.deepEqual(otra.ejercicios.map(e => e.pattern), c.rec.exercises.map(e => e.pattern));
   assert.ok(SS.isValid(c.rec));
+});
+
+test('sesión en curso: el sustituto recuerda a quién reemplaza y lleva el consejo profesional; el omitido no muestra nada para registrar', () => {
+  let banderas = DOLOR.registrarDolor({}, { zona: 'hombro', dolor: 8 }, 's1', '2026-12-10');
+  banderas = DOLOR.registrarDolor(banderas, { zona: 'hombro', dolor: 8 }, 's2', '2026-12-15');
+  const a = enCurso('shoulder', BANCA);
+  a.p.painFlags = banderas;
+  PANTALLA.corregirSesionEnCurso(a.rec, a.p, '2026-12-22');
+  const nombre = CATALOGO.variantePorId(BANCA).nombre;
+  assert.equal(a.rec.sesionBase ? a.rec.sesionBase.ejercicios[a.j].reemplazaA : a.rec.planSesion.ejercicios[a.j].reemplazaA, nombre);
+  assert.equal(a.rec.exercises[a.j].painAdvice.sesiones, 2);
+  const c = enCurso('lower_back', 'quads.squat_back');
+  PANTALLA.corregirSesionEnCurso(c.rec, c.p, '2026-12-22');
+  c.rec.exIndex = c.j;
+  const html = PANTALLA.htmlEjercicioSesion(c.rec, c.p, null, [], null);
+  assert.match(html, /no se hace hoy/);
+  assert.doesNotMatch(html, /sm-zona|platebar|sm-set/);
 });
 
 test('Entreno pregunta si regenerar; con "Ahora no" queda solo el aviso de versión', () => {

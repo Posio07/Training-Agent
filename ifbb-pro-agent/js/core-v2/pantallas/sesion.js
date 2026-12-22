@@ -164,7 +164,7 @@
         return;
       }
       const v = CATALOGO.variantePorId(c.aId);
-      const elegido = Object.assign({}, puesta.ejercicios[i], { varianteId: v.id, nombre: v.nombre, tipo: v.tipo, grupo: CATALOGO.grupoDe(v.id), topSet: null });
+      const elegido = Object.assign({}, puesta.ejercicios[i], { varianteId: v.id, nombre: v.nombre, tipo: v.tipo, grupo: CATALOGO.grupoDe(v.id), topSet: null, reemplazaA: c.de });
       fijar(elegido);
       const r = DOLOR.restriccionesPorDolor(rec.planSesion, banderas, perfil.data).find(x => x.indice === i);
       const armado = SESION.ejerciciosParaSesion({ ejercicios: [elegido] })[0];
