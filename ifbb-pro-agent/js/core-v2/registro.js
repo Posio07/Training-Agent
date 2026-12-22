@@ -119,14 +119,14 @@
     // DEC-037 punto 3 y DEC-039: la cuota por sub-patrón se exige cuando el objetivo semanal del músculo llega a este umbral.
     e('UMBRAL_CUOTA_SUB_PATRON', 8, 'series por semana', 'DEC-037', 'E4', CRITERIO, { paso: 4, estado: 'implementada', reviewRequired: true, origen: 'DEC-037 (decisión de Emanuel, 2026-11-13: parámetro, valor 8)', nota: 'Parametrizable. El 8 es criterio de diseño: ninguna fuente fija desde qué volumen semanal un músculo necesita más de un sub-patrón. Pendiente de revisión del investigador.' }),
     e('EXCLUSIONES_POR_LESION', {
-      shoulder: ['chest.dip_parallel', 'chest.press_machine', 'shoulders.press_overhead_barbell', 'shoulders.press_overhead_db', 'shoulders.press_overhead_db_seated', 'triceps.close_grip_press', 'triceps.dips'],
+      shoulder: ['chest.bench_press_barbell', 'chest.dip_parallel', 'chest.press_machine', 'shoulders.press_overhead_barbell', 'shoulders.press_overhead_db', 'shoulders.press_overhead_db_seated', 'triceps.close_grip_press', 'triceps.dips'],
       elbow: ['biceps.curl_barbell', 'biceps.curl_ez', 'triceps.close_grip_press', 'triceps.dips'],
       wrist: ['chest.bench_press_barbell', 'back.row_barbell', 'back.row_pendlay', 'biceps.curl_barbell', 'biceps.curl_ez'],
-      lower_back: ['back.row_barbell', 'back.row_pendlay', 'quads.squat_back', 'quads.squat_hack', 'hamstrings.rdl'],
+      lower_back: ['back.row_barbell', 'back.row_pendlay', 'quads.squat_back', 'quads.squat_hack', 'hamstrings.rdl', 'shoulders.press_overhead_barbell', 'shoulders.press_overhead_db'],
       hip: ['quads.squat_back', 'quads.squat_hack', 'quads.lunge', 'quads.bulgarian_split_squat', 'glutes.bulgarian_hip', 'functional.bulgarian_db'],
       knee: ['quads.squat_back', 'quads.squat_hack', 'quads.lunge', 'quads.bulgarian_split_squat', 'quads.leg_extension', 'functional.bulgarian_db'],
       ankle: ['quads.lunge', 'quads.bulgarian_split_squat', 'glutes.bulgarian_hip', 'calves.calf_raise_standing', 'functional.bulgarian_db'],
-    }, 'variantes por zona', 'DEC-009', 'E4', CRITERIO_PROPIO, { paso: 2, estado: 'implementada', origen: 'knowledge.js (INJURY_EXCLUSIONS)', nota: 'Mapa cerrado de DEC-009 (capa 3) expresado por variante. Hasta el corte un test lo compara con el mapa del motor viejo.' }),
+    }, 'variantes por zona', 'DEC-009', 'E4', CRITERIO_PROPIO, { paso: 2, estado: 'implementada', origen: 'knowledge.js (INJURY_EXCLUSIONS)', nota: 'Mapa cerrado de DEC-009 (capa 3) expresado por variante. DEC-044 (propuesto) suma el press banca con barra en hombro (según la especificación: NSCA 5.ª ed., p. 166-167 y 1636; Keogh y Winwood 2017, PDF 16 y 53) y los dos press militares de pie en espalda baja (prudencia, sin fuente directa: se apoya en el perfil articular del catálogo). Que un ejercicio esté excluido sigue siendo criterio de la app.' }),
 
     /* ---- Fuera del núcleo v2 · cardio y funcionales (los números se registran; la lógica no cambia) ---- */
     e('CARDIO_MINIMO_SALUD', 150, 'min por semana', 'DEC-005', 'E1', OMS_2020, { paso: 'fuera', estado: 'implementada', cuando: SALUD_EN_DEFINICION, fuentes: ['WHO_PA'], origen: 'engine.js (piso de 150 min con la bandera)', nota: 'Solo con la bandera salud/funcional en definición. Si aplica a todas las fases queda abierto en B-040.' }),
