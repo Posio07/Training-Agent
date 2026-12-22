@@ -93,7 +93,7 @@
 
   function htmlPlateBar(profile, varianteId, weight) {
     if (!conBarra(varianteId)) return '';
-    if (!weight || weight <= 0) return `<div class="platebar-wrap"><p class="platebar-note">Registrá tu primera sesión para ver la carga.</p></div>`;
+    if (!weight || weight <= 0) return `<div class="platebar-wrap"><p class="platebar-note">Registra tu primera sesión para ver la carga.</p></div>`;
     const unit = profile.data.plateUnit || 'kg';
     const bar = profile.data.barWeight || (unit === 'lb' ? 45 : 20);
     const plates = profile.data.availablePlates && profile.data.availablePlates.length ? profile.data.availablePlates : (unit === 'lb' ? K.PLATES_LB : K.PLATES_KG);
@@ -203,9 +203,10 @@
       if (st.setType === 'top' && v.done) { const u = SESION.ultimaVez((perfil.workouts || []).filter(w => w.setType === 'top'), e.exerciseId, sm.sessionId); tops.push({ name: e.name, weight: v.weight, reps: v.reps, prior: u && u.sets[0] ? u.sets[0].weight : null }); }
     }));
     const fila = t => {
+      const unit = perfil.data.plateUnit || 'kg';
       let cmp = '';
-      if (t.prior != null) { const d = round2(t.weight - t.prior), dir = d > 0 ? 'up' : d < 0 ? 'down' : 'flat'; cmp = `<span class="topset-cmp cmp-${dir}">${icon(dir === 'up' ? 'arrow-up' : dir === 'down' ? 'arrow-down' : 'arrow-flat')} ${d === 0 ? 'igual' : (d > 0 ? '+' : '') + n1(d) + ' kg'}</span>`; }
-      return `<li><b>${esc(t.name)}</b>: ${n1(t.weight)} kg × ${esc(t.reps)} ${cmp}</li>`;
+      if (t.prior != null) { const d = round2(t.weight - t.prior), dir = d > 0 ? 'up' : d < 0 ? 'down' : 'flat'; cmp = `<span class="topset-cmp cmp-${dir}">${icon(dir === 'up' ? 'arrow-up' : dir === 'down' ? 'arrow-down' : 'arrow-flat')} ${d === 0 ? 'igual' : (d > 0 ? '+' : '') + n1(d) + ' ' + esc(unit)}</span>`; }
+      return `<li><b>${esc(t.name)}</b>: ${n1(t.weight)} ${esc(unit)} × ${esc(t.reps)} ${cmp}</li>`;
     };
     return `<div class="session-mode"><div class="session-mode-head"><div></div><div class="prog">Resumen de la sesión</div><div></div></div>
       <div class="session-mode-body">
@@ -301,11 +302,16 @@
     function logDolor(ex, dolor) {
       perfil.painFlags = DOLOR.registrarDolor(perfil.painFlags || {}, { zona: ex.zonaDolor, dolor }, sm.sessionId, ctx.ahora());
     }
-    function registrarSerie(setIdx) {
+    async function registrarSerie(setIdx) {
       const ex = sm.exercises[sm.exIndex], st = ex.sets[setIdx], v = sm.values[sm.exIndex][setIdx];
       const reps = parseInt(v.reps, 10);
       if (!reps || reps <= 0) { ctx.aviso('Pon las repeticiones hechas.'); return; }
       if (v.done) return;
+      // DEC-042: en un ejercicio de barra, un peso vacío suele ser un olvido (en peso corporal es válido, y ahí no se pregunta).
+      if (String(v.weight).trim() === '' && conBarra(ex.exerciseId)) {
+        if (!(await ctx.confirmar('No pusiste el peso. ¿Registrar la serie con 0?', { confirmLabel: 'Registrar', cancelLabel: 'Poner el peso' }))) return;
+        if (v.done) return;
+      }
       const peso = parseFloat(v.weight) || 0;
       let dolor = null;
       if (v.pain !== '' && v.pain != null) {
@@ -351,8 +357,12 @@
       persistir(); SS.removeRow(perfil.workouts = perfil.workouts || [], r.key);
       perfil.updatedAt = ctx.ahora(); ctx.guardar(); editando = null; render();
     }
-    function terminar() {
+    async function terminar() {
       if (sm.status === SS.STATUS.ACTIVE) {
+        // DEC-042: una sesión terminada no se reabre; si faltan series, se confirma.
+        const faltan = sm.values.flat().filter(v => !v.done).length;
+        const texto = `${faltan === 1 ? 'Falta 1 serie' : `Faltan ${faltan} series`} por registrar. La sesión terminada no se puede reabrir. ¿Terminar?`;
+        if (faltan && !(await ctx.confirmar(texto, { confirmLabel: 'Terminar', cancelLabel: 'Seguir' }))) return;
         SS.clearRest(sm); cerrarCronometro();
         perfil.sessions = perfil.sessions || []; perfil.workouts = perfil.workouts || [];
         SS.complete(sm, perfil.sessions, perfil.workouts, ctx.reloj(), ctx.ahora());
@@ -390,7 +400,7 @@
     }
     function conectar() {
       const r = raiz();
-      $('#sm-close').onclick = async () => { if (await ctx.confirmar('¿Salir del modo sesión? La sesión queda guardada y podrás reanudarla.', { confirmLabel: 'Salir', cancelLabel: 'Seguir' })) cerrar(); };
+      $('#sm-close').onclick = async () => { if (await ctx.confirmar('¿Salir del modo sesión? La sesión queda guardada y podrás reanudarla.', { confirmLabel: 'Salir', cancelLabel: 'Seguir' })) { cerrar(); ctx.alSalir && ctx.alSalir(); } };
       $('#sm-finish').onclick = terminar;
       $('#sm-prev').onclick = () => { sm.exIndex = Math.max(0, sm.exIndex - 1); persistir(); render(); };
       const sig = () => { if (sm.exIndex < sm.exercises.length - 1) { sm.exIndex++; persistir(); render(); } else terminar(); };
@@ -417,35 +427,44 @@
       sm.planSesion = prep.planSesion; sm.elecciones = prep.elecciones; sm.avisos = prep.avisos; sm.minutos = minutos || 0;
       persistir(); pedirBloqueo(); render();
     }
+    // La sesión guardada que se puede reanudar, con su perfil; descarta la que ya no sirve.
+    function enCurso() {
+      if (SS.peekCorrupt(ctx.storage)) { ctx.aviso('Hay una sesión guardada que no se pudo leer.'); return null; }
+      const rec = SS.loadActive(ctx.storage);
+      if (!rec) return null;
+      // Una sesión guardada por el modo sesión anterior no trae el plan de la sesión: no se puede reanudar (DEC-023: sin migraciones).
+      if (!rec.planSesion || !Array.isArray(rec.planSesion.ejercicios)) { const pv = ctx.perfiles().find(x => x.id === rec.profileId); if (pv) SS.discard(rec, pv.workouts = pv.workouts || []); SS.clearActive(ctx.storage); ctx.aviso('Había una sesión guardada de una versión anterior y se descartó.'); return null; }
+      const p = ctx.perfiles().find(x => x.id === rec.profileId);
+      if (!p) { SS.clearActive(ctx.storage); return null; }
+      return { rec, p };
+    }
+    function reanudar() {
+      const x = enCurso(); if (!x) return;
+      const { rec, p } = x, ov = doc.getElementById('resume-prompt'); if (ov) ov.remove();
+      perfil = p;
+      if (SS.reconcile(rec, p.workouts = p.workouts || [], ctx.ahora())) { p.updatedAt = ctx.ahora(); ctx.guardar(); }
+      sm = rec; persistir(); pedirBloqueo(); render();
+      if (sm.rest) { if (SS.restRemaining(sm, ctx.reloj()) > 0) mostrarDescanso(); else { SS.clearRest(sm); persistir(); } }
+    }
     function ofrecerReanudar() {
       if (doc.getElementById('resume-prompt')) return;
-      if (SS.peekCorrupt(ctx.storage)) { ctx.aviso('Hay una sesión guardada que no se pudo leer.'); return; }
-      const rec = SS.loadActive(ctx.storage);
-      if (!rec) return;
-      // Una sesión guardada por el modo sesión anterior no trae el plan de la sesión: no se puede reanudar (DEC-023: sin migraciones).
-      if (!rec.planSesion || !Array.isArray(rec.planSesion.ejercicios)) { const pv = ctx.perfiles().find(x => x.id === rec.profileId); if (pv) SS.discard(rec, pv.workouts = pv.workouts || []); SS.clearActive(ctx.storage); ctx.aviso('Había una sesión guardada de una versión anterior y se descartó.'); return; }
-      const p = ctx.perfiles().find(x => x.id === rec.profileId);
-      if (!p) { SS.clearActive(ctx.storage); return; }
+      const x = enCurso(); if (!x) return;
+      const { rec, p } = x;
       const pr = SS.progress(rec);
       const ov = doc.createElement('div'); ov.id = 'resume-prompt'; ov.className = 'card accent'; ov.setAttribute('role', 'alertdialog');
       ov.innerHTML = `<h3>Tienes una sesión en curso</h3><p>${esc(rec.dayName)}${rec.short ? ' · rutina corta' : ''} · ${pr.done}/${pr.total} series hechas · empezó ${esc(new Date(rec.startedAt).toLocaleString('es'))}.</p>
         <div class="btn-row"><button class="btn btn-primary" id="resume-yes">Reanudar</button><button class="btn" id="resume-no">Descartar</button></div>`;
       doc.body.appendChild(ov);
-      $('#resume-yes').onclick = () => {
-        ov.remove(); perfil = p;
-        if (SS.reconcile(rec, p.workouts = p.workouts || [], ctx.ahora())) { p.updatedAt = ctx.ahora(); ctx.guardar(); }
-        sm = rec; persistir(); pedirBloqueo(); render();
-        if (sm.rest) { if (SS.restRemaining(sm, ctx.reloj()) > 0) mostrarDescanso(); else { SS.clearRest(sm); persistir(); } }
-      };
+      $('#resume-yes').onclick = reanudar;
       $('#resume-no').onclick = async () => {
         const n = pr.done;
         if (!(await ctx.confirmar(n ? `Se descartará la sesión y se borrarán sus ${n} series registradas. ¿Continuar?` : '¿Descartar la sesión en curso?', { confirmLabel: 'Descartar', cancelLabel: 'Cancelar' }))) return;
         ov.remove();
         if (SS.discard(rec, p.workouts = p.workouts || [])) { p.updatedAt = ctx.ahora(); ctx.guardar(); }
-        SS.clearActive(ctx.storage); ctx.aviso('Sesión descartada');
+        SS.clearActive(ctx.storage); ctx.aviso('Sesión descartada'); ctx.alSalir && ctx.alSalir();
       };
     }
-    return { iniciar, ofrecerReanudar, estado: () => sm };
+    return { iniciar, ofrecerReanudar, reanudar, hayEnCurso: idPerfil => { const r = SS.loadActive(ctx.storage); return !!r && r.profileId === idPerfil; }, estado: () => sm };
   }
 
   return { crearSesion, htmlVariantes, prepararSesion, tipoDeSerie, htmlSerie, htmlEjercicioSesion, htmlResumen, platesForWeight, parseRestSeconds };

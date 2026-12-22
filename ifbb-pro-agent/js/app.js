@@ -217,7 +217,7 @@
           // crea uno nuevo) y nunca trae datos de salud; si ya hay un perfil con
           // lesiones declaradas que se parece, se avisa antes de importar.
           const conflicts = ENGINE.localHealthConflicts(state.profiles, item);
-          if (conflicts.length && !confirm(`Ya tenés un perfil "${conflicts[0].data.name}" con lesiones declaradas. Este archivo no trae datos de salud (por privacidad no se exportan), así que se va a importar como un perfil NUEVO sin lesiones declaradas. Tu perfil actual no se modifica y conserva sus lesiones. ¿Importar de todos modos?`)) { cancelled = true; return; }
+          if (conflicts.length && !confirm(`Ya tienes un perfil "${conflicts[0].data.name}" con lesiones declaradas. Este archivo no trae datos de salud (por privacidad no se exportan), así que se va a importar como un perfil NUEVO sin lesiones declaradas. Tu perfil actual no se modifica y conserva sus lesiones. ¿Importar de todos modos?`)) { cancelled = true; return; }
           const newId = uid();
           const prepared = ENGINE.prepareImportedProfile(item, todayIso(), newId);
           droppedHealth = droppedHealth || prepared.droppedHealth;
@@ -253,9 +253,12 @@
     const tabs = [['summary', 'Resumen'], ['nutrition', 'Dieta'], ['training', 'Entreno'], ['targets', 'Medidas'], ['supps', 'Suplementos']];
     view.innerHTML = `
       ${plan.health.disclaimer ? `<p class="nota">${esc(plan.health.disclaimer)}</p>` : ''}
+      ${sesion.hayEnCurso(p.id) ? '<div class="card accent"><p>Tienes una sesión en curso.</p><div class="btn-row"><button class="btn btn-primary" id="btn-reanudar">Reanudar sesión</button></div></div>' : ''}
       <div class="subtabs">${tabs.map(([id, l]) => `<button class="btn ${ui.planTab === id ? 'active' : ''}" data-pt="${id}">${l}</button>`).join('')}</div>
       <div id="plan-body"></div>`;
     view.querySelectorAll('[data-pt]').forEach(b => b.onclick = () => { ui.planTab = b.dataset.pt; renderPlan(); });
+    const volver = $('#btn-reanudar');
+    if (volver) volver.onclick = () => sesion.reanudar(); // DEC-042
     const body = $('#plan-body');
     if (ui.planTab === 'summary') { body.innerHTML = htmlSummary(plan, p); wireCounts(body, 'summary:' + p.id); }
     else if (ui.planTab === 'nutrition') body.innerHTML = htmlNutrition(plan);
@@ -300,14 +303,14 @@
     // zona por zona (DEC-011).
     const screeningPart = screeningBlocked ? `
         <div class="alert danger">${esc(h.blockReason)}</div>
-        <p class="muted">Esto no es un diagnóstico: es el resultado del tamizaje previo al ejercicio (ACSM/Riebe 2015) que completaste en Datos. Si ya consultaste y tenés autorización para entrenar a intensidad vigorosa, marcala para continuar.</p>
+        <p class="muted">Esto no es un diagnóstico: es el resultado del tamizaje previo al ejercicio (ACSM/Riebe 2015) que completaste en Datos. Si ya consultaste y tienes autorización para entrenar a intensidad vigorosa, márcala para continuar.</p>
         <div class="btn-row"><button class="btn btn-primary" id="btn-medical-clearance">Tengo autorización médica</button></div>` : '';
     // Zonas que se piden de nuevo por haber empeorado (no la primera autorización).
     const reauthZones = ENGINE.zonesPendingReauthorization(h).map(z => KNOWLEDGE.INJURY_LABELS[z] || z);
     const injuryPart = h.injuryBlockReason ? `
         ${reauthZones.length ? `<div class="alert warn">Se pide de nuevo porque registraste dolor o cambiaste el diagnóstico en ${esc(reauthZones.join(', '))}.</div>` : ''}
         <div class="alert danger">${esc(h.injuryBlockReason)} ${evTag('E4')}</div>
-        <p class="muted">Derivación: un médico o fisioterapeuta puede decirte si podés entrenar y cómo. La app no reemplaza esa valoración.</p>
+        <p class="muted">Derivación: un médico o fisioterapeuta puede decirte si puedes entrenar y cómo. La app no reemplaza esa valoración.</p>
         ${h.injuryClearance.pendingZones.map(z => `
         <div class="card card-interior">
           <strong>${esc(KNOWLEDGE.INJURY_LABELS[z] || z)}</strong>
@@ -367,7 +370,7 @@
         <ul>
           <li>Gasto en reposo: <b>${n0(m.bmr)} kcal</b> (${m.bmrMethod === 'KATCH' ? 'Katch-McArdle sobre masa magra' : 'Mifflin-St Jeor'}) ${cite(m.bmrMethod)}. Mifflin: ${n0(m.bmrMifflin)} · Katch: ${n0(m.bmrKatch)}.</li>
           <li>Gasto total: ${n0(m.bmr)} × ${m.activityFactor} (${esc(m.activityLabel)}) = <b>${n0(m.tdee)} kcal</b>.</li>
-          <li>${plan.input.goal === 'cut' ? `Ritmo de pérdida ${t.ratePct} % del peso/semana (${n1(t.rateKg * 1000)} g) → déficit ${n0(-n.delta)} kcal/día ${cite('HELMS_NUT')}.` : plan.input.goal === 'bulk' ? `Superávit ${n0(n.delta)} kcal/día para ganar ~${t.ratePct} % del peso/semana ${cite('IRAKI')}.` : 'Calorías de mantenimiento; la recomposición depende de proteína alta y entrenamiento progresivo.'}</li>
+          <li>${plan.input.goal === 'cut' ? `Ritmo de pérdida ${n2(t.ratePct)} % del peso/semana (${n1(t.rateKg * 1000)} g) → déficit ${n0(-n.delta)} kcal/día ${cite('HELMS_NUT')}.` : plan.input.goal === 'bulk' ? `Superávit ${n0(n.delta)} kcal/día para ganar ~${n2(t.ratePct)} % del peso/semana ${cite('IRAKI')}.` : 'Calorías de mantenimiento; la recomposición depende de proteína alta y entrenamiento progresivo.'}</li>
           <li>Masa magra ${n1(m.lbm)} kg · masa grasa ${n1(m.fatMass)} kg · FFMI normalizado ${n1(m.ffmiNormalized)} ${cite('KOURI')}.</li>
           <li>Entrenamiento: ${dias} días por semana; el reparto parte del tiempo que tienes en cada sesión ${cite(['SCHOENFELD_VOL', 'HELMS_TRAIN'])}. El detalle está en Entreno.</li>
         </ul>
@@ -462,13 +465,13 @@
         <h3>Calendario</h3>
         ${p.goal === 'maintain' ? '<p>Fase de mantenimiento: reevalúa medidas cada 4 semanas.</p>' : `
         <ul>
-          <li>Ritmo: ${t.ratePct} % del peso/semana (${n1(t.rateKg * 1000)} g/semana).</li>
+          <li>Ritmo: ${n2(t.ratePct)} % del peso/semana (${n1(t.rateKg * 1000)} g/semana).</li>
           <li>Duración estimada: <b>${n0(t.weeksNeeded)} semanas</b> → ${fmtDate(t.estimatedDate)}.</li>
           ${p.targetDate ? `<li>Fecha objetivo indicada: ${fmtDate(p.targetDate)} → ${t.dateFeasible === false ? '<b class="estado-mal">no alcanzable con seguridad</b>' : '<b class="estado-ok">alcanzable</b>'}.</li>` : ''}
           ${p.goal === 'cut' ? '<li>Reserva las últimas 1-2 semanas para ajustes finales (peak week) con supervisión: la evidencia sobre manipulación de agua y sodio es limitada y arriesgada.</li><li>Tras la competición, planifica 4-8 semanas de subida gradual de calorías ("reverse diet") para recuperar función hormonal.</li>' : '<li>Cuando alcances el techo de grasa off-season, pasa a una minidefinición de 4-8 semanas antes de seguir en volumen.</li>'}
         </ul>`}
       </div>
-      ${whtr ? `<div class="card"><h3>Salud</h3><p>Cintura/estatura actual: <b>${n1(whtr * 100) / 100}</b> (umbral de riesgo: 0,5).</p></div>` : ''}`;
+      ${whtr ? `<div class="card"><h3>Salud</h3><p>Cintura/estatura actual: <b>${n2(whtr)}</b> (umbral de riesgo: 0,5).</p></div>` : ''}`;
   }
 
   function htmlSupps(plan) {
@@ -601,7 +604,7 @@
 
   function weightChart(log, plan) {
     const W = 340, H = 180, L = 40, R = 10, T = 10, B = 24;
-    if (log.length < 2) return `<p class="muted">Registrá tu peso 3-4 veces por semana, en ayunas, para ver la tendencia.</p>`;
+    if (log.length < 2) return `<p class="muted">Registra tu peso 3-4 veces por semana, en ayunas, para ver la tendencia.</p>`;
     const target = plan.targets.targetWeight;
     const xs = log.map(e => new Date(e.date + 'T00:00:00').getTime());
     const ys = log.map(e => e.weightKg);
@@ -691,6 +694,7 @@
     ahora: todayIso, reloj: () => Date.now(), id: uid, aviso: toast,
     confirmar: (msg, opciones) => confirmModal(msg, opciones),
     alTerminar: () => { ui.planTab = 'training'; go('plan'); },
+    alSalir: () => render(),
   });
 
   /* ---------- Arranque ---------- */

@@ -302,10 +302,10 @@
     let blocked = false, blockReason = null, medicalClearanceRecommended = false;
     if (h.screening.symptoms || h.screening.cvMetabolicRenal) sources.push('RIEBE_2015');
     if (h.screening.symptoms) {
-      blockReason = 'Indicaste tener síntomas de alarma (dolor en el pecho, falta de aire en reposo, mareo, palpitaciones u otros). Suspendé el ejercicio y consultá a un médico antes de continuar.';
+      blockReason = 'Indicaste tener síntomas de alarma (dolor en el pecho, falta de aire en reposo, mareo, palpitaciones u otros). Suspende el ejercicio y consulta a un médico antes de continuar.';
       blocked = !h.screening.medicalClearance;
     } else if (h.screening.cvMetabolicRenal && !h.screening.regularExercise) {
-      blockReason = 'Indicaste una condición cardiovascular, metabólica o renal y no entrenás de forma regular en los últimos 3 meses. Se recomienda autorización médica antes de empezar.';
+      blockReason = 'Indicaste una condición cardiovascular, metabólica o renal y no entrenas de forma regular en los últimos 3 meses. Se recomienda autorización médica antes de empezar.';
       blocked = !h.screening.medicalClearance;
     } else if (h.screening.cvMetabolicRenal && h.screening.regularExercise) {
       medicalClearanceRecommended = true;
@@ -317,10 +317,10 @@
     let diabetesWarning = null, weightLossMedWarning = null;
     if (h.diabetes.type !== 'none' && h.diabetes.medication) {
       sources.push('COLBERG_2016', 'KANALEY_2022');
-      diabetesWarning = 'Usás insulina u otro fármaco que baja la glucosa: hay riesgo de hipoglucemia asociada al ejercicio. Controlá tu glucosa antes y después de entrenar, llevá contigo un carbohidrato de acción rápida y reconocé los síntomas de hipoglucemia.';
+      diabetesWarning = 'Usas insulina u otro fármaco que baja la glucosa: hay riesgo de hipoglucemia asociada al ejercicio. Controla tu glucosa antes y después de entrenar, lleva contigo un carbohidrato de acción rápida y reconoce los síntomas de hipoglucemia.';
       warnings.push({ level: 'warn', text: diabetesWarning });
       if (p.goal === 'cut') {
-        weightLossMedWarning = 'La pérdida de peso en esta fase puede requerir ajustar tu medicación para la diabetes: consultalo con tu médico antes de empezar.';
+        weightLossMedWarning = 'La pérdida de peso en esta fase puede requerir ajustar tu medicación para la diabetes: consúltalo con tu médico antes de empezar.';
         warnings.push({ level: 'warn', text: weightLossMedWarning });
       }
     }
@@ -339,7 +339,7 @@
     let injuryBlockReason = null;
     if (pendingZones.length) {
       blocked = true;
-      injuryBlockReason = `Declaraste una lesión (${pendingZones.map(injuryLabel).join(', ')}). La app no puede adaptar una rutina a una lesión: no existe un marco validado para hacerlo desde una app. Consultá a un médico o fisioterapeuta antes de entrenar y, cuando un profesional te haya autorizado a entrenar con esa lesión, confirmalo para ver el plan.`;
+      injuryBlockReason = `Declaraste una lesión (${pendingZones.map(injuryLabel).join(', ')}). La app no puede adaptar una rutina a una lesión: no existe un marco validado para hacerlo desde una app. Consulta a un médico o fisioterapeuta antes de entrenar y, cuando un profesional te haya autorizado a entrenar con esa lesión, confírmalo para ver el plan.`;
     }
     injuries.forEach(inj => {
       const label = injuryLabel(inj.zone);

@@ -21,7 +21,7 @@ node ifbb-pro-agent/tests/e2e-progreso.js             # progreso por variante e 
 node ifbb-pro-agent/tests/e2e-aceptacion.js           # aceptación del aviso único y sus tres salidas
 node ifbb-pro-agent/tests/e2e-agua.js                 # tarjeta de agua (DEC-019)
 node ifbb-pro-agent/tests/e2e-import.js               # export → import con entrenamiento (B-001)
-node ifbb-pro-agent/tests/e2e-telefono.js             # uso en el teléfono: fecha local, posición de la sesión y borrado con confirmación (DEC-041)
+node ifbb-pro-agent/tests/e2e-telefono.js             # uso en el teléfono: fecha local, posición de la sesión y borrado con confirmación (DEC-041 y DEC-042)
 node scripts/aceptacion-nucleo-v2.js [--escribir]     # prueba de aceptación del núcleo sobre el barrido de 360 planes
 node scripts/build-exercise-muscles.js [--check]      # regenera/comprueba el módulo de los CSV
 node scripts/build-perfil-articular.js [--check]      # perfil articular del catálogo

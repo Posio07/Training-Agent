@@ -36,6 +36,7 @@ test('la sección de fuerza: sin series, con una sola sesión y con dos o más',
   const dos = P.htmlFuerza(filas, 'quads.squat_back');
   assert.match(dos, /Marca hueca = sesión de X min/); assert.match(dos, /\(sesión de X min\)/);
   assert.match(dos, /<svg class="chart"/); assert.equal((dos.match(/<circle/g) || []).length, 2); assert.match(dos, /dot-short/);
+  assert.match(P.htmlFuerza(filas, 'quads.squat_back', 'lb'), / lb × /); // con discos en libras
   assert.match(P.htmlFuerza(filas, 'no.existe'), /<option value="quads.squat_hack" selected>/); // una variante que no existe cae en la más reciente
 });
 
