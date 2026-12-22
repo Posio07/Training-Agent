@@ -370,6 +370,9 @@
       const ex = sm.exercises[sm.exIndex];
       const hechas = sm.values.flat().filter(v => v.done).length, total = sm.values.flat().length;
       const ultima = SESION.ultimaVez(perfil.workouts || [], ex.exerciseId, sm.sessionId);
+      // DEC-041: repintar el mismo ejercicio (al registrar o editar una serie) conserva dónde estaba la pantalla.
+      const clave = `${sm.sessionId}:${sm.exIndex}`, anterior = r.dataset.ejercicio === clave && r.querySelector('.session-mode-body');
+      const desplazado = anterior ? anterior.scrollTop : 0;
       r.innerHTML = `<div class="session-mode">
         <div class="session-mode-head"><button class="btn btn-icon" id="sm-close" aria-label="Cerrar sesión">✕</button>
           <div class="prog">${sm.short ? 'Rutina corta · ' : ''}Ejercicio ${sm.exIndex + 1} de ${sm.exercises.length} · ${hechas}/${total} series</div><button class="btn" id="sm-finish">Terminar</button></div>
@@ -381,6 +384,8 @@
         <div class="session-mode-foot"><button class="btn btn-icon" id="sm-prev" ${sm.exIndex === 0 ? 'disabled' : ''} aria-label="Ejercicio anterior">‹</button>
           <button class="btn btn-primary" id="sm-next">${sm.exIndex === sm.exercises.length - 1 ? 'Finalizar ejercicios' : 'Siguiente ejercicio'}</button>
           <button class="btn btn-icon" id="sm-next-arrow" ${sm.exIndex === sm.exercises.length - 1 ? 'disabled' : ''} aria-label="Ejercicio siguiente">›</button></div></div>`;
+      r.dataset.ejercicio = clave;
+      if (desplazado) r.querySelector('.session-mode-body').scrollTop = desplazado;
       conectar();
     }
     function conectar() {
