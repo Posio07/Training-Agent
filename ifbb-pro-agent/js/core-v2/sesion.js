@@ -91,9 +91,9 @@
       const sets = [];
       if (topSet) {
         sets.push({ setType: 'top', setNumber: 1, repsLabel: `${topSet.repeticiones[0]}-${topSet.repeticiones[1]}`, restLabel: fmtSeg(valor('DESCANSO_TOP_SET_S')) });
-        for (let k = 0; k < series - 1; k++) sets.push({ setType: 'backoff', setNumber: k + 1, repsLabel: reps, restLabel: fmtSeg(valor('DESCANSO_BACKOFF_S')) });
+        for (let k = 0; k < series - 1; k++) sets.push({ setType: 'backoff', setNumber: k + 1, repsLabel: reps, restLabel: fmtSeg(valor('DESCANSO_MULTIARTICULAR_S')) });
       } else for (let k = 0; k < series; k++) sets.push({ setType: 'normal', setNumber: k + 1, repsLabel: reps, restLabel: restoNormal });
-      const segundos = cat.segundosPorSerie(v.id) * series + (topSet ? (v.unilateral ? 2 : 1) * (valor('DESCANSO_TOP_SET_S') - valor('DESCANSO_BACKOFF_S')) : 0);
+      const segundos = cat.segundosPorSerie(v.id) * series + (topSet ? (v.unilateral ? 2 : 1) * (valor('DESCANSO_TOP_SET_S') - valor('DESCANSO_MULTIARTICULAR_S')) : 0);
       return {
         name: v.nombre, exerciseId: v.id, bucket: cat.grupoDe(v.id), muscle: cat.grupoDe(v.id), type: v.tipo === 'multiarticular' ? 'compound' : 'isolation',
         pattern: v.patron, unilateral: !!v.unilateral, barra: !!v.barra, durationMin: Math.round(segundos / 60), sets,

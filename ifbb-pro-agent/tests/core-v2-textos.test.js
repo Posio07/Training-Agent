@@ -13,10 +13,10 @@ test('los tres textos armados desde el registro son los que mostraba el motor vi
   assert.equal(T.descarga(), 'Cada 4-6 semanas, o cuando el rendimiento caiga 2 sesiones seguidas, reduce el volumen a la mitad durante una semana manteniendo la carga.');
 });
 
-test('cada número de los textos es una regla del registro: E4, con fuente, DEC-033 y estado implementada', () => {
+test('cada número de los textos es una regla del registro: E4 o M (manual), con fuente, DEC-033 y estado implementada', () => {
   IDS().forEach(id => {
     const r = R.regla(id);
-    assert.equal(r.nivel, 'E4', id); assert.equal(r.dec, 'DEC-033', id); assert.equal(r.estado, 'implementada', id);
+    assert.ok(['E4', 'M'].includes(r.nivel), id); assert.equal(r.dec, 'DEC-033', id); assert.equal(r.estado, 'implementada', id);
     assert.ok(r.fuente.length > 20, `${id}: sin fuente`); assert.equal(r.paso, 'fuera', id);
   });
   assert.equal(IDS().length, 11);

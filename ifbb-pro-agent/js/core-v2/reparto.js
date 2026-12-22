@@ -84,13 +84,13 @@
         let x = base * defin;
         if (GRUPOS_CHICOS.includes(m)) x *= valor('FACTOR_NECESIDAD_GRUPO_CHICO');
         if (enf.up.includes(m)) x *= valor('FACTOR_NECESIDAD_ENFASIS');
-        if (enf.down.includes(m)) x *= valor('FACTOR_NECESIDAD_ENFASIS_REDUCIDO');
+        if (enf.down.includes(m)) x *= valor('FACTOR_PISO_MANTENIMIENTO');
         n = Math.round(x);
       }
       // Piso: 10 en los grupos mayores (5 si la división los reduce y no son rezagados, DEC-017); mínimo de grupo chico (DEC-020).
       let piso;
       if (GRUPOS_MAYORES.includes(m)) piso = enf.down.includes(m) && !lag ? valor('PISO_SEMANAL_GRUPO') * valor('FACTOR_PISO_MANTENIMIENTO') : valor('PISO_SEMANAL_GRUPO');
-      else piso = valor('MINIMO_SEMANAL_GRUPO_CHICO');
+      else piso = valor('PISO_SEMANAL_GRUPO') * valor('FACTOR_PISO_MANTENIMIENTO'); // DEC-020 y DEC-043: se calcula, no es una regla aparte
       out[m] = { necesidad: n, piso, objetivo: Math.max(n, piso), rezagado: lag };
     });
     return out;
@@ -164,7 +164,7 @@
     const descanso = v => (v.tipo === 'multiarticular' ? valor('DESCANSO_MULTIARTICULAR_S') : valor('DESCANSO_AISLAMIENTO_S'));
     const segSerie = v => cat.segundosPorSerie(v.id);
     // El top set solo existe en definición (DEC-002): su primera serie descansa más que una serie normal.
-    const extraTopSet = v => lados(v) * (valor('DESCANSO_TOP_SET_S') - valor('DESCANSO_BACKOFF_S'));
+    const extraTopSet = v => lados(v) * (valor('DESCANSO_TOP_SET_S') - valor('DESCANSO_MULTIARTICULAR_S'));
 
     function agregar(ses, v, series, topSet) {
       const ex = { v, series, topSet: !!topSet, pesos: pesos[v.id] };
@@ -237,7 +237,7 @@
         const v = ultimo && paseo && elegible(paseo) ? paseo : (rotan.length ? rotan[k % rotan.length] : null);
         if (!v) return;
         const sinVolumen = !!v.sinAporte;
-        const series = sinVolumen ? valor('SERIES_EXTRA_FUNCIONAL_SIN_VOLUMEN') : valor('SERIES_MIN_POR_EJERCICIO');
+        const series = valor('SERIES_MIN_POR_EJERCICIO');
         if (ses.seg + series * segSerie(v) > ses.capacidadSeg + EPS) { avisos.funcionalesSinLugar.push({ sesion: ses.nombre, varianteId: v.id, motivo: 'no cabe en el tiempo de la sesión' }); return; }
         if (sinVolumen) {
           ses.ejercicios.push({ v, series, topSet: false, pesos: pesos[v.id] });
@@ -251,7 +251,7 @@
     // Paso 3 (estructura) · todo grupo del perfil lleva por semana al menos un ejercicio directo con el mínimo de series (DEC-029; equivalente
     // en core-v2 de la regla de DEC-020: nunca se quita el último ejercicio directo de un grupo). Se ubica en la sesión compatible con más
     // tiempo libre y, de ser necesario, gana sobre R1 como cualquier demanda mínima.
-    const minDirecto = valor('EJERCICIO_DIRECTO_SEMANAL_MIN_SERIES');
+    const minDirecto = valor('SERIES_MIN_POR_EJERCICIO');
     const mayor = (x, y) => { for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
     const tieneDirecto = m => sesiones.some(ses => ses.ejercicios.some(e => cat.grupoDe(e.v.id) === m && e.series >= minDirecto));
     MUSCULOS.forEach(m => {
@@ -283,17 +283,17 @@
     // Paso 5 · relleno. Orden de decisión (DEC-037 punto 5, DEC-039; criterio de diseño E4, lo revisa Emanuel):
     //   1 restricciones duras (acá: capacidad, R1, necesidad por cubrir; antes: seguridad, estructura y cuota por sub-patrón) ·
     //   2 evidencia de la relación del ejercicio con el músculo de su grupo (ORDEN_EVIDENCIA: mejor primero), entre ejercicios del MISMO grupo ·
-    //   3 redundancia: la cobertura marginal, necesidad sin cubrir por segundo (o por serie, MEDIDA_REDUNDANCIA; más es menos redundante: lo que ya cubre la sesión no suma) ·
+    //   3 redundancia: la cobertura marginal, necesidad sin cubrir por segundo (DEC-039; más es menos redundante: lo que ya cubre la sesión no suma) ·
     //   4 tiempo por serie y, a igual tiempo, menor demanda lumbar del perfil de la Fase 3 (no se crea otra regla de fatiga).
     // La evidencia solo ordena candidatos ya factibles: no mueve pesos ni relaciones (regla 4 de CLAUDE.md).
     const ORDEN_EVIDENCIA = valor('ORDEN_EVIDENCIA');
     const NIVEL_LUMBAR = ['baja', 'media', 'alta'];
     const claveDecision = (v, redundancia) => ({
-      evidencia: valor('EVIDENCIA_ORDENA_RELLENO') ? ORDEN_EVIDENCIA.indexOf(cat.evidenciaDe(v.id)) : 0, redundancia, tiempo: segSerie(v),
+      evidencia: ORDEN_EVIDENCIA.indexOf(cat.evidenciaDe(v.id)), redundancia, tiempo: segSerie(v),
       lumbar: Math.max(0, NIVEL_LUMBAR.indexOf((cat.perfilArticularDe(v.id).lumbar || {}).nivel)),
     });
     const comparar = compararDecision;
-    // Evalúa un movimiento (sumar series a un ejercicio de la sesión, o ejercicio nuevo). Devuelve { ok, util, seg, redundancia, motivo, excedeR1 }.
+    // Evalúa un movimiento (sumar series a un ejercicio de la sesión, o ejercicio nuevo). Devuelve { ok, util, seg, porSegundo, motivo, excedeR1 }.
     // `sinNecesidad`: la cuota por sub-patrón se exige aunque la necesidad del músculo ya esté cubierta.
     function evaluar(ses, mov, permitirExceso, sinNecesidad) {
       const w = pesos[mov.v.id], seg = mov.series * segSerie(mov.v);
@@ -311,7 +311,7 @@
       const g = cat.grupoDe(mov.v.id);
       util += Math.min(mov.series, faltaRealDe(g));
       if (util <= EPS && !sinNecesidad) return { ok: false, motivo: 'sin necesidad' };
-      return { ok: true, util, seg, redundancia: valor('MEDIDA_REDUNDANCIA') === 'segundo' ? util / seg : util / mov.series, porSegundo: util / seg, excedeR1 };
+      return { ok: true, util, seg, porSegundo: util / seg, excedeR1 };
     }
     // ¿Puede la variante entrar como ejercicio nuevo en la sesión? Patrón libre, A3, grupo compatible, A2 y días de los grupos chicos.
     function puedeEntrar(ses, v) {
@@ -337,7 +337,7 @@
     // entra antes del relleno, con R1 estricta y dentro de la capacidad; si no cabe, no se incumple en silencio: va al aviso único. No hay superseries.
     avisos.cuotaSinCubrir = [];
     const SIN_CUOTA = 'otros'; // clave reservada del mapa (DEC-037): aporta al músculo, pero no cuenta para ninguna cuota
-    const MIN_EJERCICIO = valor('SERIES_MIN_CUOTA_SUB_PATRON');
+    const MIN_EJERCICIO = valor('SERIES_MIN_POR_EJERCICIO');
     const mapaSubPatrones = valor('SUB_PATRONES_POR_MUSCULO');
     const subPatronCubierto = (m, patrones) => sesiones.some(ses => ses.ejercicios.some(ex => cat.grupoDe(ex.v.id) === m && patrones.includes(ex.v.patron) && ex.series >= MIN_EJERCICIO));
     MUSCULOS.forEach(m => {
@@ -351,7 +351,7 @@
           hayVariante = true;
           const r = evaluar(ses, { v, series: MIN_EJERCICIO, nuevo: true }, false, true);
           if (!r.ok) { if (r.motivo === 'R1') porR1 = true; if (r.motivo === 'lumbarMedia') porLumbarMedia = true; return; }
-          const clave = claveDecision(v, r.redundancia), resto = ses.capacidadSeg - ses.seg;
+          const clave = claveDecision(v, r.porSegundo), resto = ses.capacidadSeg - ses.seg;
           const c = mejor ? comparar(clave, mejor.clave) : -1;
           if (!mejor || c < 0 || (c === 0 && resto > mejor.resto + EPS)) mejor = { ses, v, clave, resto };
         }));
@@ -372,7 +372,7 @@
       sesiones.forEach(ses => movimientos(ses).forEach(mov => {
         const r = evaluar(ses, mov, permitirExceso);
         if (!r.ok) return;
-        const g = cat.grupoDe(mov.v.id), resto = ses.capacidadSeg - ses.seg, clave = claveDecision(mov.v, r.redundancia);
+        const g = cat.grupoDe(mov.v.id), resto = ses.capacidadSeg - ses.seg, clave = claveDecision(mov.v, r.porSegundo);
         const c = porGrupo[g] ? comparar(clave, porGrupo[g].clave) : -1;
         if (!porGrupo[g] || c < 0 || (c === 0 && resto > porGrupo[g].resto + EPS)) porGrupo[g] = { ses, mov, r, resto, clave };
       }));

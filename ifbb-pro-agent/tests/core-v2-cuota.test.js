@@ -117,42 +117,24 @@ test('DEC-037 punto 4: el excedente del tope pasa a otra variante del patrón (a
   assert.ok(a > 0 && b > 0, `(a) ${a} y (b) ${b}: los dos pasos se usan`);
 });
 
-/* ---------- Parámetros reversibles y cuota con 2 series (decisiones de Emanuel, 2026-11-13) ---------- */
+/* ---------- Orden del relleno y cuota con 2 series (DEC-039; los interruptores se quitaron en DEC-043) ---------- */
 
-// Cambia un parámetro del registro durante `fn` y lo restaura.
+// Cambia un valor del registro durante `fn` y lo restaura.
 const conParametro = (id, valor, fn) => { const r = R.regla(id), antes = r.valor; try { r.valor = valor; return fn(); } finally { r.valor = antes; } };
 const semanalAbduccion = pl => pl.sesiones.flatMap(s => s.ejercicios).filter(e => e.patron === 'abduccion_cadera').reduce((a, e) => a + e.series, 0);
 
-test('DEC-039: el orden por evidencia es un parámetro reversible: apagado, el relleno vuelve a apilar la abducción; encendido, no', () => {
-  assert.equal(R.valor('EVIDENCIA_ORDENA_RELLENO'), true);
-  const maxAbduccion = () => Math.max(...barrido().map(({ pl }) => semanalAbduccion(pl)));
-  const conEvidencia = maxAbduccion();
-  const sinEvidencia = conParametro('EVIDENCIA_ORDENA_RELLENO', false, maxAbduccion);
-  assert.ok(conEvidencia <= 7, `con evidencia: ${conEvidencia}`);
-  assert.ok(sinEvidencia > conEvidencia + 5, `sin evidencia vuelve el apilamiento: ${sinEvidencia} series de abducción por semana`);
-  assert.equal(maxAbduccion(), conEvidencia, 'al restaurar el parámetro el plan vuelve a ser el mismo');
-});
-
-test('DEC-039: la medida de la redundancia es un parámetro del registro (por defecto por segundo; por serie se midió y se descartó) y cambia el reparto', () => {
-  assert.equal(R.valor('MEDIDA_REDUNDANCIA'), 'segundo');
-  const huella = () => JSON.stringify(barrido().map(({ pl }) => pl.sesiones.map(s => s.ejercicios.map(e => e.varianteId + e.series))));
-  const porSegundo = huella(), porSerie = conParametro('MEDIDA_REDUNDANCIA', 'serie', huella);
-  assert.notEqual(porSerie, porSegundo);
-  // Con las dos medidas el caso del glúteo queda corregido: ningún plan sin extensión directa y la abducción acotada.
-  ['segundo', 'serie'].forEach(m => conParametro('MEDIDA_REDUNDANCIA', m, () => barrido().forEach(({ p, d, pl }) => {
-    assert.ok(semanalAbduccion(pl) <= 7, `${m} ${p.level}/${p.division} ${d} días: ${semanalAbduccion(pl)} abducciones`);
+test('DEC-039: el relleno ordena por evidencia: la abducción no se apila y el glúteo lleva extensión directa', () => {
+  barrido().forEach(({ p, d, pl }) => {
+    assert.ok(semanalAbduccion(pl) <= 7, `${p.level}/${p.division} ${d} días: ${semanalAbduccion(pl)} abducciones`);
     if (pl.semanal.glutes.objetivo >= R.valor('UMBRAL_CUOTA_SUB_PATRON')) assert.ok(pl.semanal.glutes.porSubPatron.extension_cadera.directas >= 2);
-  })));
-  // Por serie cuesta volumen: es la razón del descarte (DEC-039).
-  const series = () => barrido().reduce((a, { pl }) => a + pl.sesiones.reduce((b, s) => b + s.series, 0), 0);
-  assert.ok(conParametro('MEDIDA_REDUNDANCIA', 'serie', series) < series() * 0.98, 'por serie baja el volumen total más de un 2 %');
+  });
 });
 
-test('DEC-039: la cuota exige SERIES_MIN_CUOTA_SUB_PATRON (2) series o más: un ejercicio con menos no la cubre, y con 3 la cuota se programa con 3', () => {
-  assert.equal(R.valor('SERIES_MIN_CUOTA_SUB_PATRON'), 2);
+test('DEC-039: la cuota exige el mínimo de series de cualquier ejercicio (2): con 3, todo sub-patrón exigido lleva un ejercicio de 3 o más, o se avisa', () => {
+  assert.equal(R.valor('SERIES_MIN_POR_EJERCICIO'), 2);
   // Cualquier ejercicio que cubra un sub-patrón en el barrido tiene el mínimo de series; con el mínimo en 3, todo sub-patrón exigido queda cubierto por
   // un ejercicio de 3 series o más (o avisado): si la cuota contara ejercicios de 1 o 2 series, este test fallaría.
-  conParametro('SERIES_MIN_CUOTA_SUB_PATRON', 3, () => barrido().forEach(({ p, d, pl }) => Object.keys(MAPA()).forEach(m => {
+  conParametro('SERIES_MIN_POR_EJERCICIO', 3, () => barrido().forEach(({ p, d, pl }) => Object.keys(MAPA()).forEach(m => {
     if (pl.semanal[m].objetivo < R.valor('UMBRAL_CUOTA_SUB_PATRON')) return;
     Object.keys(MAPA()[m]).filter(sp => sp !== 'otros').forEach(sp => {
       const ok = pl.sesiones.some(s => s.ejercicios.some(e => e.grupo === m && MAPA()[m][sp].includes(e.patron) && e.series >= 3));
