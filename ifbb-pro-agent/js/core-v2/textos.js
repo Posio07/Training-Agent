@@ -10,33 +10,34 @@
   'use strict';
 
   const valor = id => REGISTRO.valor(id);
+  const coma = x => String(x).replace('.', ',');
   const rango = r => `${r[0]}-${r[1]}`;
   const semanas = n => (n === 1 ? 'una semana' : `${n} semanas`);
 
   function intensidad() {
-    return `La mayoría de series en ${rango(valor('INTENSIDAD_REPETICIONES_PRINCIPAL'))} repeticiones al ${rango(valor('INTENSIDAD_PORCENTAJE_1RM'))} % del 1RM, terminando a ${rango(valor('INTENSIDAD_RIR'))} repeticiones del fallo (RIR). Aislamientos hasta ${valor('INTENSIDAD_REPETICIONES_MAX_AISLAMIENTO')} repeticiones.`;
+    return `Ejercicios principales en ${rango(valor('INTENSIDAD_REPETICIONES_PRINCIPAL'))} repeticiones y el resto en ${rango(valor('INTENSIDAD_REPETICIONES_ASISTENCIA'))}, con cerca del ${rango(valor('INTENSIDAD_PORCENTAJE_1RM'))} % de tu máximo (1RM) y ${rango(valor('INTENSIDAD_RIR'))} repeticiones en reserva (RIR). Si el ejercicio lleva top set, esa primera serie va cerca del ${valor('TOP_SET_PORCENTAJE_1RM')} %.`;
   }
 
   function progresion() {
-    const cargas = `${rango(valor('PROGRESION_CARGA_TREN_SUPERIOR'))} % (tren superior) o ${rango(valor('PROGRESION_CARGA_TREN_INFERIOR'))} % (tren inferior)`;
-    return valor('PROGRESION_DOBLE')
-      ? `Doble progresión: cuando completes el rango alto de repeticiones en todas las series con buena técnica, sube la carga ${cargas} y vuelve al rango bajo.`
-      : `Sube la carga ${cargas} cuando el ejercicio te resulte fácil con buena técnica.`;
+    return `Elige un número de repeticiones dentro del rango. Cuando en la última serie hagas ${valor('PROGRESION_REPETICIONES_EXTRA')} o más por encima de ese número, en ${valor('PROGRESION_SESIONES_SEGUIDAS')} sesiones seguidas, con buena técnica y sin llegar al fallo, sube la carga entre ${valor('PROGRESION_CARGA').map(coma).join(' y ')} % (menos en el tren superior).`;
   }
 
+  // DEC-048: la descarga se recomienda, no se ordena; se puede adelantar por fatiga o bajo rendimiento, sin un número de sesiones.
   function descarga() {
     const p = valor('DESCARGA_REDUCCION_VOLUMEN_PORCENTAJE');
-    return `Cada ${rango(valor('DESCARGA_INTERVALO_SEMANAS'))} semanas, o cuando el rendimiento caiga ${valor('DESCARGA_CAIDAS_DE_RENDIMIENTO_SESIONES')} sesiones seguidas, reduce el volumen ${p === 50 ? 'a la mitad' : `al ${p} %`} durante ${semanas(valor('DESCARGA_DURACION_SEMANAS'))} manteniendo la carga.`;
+    return `Cada ${rango(valor('DESCARGA_INTERVALO_SEMANAS'))} semanas, o antes si baja tu rendimiento o acumulas mucha fatiga, puedes hacer ${semanas(valor('DESCARGA_DURACION_SEMANAS'))} con ${p === 50 ? 'la mitad de las series' : `${p} % menos de series`} y el mismo peso. Es una recomendación, no una obligación.`;
   }
 
-  const IDS = ['INTENSIDAD_REPETICIONES_PRINCIPAL', 'INTENSIDAD_PORCENTAJE_1RM', 'INTENSIDAD_RIR', 'INTENSIDAD_REPETICIONES_MAX_AISLAMIENTO',
-    'PROGRESION_CARGA_TREN_SUPERIOR', 'PROGRESION_CARGA_TREN_INFERIOR', 'PROGRESION_DOBLE',
-    'DESCARGA_INTERVALO_SEMANAS', 'DESCARGA_CAIDAS_DE_RENDIMIENTO_SESIONES', 'DESCARGA_REDUCCION_VOLUMEN_PORCENTAJE', 'DESCARGA_DURACION_SEMANAS'];
+  const IDS_POR_TEXTO = {
+    intensidad: ['INTENSIDAD_REPETICIONES_PRINCIPAL', 'INTENSIDAD_REPETICIONES_ASISTENCIA', 'INTENSIDAD_PORCENTAJE_1RM', 'INTENSIDAD_RIR', 'TOP_SET_PORCENTAJE_1RM'],
+    progresion: ['PROGRESION_REPETICIONES_EXTRA', 'PROGRESION_SESIONES_SEGUIDAS', 'PROGRESION_CARGA'],
+    descarga: ['DESCARGA_INTERVALO_SEMANAS', 'DESCARGA_REDUCCION_VOLUMEN_PORCENTAJE', 'DESCARGA_DURACION_SEMANAS'],
+  };
 
-  // Fuentes (ids de KNOWLEDGE.SOURCES) de las reglas activas de estos textos, para el perfil dado.
-  function fuentesDeTextos(perfil) {
+  // Fuentes (ids de KNOWLEDGE.SOURCES) de las reglas activas de un texto (`cual`) o de los tres, para el perfil dado.
+  function fuentesDeTextos(perfil, cual) {
     const ids = new Set();
-    IDS.map(id => REGISTRO.regla(id)).filter(r => REGISTRO.estaActiva(r, perfil)).forEach(r => r.fuentes.forEach(f => ids.add(f)));
+    (cual ? IDS_POR_TEXTO[cual] : [].concat(...Object.values(IDS_POR_TEXTO))).map(id => REGISTRO.regla(id)).filter(r => REGISTRO.estaActiva(r, perfil)).forEach(r => r.fuentes.forEach(f => ids.add(f)));
     return [...ids].sort();
   }
 

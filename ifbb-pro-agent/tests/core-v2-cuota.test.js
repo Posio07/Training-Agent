@@ -16,10 +16,9 @@ const cubierto = (pl, m, patrones) => pl.sesiones.some(s => s.ejercicios.some(e 
 
 /* ---------- La cuota ---------- */
 
-test('DEC-037 punto 3: con objetivo semanal de 8 o más, cada sub-patrón del mapa (menos `otros`) tiene su ejercicio o el aviso único lo dice (360 planes)', () => {
+test('DEC-037 punto 3 y DEC-049: sin umbral, cada sub-patrón del mapa (menos `otros`) tiene su ejercicio o el aviso único lo dice (360 planes)', () => {
   let exigidas = 0, avisadas = 0;
   barrido().forEach(({ p, d, pl }) => Object.keys(MAPA()).forEach(m => {
-    if (pl.semanal[m].objetivo < R.valor('UMBRAL_CUOTA_SUB_PATRON')) return;
     Object.keys(MAPA()[m]).filter(sp => sp !== 'otros').forEach(sp => {
       exigidas++;
       const avisada = ((pl.avisoUnico || {}).cuotaSinCubrir || []).some(x => x.musculo === m && x.subPatron === sp);
@@ -49,18 +48,13 @@ test('DEC-037 punto 3: si la cuota no cabe en el tiempo no se incumple en silenc
   assert.ok(a.sesionesAfectadas.length > 0, 'el usuario puede aceptar las sesiones afectadas');
 });
 
-test('DEC-037 punto 3: el umbral es un parámetro del registro (8): con 100 la cuota no se exige (el plan cambia y nunca la avisa); con 8 se cumple en los 360 planes', () => {
-  const regla = R.regla('UMBRAL_CUOTA_SUB_PATRON'), original = regla.valor;
-  assert.equal(original, 8);
-  const huella = pl => JSON.stringify(pl.sesiones.map(s => s.ejercicios.map(e => e.varianteId + ':' + e.series)));
-  const con = barrido();
-  try {
-    regla.valor = 100;
-    const sin = barrido();
-    assert.ok(sin.every(({ pl }) => pl.avisos.cuotaSinCubrir.length === 0), 'sin cuota no hay aviso de cuota');
-    const distintos = con.filter(({ pl }, i) => huella(pl) !== huella(sin[i].pl)).length;
-    assert.ok(distintos > 100, `la cuota decide ejercicios en ${distintos} de 360 planes`);
-  } finally { regla.valor = original; }
+test('DEC-049: la cuota vale también con un objetivo semanal bajo (antes hacía falta llegar a 8 series)', () => {
+  let bajos = 0;
+  barrido().forEach(({ p, d, pl }) => Object.keys(MAPA()).filter(m => pl.semanal[m].objetivo < 8).forEach(m => Object.keys(MAPA()[m]).filter(sp => sp !== 'otros').forEach(sp => {
+    bajos++;
+    assert.ok(cubierto(pl, m, MAPA()[m][sp]), `${p.level}/${p.goal}/${p.division} ${d} días: ${m}/${sp} con objetivo ${pl.semanal[m].objetivo}`);
+  })));
+  assert.ok(bajos > 50, `sub-patrones con objetivo bajo: ${bajos}`);
 });
 
 /* ---------- Orden de decisión ---------- */
@@ -126,7 +120,7 @@ const semanalAbduccion = pl => pl.sesiones.flatMap(s => s.ejercicios).filter(e =
 test('DEC-039: el relleno ordena por evidencia: la abducción no se apila y el glúteo lleva extensión directa', () => {
   barrido().forEach(({ p, d, pl }) => {
     assert.ok(semanalAbduccion(pl) <= 7, `${p.level}/${p.division} ${d} días: ${semanalAbduccion(pl)} abducciones`);
-    if (pl.semanal.glutes.objetivo >= R.valor('UMBRAL_CUOTA_SUB_PATRON')) assert.ok(pl.semanal.glutes.porSubPatron.extension_cadera.directas >= 2);
+    assert.ok(pl.semanal.glutes.porSubPatron.extension_cadera.directas >= 2);
   });
 });
 
@@ -135,7 +129,6 @@ test('DEC-039: la cuota exige el mínimo de series de cualquier ejercicio (2): c
   // Cualquier ejercicio que cubra un sub-patrón en el barrido tiene el mínimo de series; con el mínimo en 3, todo sub-patrón exigido queda cubierto por
   // un ejercicio de 3 series o más (o avisado): si la cuota contara ejercicios de 1 o 2 series, este test fallaría.
   conParametro('SERIES_MIN_POR_EJERCICIO', 3, () => barrido().forEach(({ p, d, pl }) => Object.keys(MAPA()).forEach(m => {
-    if (pl.semanal[m].objetivo < R.valor('UMBRAL_CUOTA_SUB_PATRON')) return;
     Object.keys(MAPA()[m]).filter(sp => sp !== 'otros').forEach(sp => {
       const ok = pl.sesiones.some(s => s.ejercicios.some(e => e.grupo === m && MAPA()[m][sp].includes(e.patron) && e.series >= 3));
       const avisada = ((pl.avisoUnico || {}).cuotaSinCubrir || []).some(x => x.musculo === m && x.subPatron === sp);

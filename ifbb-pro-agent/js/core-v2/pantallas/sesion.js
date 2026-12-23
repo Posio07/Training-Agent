@@ -178,7 +178,7 @@
     });
   }
 
-  // A5: al registrar un back-off, si pesa más de lo permitido frente al top set ya registrado del mismo ejercicio, se guarda como serie de trabajo.
+  // A5: al registrar un back-off, si no pesa menos que el top set ya registrado del mismo ejercicio, se guarda como serie de trabajo.
   function tipoDeSerie(ex, valores, setIdx, peso) {
     const st = ex.sets[setIdx];
     if (st.setType !== 'backoff') return { tipo: st.setType, aviso: null };

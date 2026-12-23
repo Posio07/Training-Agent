@@ -13,12 +13,11 @@ const dia = n => `2026-11-${String(n).padStart(2, '0')}`;
 
 /* ---------- A5 ---------- */
 
-test('A5: un back-off pesa 90 % o menos del top set; el 90 % exacto vale y más pesado pasa a serie de trabajo', () => {
-  assert.equal(D.clasificarBackoff(90, 100).valida, true);
-  assert.equal(D.clasificarBackoff(90.5, 100).valida, false);
-  assert.equal(D.clasificarBackoff(100, 100).tipo, 'normal');
+test('A5: un back-off pesa menos que el top set (DEC-048); con el mismo peso o más pasa a serie de trabajo', () => {
   assert.equal(D.clasificarBackoff(80, 100).tipo, 'backoff');
-  assert.equal(D.clasificarBackoff(45, 50).valida, true); // 90 % de 50 = 45
+  assert.equal(D.clasificarBackoff(99, 100).valida, true);
+  assert.equal(D.clasificarBackoff(100, 100).tipo, 'normal');
+  assert.equal(D.clasificarBackoff(105, 100).valida, false);
 });
 
 test('A5: se corrigen solo los back-offs de más; el top set y los demás se conservan, y no se muta lo recibido', () => {
@@ -26,7 +25,7 @@ test('A5: se corrigen solo los back-offs de más; el top set y los demás se con
   const copia = JSON.parse(JSON.stringify(filas));
   const r = D.corregirBackoffs(filas);
   assert.deepEqual(r.filas.map(f => f.setType), ['top', 'backoff', 'normal', 'normal']);
-  assert.equal(r.avisos.length, 1); assert.equal(r.avisos[0].regla, 'A5'); assert.match(r.avisos[0].texto, /90 %/);
+  assert.equal(r.avisos.length, 1); assert.equal(r.avisos[0].regla, 'A5'); assert.match(r.avisos[0].texto, /menos peso que el top set \(100\)/);
   assert.deepEqual(filas, copia);
 });
 
@@ -143,7 +142,7 @@ test('A4: solo con la bandera de hombro; más de 2 ejercicios de demanda alta de
 
 test('las reglas nuevas de A4 y A6 están en el registro con nivel, DEC existente y estado implementada', () => {
   const REG = require('../js/core-v2/registro.js');
-  ['DOLOR_SESIONES_LIMPIAS_DESMARCAR', 'MAX_HOMBRO_ALTO_POR_SESION', 'UMBRAL_DOLOR_BANDERA', 'DOLOR_SESIONES_MINIMAS', 'DOLOR_VENTANA_DIAS', 'BACKOFF_REDUCCION_PORCENTAJE'].forEach(id => {
+  ['DOLOR_SESIONES_LIMPIAS_DESMARCAR', 'MAX_HOMBRO_ALTO_POR_SESION', 'UMBRAL_DOLOR_BANDERA', 'DOLOR_SESIONES_MINIMAS', 'DOLOR_VENTANA_DIAS'].forEach(id => {
     const r = REG.regla(id); assert.equal(r.estado, 'implementada', id); assert.equal(r.nivel, 'E4', id);
   });
   assert.equal(REG.regla('MAX_HOMBRO_ALTO_POR_SESION').tipo, 'aviso');

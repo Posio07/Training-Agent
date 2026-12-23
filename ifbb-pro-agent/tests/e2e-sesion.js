@@ -37,14 +37,14 @@ const { abrir, leer, leerSesion } = require('./e2e-comun.js');
   assert.equal(s.exercises[0].exerciseId, 'quads.squat_back');
   assert.deepEqual(s.exercises[0].sets.map(x => x.setType), ['top', 'backoff', 'backoff', 'backoff']);
 
-  // 2. Top set de 100 × 5; un back-off de 95 pesa más del 90 %: se guarda como serie de trabajo (A5) y se avisa.
+  // 2. Top set de 100 × 5; un back-off de 100 pesa lo mismo: se guarda como serie de trabajo (A5) y se avisa.
   await hecha(0, 100, 5);
-  await page.fill('[data-sm-weight="1"]', '95'); await page.fill('[data-sm-reps="1"]', '8'); await page.click('[data-sm-done="1"]');
-  assert.match(await page.textContent('#toast'), /90 %/);
+  await page.fill('[data-sm-weight="1"]', '100'); await page.fill('[data-sm-reps="1"]', '8'); await page.click('[data-sm-done="1"]');
+  assert.match(await page.textContent('#toast'), /menos peso que el top set/);
   await page.waitForSelector('#sm-timer'); await page.click('#sm-timer-skip');
   await hecha(2, 90, 8);
   s = await act();
-  assert.deepEqual(s.exercises[0].sets.map(x => x.setType), ['top', 'normal', 'backoff', 'backoff'], 'A5: el back-off de 95 queda como serie de trabajo; el de 90 vale');
+  assert.deepEqual(s.exercises[0].sets.map(x => x.setType), ['top', 'normal', 'backoff', 'backoff'], 'A5: el back-off de 100 queda como serie de trabajo; el de 90 vale');
   let p = await perfil();
   assert.deepEqual(p.workouts.map(w => [w.exerciseId, w.setType]).slice(0, 3), [['quads.squat_back', 'top'], ['quads.squat_back', 'normal'], ['quads.squat_back', 'backoff']]);
 
@@ -58,7 +58,7 @@ const { abrir, leer, leerSesion } = require('./e2e-comun.js');
   p = await perfil();
   assert.equal(p.painFlags.lumbar.marcada, true);
 
-  // 3b. Corregir una serie ya hecha con el editor: el historial se actualiza; un back-off corregido a más del 90 % pasa a serie de trabajo (A5).
+  // 3b. Corregir una serie ya hecha con el editor: el historial se actualiza; un back-off corregido a un peso igual o mayor que el top set pasa a serie de trabajo (A5).
   await page.click('[data-sm-edit="0"]');
   await page.fill('.set-editor input[name="weight"]', '105');
   await page.click('.set-editor button[type="submit"]');
@@ -66,7 +66,7 @@ const { abrir, leer, leerSesion } = require('./e2e-comun.js');
   p = await perfil();
   assert.equal(p.workouts[0].weight, 105);
   await page.click('[data-sm-edit="2"]');
-  await page.fill('.set-editor input[name="weight"]', '104');
+  await page.fill('.set-editor input[name="weight"]', '105');
   await page.click('.set-editor button[type="submit"]');
   await page.waitForSelector('.set-editor', { state: 'detached' });
   assert.equal((await act()).exercises[0].sets[2].setType, 'normal', 'A5 también al corregir el peso de un back-off');

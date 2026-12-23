@@ -230,7 +230,7 @@
   // Día 1. Una sesión registrada aunque esté incompleta cuenta como hecha (basta una serie, o su entrada en
   // `sessions`). `workouts` y `sessions` son los del perfil, así que el cálculo es por perfil. `dayNames` son los
   // nombres de las sesiones del plan actual: el nombre incluye el número y el tipo del día y es distinto en cada
-  // split (3, 4, 5 y 6 días), así que si el nombre guardado ya no coincide con el del plan actual, el split cambió
+  // split (2 a 6 días), así que si el nombre guardado ya no coincide con el del plan actual, el split cambió
   // y se vuelve al Día 1. Sin sesiones registradas marca el Día 1.
   function siguienteDia(workouts, sessions, dayNames) {
     if (!Array.isArray(dayNames) || !dayNames.length) return 0;

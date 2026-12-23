@@ -99,7 +99,6 @@ test('DEC-037 paso 2 (caso clave): el glúteo ya no se cubre casi entero con abd
   // 2,5 con extensión, sin ninguna serie directa de extensión.
   const pl = plan({ level: 'advanced', goal: 'bulk', division: 'physique_m', laggingMuscles: ['glutes'], daysPerWeek: 5, tiempoDisponibleMin: 75 });
   const por = pl.semanal.glutes.porSubPatron;
-  assert.ok(pl.semanal.glutes.objetivo >= R.valor('UMBRAL_CUOTA_SUB_PATRON'), `objetivo de glúteo ${pl.semanal.glutes.objetivo}`);
   assert.ok(por.extension_cadera.cubierto > por.abduccion_cadera.cubierto, `la extensión cubre ${por.extension_cadera.cubierto} y la abducción ${por.abduccion_cadera.cubierto}`);
   assert.ok(por.extension_cadera.directas >= R.valor('SERIES_MIN_POR_EJERCICIO'), 'hay ejercicio directo de extensión de cadera con sus series mínimas');
   assert.ok(por.abduccion_cadera.directas >= R.valor('SERIES_MIN_POR_EJERCICIO'), 'la abducción también tiene su cuota');

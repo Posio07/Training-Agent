@@ -91,9 +91,9 @@ test('DEC-040: el relleno no suma series de lumbar media por encima del tope: co
 });
 
 test('DEC-040: la causa "lumbar media" aparece como causa de un músculo sin cubrir y el aviso la explica (no se confunde con falta de tiempo)', () => {
-  conTope(4, () => {
+  conTope(2, () => {
     const caso = barrido().find(({ pl }) => ((pl.avisoUnico || {}).sinCubrir || []).some(x => x.causa === 'lumbar media'));
-    assert.ok(caso, 'con tope 4 algún músculo queda sin cubrir por el tope de lumbar media');
+    assert.ok(caso, 'con tope 2 algún músculo queda sin cubrir por el tope de lumbar media');
     const a = AVISO.construirAviso(caso.pl);
     assert.ok(a.lineas.some(l => /tope de series de lumbar media/.test(l)), a.lineas.join(' | '));
   });

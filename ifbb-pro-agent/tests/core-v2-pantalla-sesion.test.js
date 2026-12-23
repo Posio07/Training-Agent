@@ -15,7 +15,8 @@ const DIA_SENTADILLA = 1;
 test('la sesión sale del plan guardado con el id de la variante en cada ejercicio y la zona de dolor por defecto', () => {
   const r = S.prepararSesion(perfil(), DIA_SENTADILLA, { hoy });
   assert.equal(r.ejercicios[0].exerciseId, 'quads.squat_back');
-  assert.deepEqual(r.ejercicios[0].sets.map(x => x.setType), ['top', 'backoff', 'backoff', 'backoff']);
+  const tipos = r.ejercicios[0].sets.map(x => x.setType);
+  assert.equal(tipos[0], 'top'); assert.ok(tipos.length >= 3 && tipos.slice(1).every(t => t === 'backoff'), tipos.join());
   assert.equal(r.ejercicios[0].zonaDolor, null, 'no se supone una zona de dolor');
   r.ejercicios.forEach(e => assert.ok(e.muscleLabel && e.sets.length > 0));
 });
@@ -50,7 +51,9 @@ test('A6: con la zona lumbar marcada, la sentadilla trasera pierde el top set y 
   const e = r.ejercicios[0];
   assert.ok(e.sets.every(x => x.setType !== 'top'));
   assert.equal(e.restriccion.zona, 'lumbar'); assert.match(e.restriccion.texto, /zona lumbar/);
-  assert.deepEqual(e.restriccion.sustituciones, [], 'la variante más suave (hack) ya está en la sesión: no se propone dos veces');
+  const enSesion = r.ejercicios.map(x => x.exerciseId);
+  assert.deepEqual(e.restriccion.sustituciones.map(x => x.varianteId), ['quads.squat_hack'], 'propone la variante más suave');
+  e.restriccion.sustituciones.forEach(x => assert.ok(!enSesion.includes(x.varianteId), 'y no una que ya esté en la sesión'));
   assert.equal(e.painAdvice, null);
   b = DOLOR.registrarDolor(b, { zona: 'lumbar', dolor: 7 }, 's2', '2026-11-05');
   assert.equal(S.prepararSesion(perfil({ painFlags: b }), DIA_SENTADILLA, { hoy }).ejercicios[0].painAdvice.sesiones, 2);
@@ -58,12 +61,12 @@ test('A6: con la zona lumbar marcada, la sentadilla trasera pierde el top set y 
   assert.ok(S.prepararSesion(perfil(), DIA_SENTADILLA, { hoy }).ejercicios[0].sets.some(x => x.setType === 'top'));
 });
 
-test('A5: un back-off que pesa más del 90 % del top set ya registrado pasa a serie de trabajo; sin top registrado no hay con qué comparar', () => {
+test('A5: un back-off que pesa lo mismo o más que el top set ya registrado pasa a serie de trabajo; sin top registrado no hay con qué comparar', () => {
   const ex = { sets: [{ setType: 'top', setNumber: 1 }, { setType: 'backoff', setNumber: 1 }, { setType: 'backoff', setNumber: 2 }] };
   const vals = [{ done: true, weight: '100' }, { done: false }, { done: false }];
-  assert.equal(S.tipoDeSerie(ex, vals, 1, 95).tipo, 'normal');
-  assert.match(S.tipoDeSerie(ex, vals, 1, 95).aviso, /90 %/);
-  assert.equal(S.tipoDeSerie(ex, vals, 2, 90).tipo, 'backoff');
+  assert.equal(S.tipoDeSerie(ex, vals, 1, 100).tipo, 'normal');
+  assert.match(S.tipoDeSerie(ex, vals, 1, 100).aviso, /menos peso que el top set/);
+  assert.equal(S.tipoDeSerie(ex, vals, 2, 97.5).tipo, 'backoff');
   assert.equal(S.tipoDeSerie(ex, [{ done: false, weight: '' }, { done: false }, { done: false }], 1, 200).tipo, 'backoff');
   assert.equal(S.tipoDeSerie({ sets: [{ setType: 'normal', setNumber: 1 }] }, [{ done: false }], 0, 50).tipo, 'normal');
 });
