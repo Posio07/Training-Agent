@@ -118,7 +118,6 @@
     (a.prioritariosSinLugar || []).forEach(id => out.push(`${nombre(id)}: ningún día de este split incluye su patrón, así que no pudo entrar como prioritario.`));
     (a.funcionalesSinLugar || []).forEach(x => out.push(`${x.sesion}: ${nombre(x.varianteId)} no entra (${x.motivo}).`));
     (a.a2 || []).forEach(x => out.push(`${x.sesion}: ${x.motivo}.`));
-    (a.topeExcedido || []).forEach(x => out.push(`${x.sesion}: ${nombre(x.varianteId)} queda con ${x.series} series (${x.motivo}).`));
     return out;
   }
 

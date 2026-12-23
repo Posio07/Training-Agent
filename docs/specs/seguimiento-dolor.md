@@ -35,7 +35,7 @@ La app pregunta el dolor durante la serie y nada más. El modelo del que sale el
 ## Qué tan firme es
 - El límite de 5 se eligió por experiencia clínica y **nunca se comparó con otro**. Hay ensayos con 3 y con 4, y un consenso de expertos con 4.
 - Hacer ejercicio con dolor tolerable dio resultados algo mejores a corto plazo e iguales a mediano y largo plazo que hacerlo sin dolor (Smith 2017, 7 ensayos, 385 personas).
-- Los ensayos son de tendón de Aquiles, talón, hombro y espalda baja. **No se encontró ninguno de rodilla.**
+- Los ensayos son de tendón de Aquiles, talón, hombro y espalda baja. De rodilla hay uno que usó un sistema para vigilar el dolor (Thomeé 1997, 40 mujeres con dolor patelofemoral, doi 10.1093/ptj/77.12.1690; leído solo en resumen). No comparó límites de dolor.
 - Son programas de rehabilitación supervisados, no rutinas de gimnasio. Todo queda como E4.
 
 ## Lo que decide Emanuel

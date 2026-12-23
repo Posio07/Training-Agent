@@ -57,22 +57,22 @@ test('DEC-038: el plan lleva la marca en cada ejercicio y la pantalla de Entreno
 const sinOtrosGluteos = quitar => Object.assign({}, C, { VARIANTES: C.VARIANTES.filter(v => !quitar.includes(v.id)) });
 const perfilGluteo = d => ({ sex: 'F', level: 'advanced', daysPerWeek: d, division: 'bikini_w', goal: 'bulk', laggingMuscles: ['glutes'], tiempoDisponibleMin: 120 });
 
-test('DEC-031 + DEC-037 punto 4: el excedente de la abducción pasa a otra variante del patrón, mejor evidencia primero, y nunca queda sobre el tope sin aviso', () => {
-  // Sin hip thrust ni patada (destinos del segundo paso) el excedente de la máquina (1 estudio) solo puede ir a las variantes del patrón.
+test('DEC-053: al llegar al tope, la abducción sigue en otra variante del patrón, mejor evidencia primero, y nunca pasa de 5', () => {
+  // Sin hip thrust ni patada, lo que no cabe en la máquina (1 estudio) solo puede ir a las variantes del patrón.
   const cat = sinOtrosGluteos(['glutes.hip_thrust', 'glutes.kickback_cable']);
   const TOPE = REG.valor('MAX_SERIES_POR_EJERCICIO'); let conTraspaso = 0;
   [3, 4, 5, 6].forEach(d => {
     const pl = REP.generarPlan(perfilGluteo(d), { catalogo: cat });
     pl.sesiones.forEach(s => {
       const ids = s.ejercicios.filter(e => e.patron === 'abduccion_cadera').map(e => e.varianteId);
-      ids.forEach(id => assert.ok(!pl.sesiones.some(x => x.ejercicios.some(e => e.varianteId === id && e.series > TOPE)) || pl.avisos.topeExcedido.some(x => x.varianteId === id), `${d} días: ${id} sobre el tope sin aviso`));
+      s.ejercicios.forEach(e => assert.ok(e.series <= TOPE, `${d} días: ${e.varianteId} sobre el tope`));
       // Orden por evidencia: la polea (1 estudio) antes que el lateral tumbado (probable), y este antes que la banda (a_verificar).
       if (ids.some(id => /band/.test(id))) assert.ok(ids.some(id => /sidelying/.test(id)) && ids.some(id => /cable/.test(id)), `${d} días ${s.nombre}: banda sin lateral tumbado y polea`);
       if (ids.some(id => /sidelying/.test(id))) assert.ok(ids.some(id => /cable/.test(id)), `${d} días ${s.nombre}: lateral tumbado sin polea`);
       if (ids.length > 1) conTraspaso++;
     });
   });
-  assert.ok(conTraspaso > 0, 'el excedente tiene adónde ir');
+  assert.ok(conTraspaso > 0, 'tiene adónde seguir');
 });
 
 test('DEC-038: sin hip thrust, patada ni polea, el excedente llega al lateral tumbado y, solo cuando ya no hay más, a la banda (a_verificar), siempre marcada', () => {

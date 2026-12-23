@@ -2,7 +2,7 @@
 
 Generado por `node scripts/aceptacion-nucleo-v2.js --escribir`. Solo lee: **no corrige nada**. Si un criterio no se cumple, este informe lo dice y la decisión es de Emanuel.
 
-Criterios de `docs/specs/nucleo-v2.md` ("Criterios de aceptación") evaluados sobre el barrido de **450 planes** (90 perfiles de `scripts/perfiles-barrido.js` × 2, 3, 4, 5 y 6 días), con el reparto nuevo y el catálogo nuevo, sin cambiar el tiempo por defecto (75 min por sesión). Motor del plan guardado: `core-v2.9`.
+Criterios de `docs/specs/nucleo-v2.md` ("Criterios de aceptación") evaluados sobre el barrido de **450 planes** (90 perfiles de `scripts/perfiles-barrido.js` × 2, 3, 4, 5 y 6 días), con el reparto nuevo y el catálogo nuevo, sin cambiar el tiempo por defecto (75 min por sesión). Motor del plan guardado: `core-v2.11`.
 
 **Resultado: 13 cumplen · 1 cumplen con aviso · 0 no cumplen · 1 son un informe.**
 
@@ -20,7 +20,7 @@ Criterios de `docs/specs/nucleo-v2.md` ("Criterios de aceptación") evaluados so
 | 10 | Los ejercicios prioritarios aparecen en todos los días de su patrón, salvo restricción de seguridad avisada | ✅ cumple |
 | 11 | El patrón principal de cada sesión tiene al menos 3 series de trabajo, o el aviso único dice que no cupo en el tiempo (DEC-029, DEC-049) | ✅ cumple |
 | 12 | Todo grupo del perfil tiene por semana un ejercicio directo con 2 series o más, o el aviso único lo dice (DEC-029) | ✅ cumple |
-| 13 | Ningún ejercicio pasa de 5 series en una sesión, salvo que no haya otra variante del patrón ni otro ejercicio del músculo que quepa; el volumen total no baja (DEC-031, DEC-037) | ✅ cumple |
+| 13 | Ningún ejercicio pasa de 5 series en una sesión (DEC-053) | ✅ cumple |
 | 14 | No queda ningún número fuera del registro ni código muerto | ✅ cumple |
 | 15 | El caso del 5 nov no reproduce el día de sentadilla y peso muerto rumano juntos | ✅ cumple |
 
@@ -50,7 +50,7 @@ Criterios de `docs/specs/nucleo-v2.md` ("Criterios de aceptación") evaluados so
 
 ## 7. Porcentaje de planes en que R1 deja necesidad semanal sin cubrir, por músculo y por número de días
 
-**ℹ️ informe.** 2 de 450 planes (0.4 %) con algún músculo sin cubrir por R1; Emanuel lo revisa.
+**ℹ️ informe.** 21 de 450 planes (4.7 %) con algún músculo sin cubrir por R1; Emanuel lo revisa.
 
 | Músculo | Total | 2 días | 3 días | 4 días | 5 días | 6 días |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -59,7 +59,7 @@ Criterios de `docs/specs/nucleo-v2.md` ("Criterios de aceptación") evaluados so
 | Hombros | 0 (0 %) | 0 de 90 | 0 de 90 | 0 de 90 | 0 de 90 | 0 de 90 |
 | Cuádriceps | 0 (0 %) | 0 de 90 | 0 de 90 | 0 de 90 | 0 de 90 | 0 de 90 |
 | Isquiotibiales | 0 (0 %) | 0 de 90 | 0 de 90 | 0 de 90 | 0 de 90 | 0 de 90 |
-| Glúteos | 2 (0.4 %) | 0 de 90 | 0 de 90 | 0 de 90 | 2 de 90 | 0 de 90 |
+| Glúteos | 21 (4.7 %) | 0 de 90 | 0 de 90 | 0 de 90 | 9 de 90 | 12 de 90 |
 | Pantorrillas | 0 (0 %) | 0 de 90 | 0 de 90 | 0 de 90 | 0 de 90 | 0 de 90 |
 | Bíceps | 0 (0 %) | 0 de 90 | 0 de 90 | 0 de 90 | 0 de 90 | 0 de 90 |
 | Tríceps | 0 (0 %) | 0 de 90 | 0 de 90 | 0 de 90 | 0 de 90 | 0 de 90 |
@@ -71,7 +71,7 @@ Criterios de `docs/specs/nucleo-v2.md` ("Criterios de aceptación") evaluados so
 
 ## 9. La frecuencia y las garantías de DEC-014, DEC-017 y DEC-020 se cumplen, o el usuario ve el aviso único
 
-**⚠️ cumple con aviso.** Pisos (DEC-014/017/020: 10 series fraccionadas por semana para los grupos mayores, 5 con énfasis reducido, 5 los chicos) y series reales: 0 sin aviso. Frecuencia mínima de 2 sesiones por semana en los grupos mayores: 94 caso(s) por debajo con aviso en el aviso único (DEC-036, aviso y no restricción) y 0 sin aviso.
+**⚠️ cumple con aviso.** Pisos (DEC-014/017/020: 10 series fraccionadas por semana para los grupos mayores, 5 con énfasis reducido, 5 los chicos) y series reales: 0 sin aviso. Frecuencia mínima de 2 sesiones por semana en los grupos mayores: 84 caso(s) por debajo con aviso en el aviso único (DEC-036, aviso y no restricción) y 0 sin aviso.
 
 ## 10. Los ejercicios prioritarios aparecen en todos los días de su patrón, salvo restricción de seguridad avisada
 
@@ -85,9 +85,9 @@ Criterios de `docs/specs/nucleo-v2.md` ("Criterios de aceptación") evaluados so
 
 **✅ cumple.** 0 incumplimientos en 4500 grupo-planes (0 con aviso).
 
-## 13. Ningún ejercicio pasa de 5 series en una sesión, salvo que no haya otra variante del patrón ni otro ejercicio del músculo que quepa; el volumen total no baja (DEC-031, DEC-037)
+## 13. Ningún ejercicio pasa de 5 series en una sesión (DEC-053)
 
-**✅ cumple.** 0 incumplimientos en 13295 ejercicios (284 con más de 5 series, todos avisados si la lista de incumplimientos está vacía); volumen: 39731 series con el tope, 39731 sin él. Salvedad: que un ejercicio avisado de verdad no tenga otra variante del patrón que quepa lo declara el reparto ("avisos.topeExcedido"); esta prueba no lo recalcula.
+**✅ cumple.** 0 incumplimientos en 12941 ejercicios.
 
 ## 14. No queda ningún número fuera del registro ni código muerto
 
