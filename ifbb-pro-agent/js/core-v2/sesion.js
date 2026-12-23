@@ -83,6 +83,13 @@
     return { planSesion: cambios.length ? Object.assign({}, planSesion, { ejercicios }) : planSesion, cambios };
   }
 
+  // DEC-047: la indicación de técnica de una variante para las lesiones declaradas del perfil, o null.
+  function indicacionTecnica(varianteId, perfil) {
+    const zonas = REPARTO.normalizarPerfil(perfil || {}).zonas;
+    const regla = [valor('TECNICA_HOMBRO_APERTURAS'), valor('TECNICA_HOMBRO_PRESS_INCLINADO')].find(r => r.variantes.includes(varianteId) && zonas.includes(r.zona));
+    return regla ? regla.texto : null;
+  }
+
   // ¿Qué pasa si el usuario cambia la variante? Nunca bloquea (el usuario decide): avisa. A2 (dos de lumbar alta, aviso) y el top set,
   // que solo va a variantes elegibles (DEC-008): el ejercicio lo pierde si la nueva no lo es.
   function evaluarCambio(planSesion, indice, varianteId, perfil, catalogo) {
@@ -164,5 +171,5 @@
     return Object.assign({}, sesion, { rutinaCorta: true, minutosFijados: m, faltantes, avisos: faltantes.map(x => ({ regla: 'obligatorio-sin-lugar', patron: x.patron, texto: `Con ${m} min no cabe el patrón ${x.patron}: ${x.motivo}.` })) });
   }
 
-  return { habilitada, sustituirExcluidos, variantesDelEjercicio, ultimaVariante, varianteInicial, evaluarCambio, ejerciciosParaSesion, ultimaVez, progreso, sesionConTiempo };
+  return { habilitada, indicacionTecnica, sustituirExcluidos, variantesDelEjercicio, ultimaVariante, varianteInicial, evaluarCambio, ejerciciosParaSesion, ultimaVez, progreso, sesionConTiempo };
 });

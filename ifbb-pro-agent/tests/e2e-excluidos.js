@@ -76,6 +76,7 @@ async function reanudar() {
   assert.match(await page.locator('#session-mode-root').innerText(), /Cambiamos "Press banca con barra"/);
   assert.equal(await page.locator('#session-mode-root .sm-set').count(), 4);
   assert.equal(JSON.stringify((await guardado()).plan), antes, 'el plan guardado no se toca');
+  assert.match(await page.locator('#session-mode-root .sm-tecnica').innerText(), /No bajes los codos por detrás del cuerpo/, 'el sustituto trae su indicación (DEC-047)');
   console.log('ok: Ahora no → la sesión cambia solo el ejercicio excluido');
 
   // Declarar una lesión nueva desde el perfil: se regenera y avisa qué cambió.
