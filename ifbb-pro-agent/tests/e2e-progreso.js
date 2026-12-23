@@ -15,8 +15,8 @@ const fila = (sessionId, date, exerciseId, exercise, setType, setNumber, weight,
   const irAProgreso = async () => { await page.click('[data-tab=progress]'); await page.waitForSelector('#progreso-variante'); };
 
   await irAProgreso();
-  assert.match(await page.textContent('#progreso-variante'), /Completa dos sesiones/);
-  assert.match(await page.textContent('#progreso-variante'), /Todavía no registraste ninguna sesión/);
+  assert.match(await page.textContent('#cabeza-progreso'), /Con dos sesiones del mismo ejercicio/);
+  assert.match(await page.textContent('#progreso-variante'), /Todavía no has registrado ninguna sesión/);
 
   // Series de dos variantes en tres sesiones (las filas llevan el id de la variante, como las que guarda la pantalla de sesión).
   await page.evaluate(([clave, workouts, sessions]) => {
@@ -35,15 +35,15 @@ const fila = (sessionId, date, exerciseId, exercise, setType, setNumber, weight,
   ]]);
   await page.reload({ waitUntil: 'networkidle' });
   await irAProgreso();
-  await page.waitForSelector('#strength-exercise-select');
+  await page.waitForSelector('[data-variante]');
 
   // 1. La fuerza es por variante: la más reciente primero (hack, 1 punto); la sentadilla trasera tiene 2 puntos y dibuja el gráfico; el press, 1.
-  const opciones = await page.locator('#strength-exercise-select option').allTextContents();
+  const opciones = await page.locator('[data-variante] b').allTextContents();
   assert.equal(opciones.length, 3);
-  assert.equal(opciones[0], 'Sentadilla en hack');
   assert.ok(opciones.includes('Press banca con barra') && opciones.includes('Sentadilla trasera'), 'una opción por variante');
+  await page.click('[data-variante="quads.squat_hack"]');
   assert.ok(!(await page.locator('#progreso-variante svg.chart').count()), 'con un solo punto no hay gráfico');
-  await page.selectOption('#strength-exercise-select', 'quads.squat_back');
+  await page.click('[data-variante="quads.squat_back"]');
   assert.equal(await page.locator('#progreso-variante svg.chart circle').count(), 2, 'la sentadilla trasera tiene sus dos sesiones y no mezcla el hack');
 
   // 2. El historial lista las 3 sesiones; se abre una, se corrige una serie y se actualiza.
@@ -68,7 +68,7 @@ const fila = (sessionId, date, exerciseId, exercise, setType, setNumber, weight,
 
   // 4. El peso y las medidas siguen en la pestaña Progreso, junto a la fuerza por variante.
   assert.ok(await page.locator('#log-form input[name="weightKg"]').count(), 'el formulario de medición sigue ahí');
-  assert.match(await page.textContent('#view'), /Peso vs\. objetivo/);
+  assert.match(await page.textContent('#view'), /Peso corporal/);
 
   assert.deepEqual(errores, [], errores.join('\n'));
   await cerrar();

@@ -6,6 +6,7 @@
  *          aviso(texto), reloj() → ms, sesionActivaId() → id de la sesión en curso o null, confirmar(mensaje) → booleano o promesa,
  *          pantallaBloqueo(raiz, perfil, salud), alIniciarSesion(indice, perfil, minutos), alCambiarDatos(perfil, datosAnteriores), vista: la pantalla a mostrar ('perfil' | 'plan' |
  *          'progreso'), editandoId: el perfil que abre el formulario, navegar(vista, id): quién manda en la navegación }.
+ * `sesionEnCurso(perfil)` → booleano, alReanudar(), cabezaProgreso() → elemento (DEC-058): opcionales.
  * `vista` y `navegar` existen porque la app tiene su propia barra de pestañas: con `navegar`, cambiar de pantalla desde acá (guardar el perfil,
  * cancelar) se delega en el anfitrión, que cambia de pestaña y vuelve a montar con la `vista` que corresponde. Sin `navegar`, la navegación es
  * interna (un test puede montar el módulo suelto).
@@ -13,9 +14,9 @@
  * (síntomas, o condición más sedentarismo, sin autorización médica; o lesiones sin autorización profesional), el plan no se muestra y se llama a
  * esta función. El almacenamiento lo pone quien monta. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../knowledge.js'), require('../../engine.js'), require('../plan.js'), require('../almacen.js'), require('../aviso.js'), require('./perfil.js'), require('./entreno.js'), require('./progreso.js'), require('./comun.js'), require('./sesion.js'), require('../descarga.js'));
-  else root.CORE_V2_MONTAJE = factory(root.KNOWLEDGE, root.ENGINE, root.CORE_V2_PLAN, root.CORE_V2_ALMACEN, root.CORE_V2_AVISO, root.CORE_V2_PERFIL, root.CORE_V2_ENTRENO, root.CORE_V2_PROGRESO, root.CORE_V2_COMUN, root.CORE_V2_SESION_PANTALLA, root.CORE_V2_DESCARGA);
-})(typeof self !== 'undefined' ? self : this, function (K, ENGINE, PLAN, ALMACEN, AVISO, PERFIL, ENTRENO, PROGRESO, COMUN, SESION_PANTALLA, DESCARGA) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../knowledge.js'), require('../../engine.js'), require('../plan.js'), require('../almacen.js'), require('../aviso.js'), require('./perfil.js'), require('./entreno.js'), require('./progreso.js'), require('./comun.js'), require('./sesion.js'), require('../descarga.js'), require('../cierre.js'), require('../../cumbre/escenas.js'));
+  else root.CORE_V2_MONTAJE = factory(root.KNOWLEDGE, root.ENGINE, root.CORE_V2_PLAN, root.CORE_V2_ALMACEN, root.CORE_V2_AVISO, root.CORE_V2_PERFIL, root.CORE_V2_ENTRENO, root.CORE_V2_PROGRESO, root.CORE_V2_COMUN, root.CORE_V2_SESION_PANTALLA, root.CORE_V2_DESCARGA, root.CORE_V2_CIERRE, root.CUMBRE_ESCENAS);
+})(typeof self !== 'undefined' ? self : this, function (K, ENGINE, PLAN, ALMACEN, AVISO, PERFIL, ENTRENO, PROGRESO, COMUN, SESION_PANTALLA, DESCARGA, CIERRE, ESCENAS) {
   'use strict';
   const { esc } = COMUN;
 
@@ -24,7 +25,7 @@
     const q = sel => raiz.querySelector(sel);
     const activo = () => alm.profiles.find(p => p.id === alm.activeId) || null;
     const guardar = () => ctx.guardar(alm);
-    let vista = ctx.vista || (alm.profiles.length ? 'plan' : 'perfil'), editandoId = ctx.editandoId || null;
+    let vista = ctx.vista || (alm.profiles.length ? 'plan' : 'perfil'), editandoId = ctx.editandoId || null, elegido = null; // `elegido`: el día del plan que se está viendo
 
     // Cambiar de pantalla: si el anfitrión manda la navegación (la barra de pestañas de `app.js`), se la delega.
     function ir(v, id) {
@@ -89,7 +90,7 @@
     /* ---------- Progreso por variante (la sección de peso y medidas sigue en app.js) ---------- */
     function renderProgreso() {
       raiz.innerHTML = '<div id="progreso"></div>';
-      PROGRESO.montarProgreso(q('#progreso'), { perfil: activo, guardar, ahora: ctx.ahora, reloj: ctx.reloj, aviso: ctx.aviso, confirmar: ctx.confirmar, sesionActivaId: ctx.sesionActivaId || (() => null) });
+      PROGRESO.montarProgreso(q('#progreso'), { perfil: activo, guardar, ahora: ctx.ahora, reloj: ctx.reloj, aviso: ctx.aviso, confirmar: ctx.confirmar, sesionActivaId: ctx.sesionActivaId || (() => null), cabeza: ctx.cabezaProgreso || (() => null) });
     }
 
     /* ---------- Plan (pestaña Entreno) ---------- */
@@ -100,7 +101,12 @@
       // no traer `health` (por ejemplo, uno importado) y el tamizaje lo necesita armado.
       const salud = ENGINE.computeHealthScreen(ENGINE.normalizeProfile(p.data));
       if (salud.blocked) { raiz.innerHTML = ''; ctx.pantallaBloqueo(raiz, p, salud); return; }
-      raiz.innerHTML = `<div id="entreno">${ENTRENO.htmlEntreno({ datos: p.data, workouts: p.workouts, guardado: p.planGuardado, avisoDescarga: DESCARGA.avisoDeDescarga(p, ctx.ahora()), sugerencias: p.planGuardado.plan.sesiones.map((s, i) => SESION_PANTALLA.sugerenciasDelDia(p, i, ctx.ahora())), siguiente: ctx.siguiente ? ctx.siguiente(p) : 0 })}</div>`;
+      const sesiones = p.planGuardado.plan.sesiones, siguiente = ctx.siguiente ? ctx.siguiente(p) : 0;
+      if (elegido == null || !sesiones[elegido]) elegido = siguiente;
+      const semana = CIERRE.semana(p.sessions, sesiones.map(s => s.nombre), ctx.ahora()), avisoDescarga = DESCARGA.avisoDeDescarga(p, ctx.ahora());
+      raiz.innerHTML = `<div id="entreno">${ENTRENO.htmlEntreno({ datos: p.data, workouts: p.workouts, guardado: p.planGuardado, avisoDescarga, sugerencias: sesiones.map((s, i) => SESION_PANTALLA.sugerenciasDelDia(p, i, ctx.ahora())), siguiente, elegido, semana, sesionEnCurso: ctx.sesionEnCurso ? ctx.sesionEnCurso(p) : false })}</div>`;
+      ESCENAS.animar();
+      const reanudar = q('#btn-reanudar'); if (reanudar) reanudar.onclick = () => ctx.alReanudar(); // DEC-042
       const regenerar = () => { p.planGuardado = PLAN.regenerar(p.data, { id: ctx.id(), ahora: ctx.ahora() }); p.updatedAt = ctx.ahora(); guardar(); ctx.aviso('Plan regenerado'); renderPlan(); };
       raiz.querySelectorAll('[data-regenerar], [data-aplicar-version]').forEach(b => b.onclick = regenerar);
       // DEC-046: "Ahora no" calla la pregunta hasta la próxima versión del generador; "Entendido" cierra el aviso del cambio por lesión.
@@ -120,11 +126,15 @@
         if (PLAN.estadoDelPlan(p.planGuardado, p.data).regenerar) p.planGuardado = PLAN.regenerar(p.data, { id: ctx.id(), ahora: ctx.ahora() });
         p.updatedAt = ctx.ahora(); guardar(); renderPlan();
       });
+      // DEC-058: se ve un día a la vez; tocar otro cambia la lista y la montaña de arriba.
       raiz.querySelectorAll('[data-toggle-day]').forEach(btn => btn.onclick = () => {
-        const cuerpo = raiz.querySelector('#day-body-' + btn.dataset.toggleDay);
-        const abierto = btn.getAttribute('aria-expanded') === 'true';
-        btn.setAttribute('aria-expanded', String(!abierto));
-        if (cuerpo) cuerpo.inert = abierto;
+        elegido = Number(btn.dataset.toggleDay);
+        raiz.querySelectorAll('[data-toggle-day]').forEach(b => {
+          const abierto = b === btn, cuerpo = q('#day-body-' + b.dataset.toggleDay);
+          b.setAttribute('aria-expanded', String(abierto)); cuerpo.hidden = !abierto; cuerpo.inert = !abierto;
+        });
+        q('#cielo-dia').innerHTML = ENTRENO.htmlCielo(sesiones[elegido], elegido, semana, !!avisoDescarga && avisoDescarga.tipo === 'en-descarga');
+        ESCENAS.animar();
       });
       raiz.querySelectorAll('[data-start-session]').forEach(btn => btn.onclick = () => ctx.alIniciarSesion && ctx.alIniciarSesion(Number(btn.dataset.startSession), p, 0));
       // "Hoy tengo X min": la misma sesión con el tiempo de hoy; no toca el plan guardado.

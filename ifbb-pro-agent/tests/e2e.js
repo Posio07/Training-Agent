@@ -4,7 +4,7 @@
  * Uso: NODE_PATH=/opt/node22/lib/node_modules node ifbb-pro-agent/tests/e2e.js */
 const path = require('path');
 const fs = require('fs');
-const { abrir } = require('./e2e-comun.js');
+const { salir, anotarDolor, irAEjercicio, abrir } = require('./e2e-comun.js');
 
 (async () => {
   const { page, errores: errors, base, cerrar } = await abrir({ reloj: true, descargas: true, abrir: false });
@@ -28,23 +28,22 @@ const { abrir } = require('./e2e-comun.js');
   await page.selectOption('select[name=goal]', 'cut');
   await shot('02-form');
   await page.click('button[type=submit]');
-  await page.waitForSelector('#plan-body .stat');
+  await page.waitForSelector('#entreno');
   await shot('03-summary');
-  const summary = await page.textContent('#plan-body');
-  if (!/kcal\/día/.test(summary)) throw new Error('summary missing calories');
+  if (await page.locator('.tab').count() !== 4) throw new Error('la app tiene cuatro pestañas (DEC-058)');
 
-  for (const [tab, marker] of [['nutrition', 'Dieta diaria'], ['training', 'Entrenamiento ·'], ['targets', 'Medidas objetivo'], ['supps', 'Suplementos con respaldo']]) {
-    await page.click(`[data-pt=${tab}]`);
-    const txt = await page.textContent('#plan-body');
+  for (const [tab, marker] of [['diet', 'Hoy comes'], ['diet', 'Suplementos con respaldo'], ['profiles', 'Medidas y meta'], ['progress', 'Anotar medidas'], ['plan', 'Empezar a subir']]) {
+    await page.click(`[data-tab=${tab}]`);
+    await page.waitForFunction(m => document.querySelector('#view').textContent.includes(m), marker, { timeout: 5000 }).catch(() => {});
+    const txt = await page.textContent('#view');
     if (!txt.includes(marker)) throw new Error(`tab ${tab} missing "${marker}"`);
     await shot(`04-${tab}`);
   }
-  await page.click('[data-pt=training]');
   const training = await page.$$eval('[data-toggle-day]', els => els.length);
   if (training !== 5) throw new Error(`expected 5 training days, got ${training}`);
 
   // Indicador "Siguiente" (orden del split, no la fecha): sin sesiones registradas marca el Día 1 y es el único.
-  const tagsAntes = await page.$$eval('.day-tag', els => els.map(e => e.closest('.session').querySelector('[data-toggle-day]').dataset.toggleDay + ':' + e.textContent.trim()));
+  const tagsAntes = await page.$$eval('[data-toggle-day]', els => els.map(e => e.dataset.toggleDay + ':' + e.querySelector('span').textContent.trim()).filter(t => /Siguiente|medias|Hecho/.test(t)));
   if (tagsAntes.join() !== '0:Siguiente') throw new Error('sin sesiones, "Siguiente" debía marcar solo el Día 1: ' + tagsAntes.join());
 
   // Modo sesión: abrir el día marcado, registrar una serie, saltar el descanso,
@@ -56,25 +55,24 @@ const { abrir } = require('./e2e-comun.js');
   await page.fill('[data-sm-weight="0"]', '60');
   await page.fill('[data-sm-reps="0"]', '5');
   await page.click('[data-sm-done="0"]');
-  await page.waitForSelector('.timer-overlay');
+  await page.waitForSelector('#sm-timer');
   await shot('07-session-timer');
   await page.click('#sm-timer-skip');
   await page.waitForSelector('#sm-timer', { state: 'detached' });
-  await page.click('#sm-finish'); await page.click('#modal-confirm');
+  await salir(page, 'sm-finish');
   await page.waitForSelector('#sm-back-to-plan');
   const summaryTxt = await page.textContent('.session-mode-body');
-  if (!/series hechas/.test(summaryTxt)) throw new Error('session summary missing series count');
+  if (!/1 de \d+ series/.test(summaryTxt) || !/Hoy acampas aquí/.test(summaryTxt) || /¡Cima!/.test(summaryTxt)) throw new Error('session summary missing series count');
   await shot('08-session-summary');
   const workouts = await page.evaluate(() => JSON.parse(localStorage.getItem(window.__CLAVE)).profiles[0].workouts);
   if (!workouts || workouts.length < 1 || workouts[0].reps !== 5 || workouts[0].weight !== 60) throw new Error('workout set not saved correctly: ' + JSON.stringify(workouts));
   if (!/^[a-z]+\.[a-z_]+$/.test(workouts[0].exerciseId || '')) throw new Error('workout set saved without a stable exerciseId: ' + JSON.stringify(workouts[0]));
   await page.click('#sm-back-to-plan');
   await page.waitForSelector('#session-mode-root', { state: 'detached' });
-  await page.waitForSelector('.subtabs');
+  await page.waitForSelector('#entreno');
   // Con el Día 1 registrado (aunque haya terminado temprano), "Siguiente" pasa al Día 2.
-  await page.click('[data-pt=training]');
-  const tagsDespues = await page.$$eval('.day-tag', els => els.map(e => e.closest('.session').querySelector('[data-toggle-day]').dataset.toggleDay + ':' + e.textContent.trim()));
-  if (tagsDespues.join() !== '1:Siguiente') throw new Error('tras registrar el Día 1, "Siguiente" debía marcar solo el Día 2: ' + tagsDespues.join());
+  const tagsDespues = await page.$$eval('[data-toggle-day]', els => els.map(e => e.dataset.toggleDay + ':' + e.querySelector('span').textContent.trim()).filter(t => /Siguiente|medias|Hecho/.test(t)));
+  if (tagsDespues.join() !== '0:A medias,1:Siguiente') throw new Error('tras registrar el Día 1 a medias, debía quedar marcado y "Siguiente" pasar al Día 2: ' + tagsDespues.join());
   // Elegir otro día a mano: se abre el Día 1 y se empieza ese (la segunda sesión necesita el mismo ejercicio).
   await page.click('[data-toggle-day="0"]');
 
@@ -85,7 +83,9 @@ const { abrir } = require('./e2e-comun.js');
   // Solo logueamos el top set en la sesión anterior, así que el back-off
   // puede seguir sin historial propio: lo que importa es que el top set
   // (el que sí tiene "última vez") ya dibuje discos reales.
-  const platebarHtml = await page.innerHTML('.session-mode-body');
+  await page.click('#sm-mas');
+  const platebarHtml = await page.innerHTML('.hoja');
+  await page.click('[data-sm-cerrar-hoja]');
   if (!/platebar-weight/.test(platebarHtml)) throw new Error('la barra cargada no dibujó discos con una "última vez" ya registrada');
   if (!/<svg class="platebar"/.test(platebarHtml)) throw new Error('no se encontró el SVG de la barra cargada');
   await shot('09-platebar');
@@ -97,7 +97,7 @@ const { abrir } = require('./e2e-comun.js');
   await page.fill('[data-sm-weight="0"]', '70');
   await page.fill('[data-sm-reps="0"]', '6');
   await page.click('[data-sm-done="0"]');
-  await page.waitForSelector('.timer-overlay');
+  await page.waitForSelector('#sm-timer');
   // DEC-015 Paso 3: el descanso es un timestamp de fin. Se "bloquea la pantalla" 60 s (el reloj avanza, los
   // ticks no importan) y al volver a estar visible el tiempo tiene que ser el correcto.
   const secs = t => { const m = t.trim().match(/^(\d+):(\d{2})$/); return Number(m[1]) * 60 + Number(m[2]); };
@@ -123,8 +123,7 @@ const { abrir } = require('./e2e-comun.js');
   if (secs(await page.textContent('#sm-timer-num')) <= 0) throw new Error('el descanso reanudado debería seguir en marcha');
   await page.click('#sm-timer-skip');
   if ((await page.evaluate(() => JSON.parse(localStorage.getItem(window.SESSION_STORE.STORAGE_KEY)).rest)) !== null) throw new Error('saltar el descanso debería limpiarlo');
-  if (await page.getAttribute('[data-sm-weight="0"]', 'disabled') === null) throw new Error('la serie ya hecha debería verse registrada al reanudar');
-  if ((await page.inputValue('[data-sm-weight="0"]')) !== '70') throw new Error('al reanudar no volvió el peso registrado');
+  if (!/^70×6/.test((await page.textContent('[data-sm-edit="0"]')).trim())) throw new Error('al reanudar no volvió el peso registrado');
   // DEC-015 Paso 2: editar una serie ya registrada de la sesión en curso (peso 70 -> 72.5, reps 6 -> 5).
   const getRows = () => page.evaluate(() => JSON.parse(localStorage.getItem(window.__CLAVE)).profiles[0].workouts);
   await page.click('[data-sm-edit="0"]');
@@ -137,7 +136,7 @@ const { abrir } = require('./e2e-comun.js');
   await page.fill('.set-editor [name=reps]', '5');
   await page.click('.set-editor button[type=submit]');
   await page.waitForSelector('.set-editor', { state: 'detached' });
-  if ((await page.inputValue('[data-sm-weight="0"]')) !== '72.5') throw new Error('la edición no se ve en la sesión');
+  if (!/^72,5×5/.test((await page.textContent('[data-sm-edit="0"]')).trim())) throw new Error('la edición no se ve en la sesión');
   const afterEdit = JSON.parse(await sessionKey());
   if (afterEdit.values[0][0].weight !== 72.5 || afterEdit.values[0][0].reps !== 5) throw new Error('la edición no quedó guardada en la sesión');
   let mine = (await getRows()).filter(w => w.sessionId === saved.sessionId);
@@ -155,7 +154,7 @@ const { abrir } = require('./e2e-comun.js');
   await page.click('#sm-timer-skip');
   mine = (await getRows()).filter(w => w.sessionId === saved.sessionId);
   if (mine.length !== 1) throw new Error('volver a registrar la serie borrada debería dejar una sola fila');
-  await page.click('#sm-finish'); await page.click('#modal-confirm');
+  await salir(page, 'sm-finish');
   await page.waitForSelector('#sm-back-to-plan');
   if (await sessionKey()) throw new Error('al terminar, la sesión no debería seguir en curso');
   const after = await page.evaluate(() => { const pr = JSON.parse(localStorage.getItem(window.__CLAVE)).profiles[0]; return { sessions: pr.sessions, workouts: pr.workouts }; });
@@ -166,11 +165,10 @@ const { abrir } = require('./e2e-comun.js');
   await page.click('#sm-back-to-plan');
   await page.waitForSelector('#session-mode-root', { state: 'detached' });
   await page.reload();
-  await page.waitForSelector('.subtabs');
+  await page.waitForSelector('#entreno');
   if (await page.$('#resume-prompt')) throw new Error('no debería ofrecer reanudar una sesión ya completada');
 
   // Descartar: empezar otra, registrar una serie, recargar y descartar borra sus series.
-  await page.click('[data-pt=training]');
   await page.waitForSelector('.session-body:not([inert]) [data-start-session]');
   await page.click('.session-body:not([inert]) [data-start-session]');
   await page.waitForSelector('.session-mode');
@@ -206,6 +204,7 @@ const { abrir } = require('./e2e-comun.js');
 
   // Progreso (ya estamos en la pestaña: volver a hacer clic re-renderiza y borra lo que se escribe)
   const future = new Date(); future.setDate(future.getDate() + 7);
+  await page.click('#log-form summary');
   await page.fill('#log-form input[name=weightKg]', '83.2');
   await page.fill('#log-form input[name=date]', future.toISOString().slice(0, 10));
   await page.click('#log-form button[type=submit]');
@@ -215,12 +214,13 @@ const { abrir } = require('./e2e-comun.js');
   await page.click('#btn-apply');
   await page.waitForSelector('.modal-overlay');
   await page.click('#modal-confirm');
-  await page.waitForSelector('#plan-body .stat');
+  await page.waitForSelector('#entreno');
   const w = await page.evaluate(() => JSON.parse(localStorage.getItem(window.__CLAVE)).profiles[0].data.weightKg);
   if (w !== 83.2) throw new Error('apply last measurement failed: ' + w);
 
   // Perfiles: segundo perfil femenino, duplicar, persistencia tras recarga
   await page.click('.tab[data-tab=profiles]');
+  await page.click('#d-perfiles > summary');
   await page.click('#btn-new');
   await page.selectOption('select[name=sex]', 'F');
   await page.fill('input[name=name]', 'Ana · Bikini');
@@ -231,7 +231,7 @@ const { abrir } = require('./e2e-comun.js');
   await page.selectOption('select[name=division]', 'bikini_w');
   await page.fill('input[name=targetDate]', '2027-03-15');
   await page.click('button[type=submit]');
-  await page.waitForSelector('#plan-body .stat');
+  await page.waitForSelector('#entreno');
   await page.click('.tab[data-tab=profiles]');
   await page.click('#btn-dup');
   await page.reload({ waitUntil: 'networkidle' });
@@ -242,7 +242,8 @@ const { abrir } = require('./e2e-comun.js');
   await shot('06-profiles');
 
   // Fuentes
-  await page.click('.tab[data-tab=sources]');
+  await page.click('.tab[data-tab=profiles]');
+  await page.click('#d-fuentes > summary');
   await page.waitForSelector('.source-item');
   const srcCount = await page.$$eval('.source-item', e => e.length);
   if (srcCount < 15) throw new Error('sources missing');
@@ -262,17 +263,16 @@ const { abrir } = require('./e2e-comun.js');
   await page.check('input[name=injuryZones][value=shoulder]');
   await page.click('button[type=submit]');
   await page.waitForSelector('[data-injury-clearance="shoulder"]');
-  if (await page.$('.subtabs')) throw new Error('con una lesión sin confirmar el plan no debería mostrarse');
+  if (await page.$('#entreno')) throw new Error('con una lesión sin confirmar el plan no debería mostrarse');
   const pausa = await page.textContent('#view');
   if (!/Plan en pausa/.test(pausa) || !/no puede adaptar una rutina a una lesión/.test(pausa) || !/Hombro/.test(pausa) || !/E4/.test(pausa)) throw new Error('la pausa por lesión no muestra advertencia + derivación + etiqueta E4: ' + pausa.slice(0, 400));
   if (/adaptad[oa] a (tu|la) lesi/i.test(pausa)) throw new Error('un texto afirma que la rutina está adaptada a la lesión');
   if (/Se pide de nuevo/.test(pausa)) throw new Error('la primera pausa por lesión no debe llevar la línea de re-autorización');
   await page.click('[data-injury-clearance="shoulder"]');
-  await page.waitForSelector('.subtabs');
+  await page.waitForSelector('#entreno');
   const clearedHealth = await page.evaluate(() => JSON.parse(localStorage.getItem(window.__CLAVE)).profiles.find(p => p.data.name === 'Lesión · Test').data.health);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(clearedHealth.injuries[0].clearanceDate || '')) throw new Error('la autorización no quedó guardada con fecha: ' + JSON.stringify(clearedHealth.injuries));
   // Con la lesión autorizada el plan se muestra y no lleva ninguna de las variantes que la zona excluye (DEC-009, capa 3).
-  await page.click('[data-pt=training]');
   await page.waitForSelector('[data-start-session="0"]');
   const excluidasHombro = await page.evaluate(() => window.CORE_V2_REGISTRO.valor('EXCLUSIONES_POR_LESION').shoulder);
   const variantesDelPlan = await page.evaluate(() => {
@@ -299,12 +299,12 @@ const { abrir } = require('./e2e-comun.js');
   const injuriesOf = () => page.evaluate(() => JSON.parse(localStorage.getItem(window.__CLAVE)).profiles.find(p => p.data.name === 'Lesión · Test').data.health.injuries);
   const editInjuries = async (fn) => { await page.click('.tab[data-tab=profiles]'); await page.click('#btn-edit'); await fn(); await page.click('button[type=submit]'); };
   await page.click('[data-injury-clearance="knee"]');
-  await page.waitForSelector('.subtabs');
+  await page.waitForSelector('#entreno');
   const authorized = await injuriesOf();
   if (authorized.some(i => !i.clearanceDate)) throw new Error('las dos zonas deberían estar autorizadas: ' + JSON.stringify(authorized));
   await editInjuries(() => page.check('input[name=injuryPainNow][value=shoulder]')); // sube el dolor del hombro
   await page.waitForSelector('[data-injury-clearance="shoulder"]');
-  if (await page.$('.subtabs')) throw new Error('subir el dolor de una zona autorizada debería pausar el plan');
+  if (await page.$('#entreno')) throw new Error('subir el dolor de una zona autorizada debería pausar el plan');
   if (await page.$('[data-injury-clearance="knee"]')) throw new Error('la rodilla no empeoró: no debería volver a pedirse');
   // La línea explica el motivo, nombra solo la zona que empeoró y va ARRIBA del texto de siempre.
   const pausaDolor = await page.textContent('#view');
@@ -314,17 +314,17 @@ const { abrir } = require('./e2e-comun.js');
   const afterPainUp = await injuriesOf();
   if (afterPainUp.find(i => i.zone === 'shoulder').clearanceDate !== null || afterPainUp.find(i => i.zone === 'knee').clearanceDate !== authorized.find(i => i.zone === 'knee').clearanceDate) throw new Error('la invalidación debería ser solo de la zona que empeoró: ' + JSON.stringify(afterPainUp));
   await page.click('[data-injury-clearance="shoulder"]');
-  await page.waitForSelector('.subtabs');
+  await page.waitForSelector('#entreno');
   await editInjuries(() => page.uncheck('input[name=injuryPainNow][value=shoulder]')); // baja el dolor del hombro
-  await page.waitForSelector('.subtabs');
+  await page.waitForSelector('#entreno');
   if (await page.$('[data-injury-clearance]')) throw new Error('bajar el dolor no debería pedir ninguna autorización');
   await editInjuries(() => page.check('input[name=injuryDiagnosed][value=knee]')); // cambia el diagnóstico de la rodilla
   await page.waitForSelector('[data-injury-clearance="knee"]');
-  if (await page.$('[data-injury-clearance="shoulder"]') || await page.$('.subtabs')) throw new Error('un cambio de diagnóstico debería pausar el plan solo por esa zona');
+  if (await page.$('[data-injury-clearance="shoulder"]') || await page.$('#entreno')) throw new Error('un cambio de diagnóstico debería pausar el plan solo por esa zona');
   const pausaDiag = (await page.textContent('#view')).match(/Se pide de nuevo porque registraste dolor o cambiaste el diagnóstico en ([^.]*)\./);
   if (!pausaDiag || pausaDiag[1] !== 'Rodilla') throw new Error('la pausa por cambio de diagnóstico debería nombrar solo la Rodilla: ' + (pausaDiag && pausaDiag[1]));
   await page.click('[data-injury-clearance="knee"]');
-  await page.waitForSelector('.subtabs');
+  await page.waitForSelector('#entreno');
   const afterReconfirm = await injuriesOf();
   if (afterReconfirm.some(i => 'clearanceInvalidated' in i)) throw new Error('al confirmar se debe apagar la marca de re-autorización: ' + JSON.stringify(afterReconfirm));
 
@@ -333,7 +333,7 @@ const { abrir } = require('./e2e-comun.js');
   // hay un perfil local con lesiones se avisa antes (cancelar no importa nada).
   const healthKeys = /"(health|painFlags|painNow|painSessions|clearanceDate|injuries|screening|diabetes)":/;
   await page.click('.tab[data-tab=profiles]');
-  const [download] = await Promise.all([page.waitForEvent('download'), page.click('#btn-export')]);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('#d-copia > summary').then(() => page.click('#btn-export'))]);
   const exportedText = fs.readFileSync(await download.path(), 'utf8');
   if (healthKeys.test(exportedText)) throw new Error('el export descargado incluye datos de salud: ' + exportedText.match(healthKeys)[0]);
   if (JSON.parse(exportedText).data.name !== 'Lesión · Test') throw new Error('el export no es del perfil activo');

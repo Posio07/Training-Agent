@@ -13,7 +13,7 @@ const { abrir, perfil } = require('./e2e-comun.js');
   assert.equal(await ritmo(), '—', 'la primera semana tiene 2 pesajes');
   assert.match(await page.textContent('#promedios-semanales'), /hacen falta 3 pesajes por semana, 2 semanas/);
   // Con un pesaje más en la primera semana ya hay dos promedios.
-  await page.fill('#log-form [name=weightKg]', '99.6'); await page.fill('#log-form [name=date]', fecha(4)); await page.click('#log-form [type=submit]');
+  await page.click('#log-form summary'); await page.fill('#log-form [name=weightKg]', '99.6'); await page.fill('#log-form [name=date]', fecha(4)); await page.click('#log-form [type=submit]');
   await page.waitForFunction(() => /Promedios semanales/.test(document.querySelector('#promedios-semanales').textContent));
   assert.match(await ritmo(), /^-0,[67]\d kg\/sem$/);
   assert.match(await page.textContent('#promedios-semanales'), /99,\d → 9\d,\d kg/);

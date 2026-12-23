@@ -92,9 +92,9 @@ test('sesión en curso: el sustituto recuerda a quién reemplaza y lleva el cons
   const c = enCurso('lower_back', 'quads.squat_back');
   PANTALLA.corregirSesionEnCurso(c.rec, c.p, '2026-12-22');
   c.rec.exIndex = c.j;
-  const html = PANTALLA.htmlEjercicioSesion(c.rec, c.p, null, [], null);
+  const html = PANTALLA.htmlEjercicioSesion(c.rec, c.p, null);
   assert.match(html, /no se hace hoy/);
-  assert.doesNotMatch(html, /sm-zona|platebar|sm-set/);
+  assert.doesNotMatch(html, /mando|platebar|sm-set|franja/);
 });
 
 test('Entreno pregunta si regenerar; con "Ahora no" queda solo el aviso de versión', () => {

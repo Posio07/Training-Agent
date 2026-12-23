@@ -30,14 +30,17 @@ test('los puntos de fuerza son de UNA variante, uno por día: el top set (o la s
 });
 
 test('la sección de fuerza: sin series, con una sola sesión y con dos o más', () => {
-  assert.match(P.htmlFuerza([], null), /Completa dos sesiones/);
+  const nada = P.htmlFuerza([], null);
+  assert.match(nada.cabeza, /Con dos sesiones del mismo ejercicio/); assert.equal(nada.detalle, '');
+  const elegida = h => h.detalle.match(/data-variante="([^"]+)" aria-pressed="true"/)[1];
   const una = P.htmlFuerza(filas, 'quads.squat_hack');
-  assert.match(una, /<option value="quads.squat_hack" selected>/); assert.ok(!/<svg/.test(una)); assert.match(una, /con esta variante/);
+  assert.equal(elegida(una), 'quads.squat_hack'); assert.ok(!/<svg class="chart"/.test(una.detalle)); assert.match(una.cabeza, /con esta variante/);
   const dos = P.htmlFuerza(filas, 'quads.squat_back');
-  assert.match(dos, /Marca hueca = sesión de X min/); assert.match(dos, /\(sesión de X min\)/);
-  assert.match(dos, /<svg class="chart"/); assert.equal((dos.match(/<circle/g) || []).length, 2); assert.match(dos, /dot-short/);
-  assert.match(P.htmlFuerza(filas, 'quads.squat_back', 'lb'), / lb × /); // con discos en libras
-  assert.match(P.htmlFuerza(filas, 'no.existe'), /<option value="quads.squat_hack" selected>/); // una variante que no existe cae en la más reciente
+  assert.match(dos.cabeza, /Ya levantas más en 1 de 3 ejercicios/); assert.match(dos.cabeza, /\+5 kg/); assert.match(dos.cabeza, /De 100 a 105 kg en 2 sesiones/);
+  assert.match(dos.detalle, /Marca hueca: sesión corta/); assert.match(dos.detalle, /\(sesión de X min\)/);
+  assert.match(dos.detalle, /<svg class="chart"/); assert.equal((dos.detalle.match(/<circle/g) || []).length, 2); assert.match(dos.detalle, /dot-short/);
+  assert.match(P.htmlFuerza(filas, 'quads.squat_back', 'lb').detalle, / lb × /); // con discos en libras
+  assert.equal(elegida(P.htmlFuerza(filas, 'no.existe')), 'quads.squat_back'); // una variante que no existe cae en la que más subió
 });
 
 test('el historial lista las sesiones, abre la elegida y pone el editor solo en la serie en edición; el nombre se escapa', () => {
@@ -54,7 +57,7 @@ test('el historial lista las sesiones, abre la elegida y pone el editor solo en 
 test('la sesión en curso no se lista en el historial, y sin sesiones el mensaje es claro', () => {
   const perfil = { data: {}, workouts: filas, sessions: [] };
   assert.ok(!/data-sid="s3"/.test(P.htmlHistorial(perfil, { sesionActivaId: 's3' })));
-  assert.match(P.htmlHistorial({ data: {}, workouts: [], sessions: [] }, {}), /Todavía no registraste ninguna sesión/);
+  assert.match(P.htmlHistorial({ data: {}, workouts: [], sessions: [] }, {}), /Todavía no has registrado ninguna sesión/);
 });
 
 test('la pantalla de progreso no copia lo que se queda en app.js: peso, medidas y gráfico de peso', () => {

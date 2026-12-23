@@ -2,12 +2,12 @@
  * y con dolor marcado deja de sugerir subir.
  * Uso: NODE_PATH=/opt/node22/lib/node_modules node ifbb-pro-agent/tests/e2e-progresion.js */
 const assert = require('node:assert/strict');
-const { abrir, perfil, leer } = require('./e2e-comun.js');
+const { salir, anotarDolor, irAEjercicio, abrir, perfil, leer } = require('./e2e-comun.js');
 
 (async () => {
   const { page, errores, cerrar } = await abrir({ seed: { profiles: [perfil('p1', { name: 'Prueba', tiempoDisponibleMin: 60 })], activeId: 'p1' } });
-  const entreno = async () => { await page.click('[data-tab=plan]'); await page.click('[data-pt=training]'); await page.waitForSelector('#entreno'); };
-  const sugerencia = () => page.textContent('.session-mode [data-sugerencia]');
+  const entreno = async () => { await page.click('[data-tab=plan]'); await page.waitForSelector('#entreno'); };
+  const sugerencia = () => (async () => { await page.click('#sm-mas'); const t = await page.textContent('.hoja [data-sugerencia]'); await page.click('[data-sm-cerrar-hoja]'); return t; })();
   await entreno();
   const total = await page.locator('#entreno .ex-group').count();
   assert.equal(await page.locator('#entreno [data-sugerencia="sin_datos"]').count(), total, 'sin historial, todos los ejercicios dicen "sin datos todavía"');
@@ -21,13 +21,15 @@ const { abrir, perfil, leer } = require('./e2e-comun.js');
     const texto = await sugerencia();
     const n = await page.locator('.sm-set').count();
     for (let i = 0; i < n; i++) {
-      const esTop = await page.locator(`.sm-set[data-set="${i}"] .icon`).count();
+      const esTop = await page.locator(`.sm-set[data-set="${i}"][data-tipo="top"]`).count();
       await page.fill(`[data-sm-weight="${i}"]`, esTop ? '100' : '80'); await page.fill(`[data-sm-reps="${i}"]`, esTop ? '6' : '12');
-      if (dolor && i === 0) { await page.selectOption('[data-sm-zona]', dolor); await page.fill(`[data-sm-pain="${i}"]`, '8'); }
-      await page.click(`[data-sm-done="${i}"]`); await page.click('#sm-timer-skip');
+      await page.click(`[data-sm-done="${i}"]`);
+      if (dolor && i === 0) await anotarDolor(page, dolor, 8); // descansando, el dolor es de la serie que acaba de hacer
+      await page.click('#sm-timer-skip');
     }
+    await irAEjercicio(page, 0);
     const fin = await sugerencia(); // con la sesión en curso, sus propias series no cambian la sugerencia; un dolor sí
-    await page.click('#sm-finish'); await page.click('#modal-confirm'); await page.click('#sm-back-to-plan'); await entreno();
+    await salir(page, 'sm-finish'); await page.click('#sm-back-to-plan'); await entreno();
     return [texto, fin];
   };
   let [antes, despues] = await hacer();

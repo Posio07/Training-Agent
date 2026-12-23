@@ -8,7 +8,7 @@ const { abrir, perfil, leer } = require('./e2e-comun.js');
   const p = perfil('p1', { name: 'Prueba' });
   for (let a = 42; a >= 0; a -= 3) p.workouts.push({ setKey: `s${a}:0:0`, sessionId: `s${a}`, date: fecha(a), dayName: 'Día 1', exercise: 'Remo en máquina', exerciseId: 'back.row_machine', setType: 'normal', setNumber: 1, weight: 50, reps: 10, pain: null, savedAt: 1000 - a });
   const { page, errores, cerrar } = await abrir({ seed: { profiles: [p], activeId: 'p1' } });
-  const entreno = async () => { await page.click('[data-tab=plan]'); await page.click('[data-pt=training]'); await page.waitForSelector('#entreno'); };
+  const entreno = async () => { await page.click('[data-tab=plan]'); await page.waitForSelector('#entreno'); };
   await entreno();
   const plan = async () => JSON.stringify((await leer(page)).profiles[0].planGuardado), antes = await plan();
   assert.match(await page.textContent('#aviso-descarga'), /Te toca una descarga.*6 semanas/s);

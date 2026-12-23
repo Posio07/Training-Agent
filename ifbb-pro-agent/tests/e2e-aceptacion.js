@@ -12,11 +12,11 @@ const ok = (c, m) => { if (!c) { console.error('FALLA:', m); process.exitCode = 
   const seed = { profiles: [perfil('p1', { name: 'Apretado', level: 'advanced', daysPerWeek: 3, goal: 'bulk', tiempoDisponibleMin: 40 })], activeId: 'p1' };
   const { page, errores, cerrar } = await abrir({ seed });
   const guardado = async () => (await leer(page)).profiles[0];
-  const irAEntreno = async () => { await page.click('[data-tab=plan]'); await page.click('[data-pt=training]'); await page.waitForSelector('[data-start-session="0"]'); };
+  const irAEntreno = async () => { await page.click('[data-tab=plan]'); await page.waitForSelector('#entreno'); };
   const editar = async cambios => {
     await page.click('[data-tab=profiles]'); await page.click('#btn-edit'); await page.waitForSelector('#form');
     await cambios();
-    await page.click('button[type="submit"]'); await page.waitForSelector('#plan-body .stat');
+    await page.click('button[type="submit"]'); await page.waitForSelector('#entreno');
     await irAEntreno();
   };
 
@@ -27,7 +27,7 @@ const ok = (c, m) => { if (!c) { console.error('FALLA:', m); process.exitCode = 
   }
 
   // 1. Aceptar: se guarda por sesión, con el id del plan y su firma, y el aviso desaparece.
-  await page.click('[data-salida="aceptar"]');
+  await page.click('#aviso-unico summary'); await page.click('[data-salida="aceptar"]');
   await page.waitForSelector('#entreno');
   let p = await guardado();
   ok(p.planGuardado.aceptaciones.length > 0, 'la aceptación se guarda en el plan, no en el perfil');
@@ -47,7 +47,7 @@ const ok = (c, m) => { if (!c) { console.error('FALLA:', m); process.exitCode = 
   // 3. "Más tiempo": sube los minutos de los días afectados en el perfil y regenera el plan.
   const idAntes = p.planGuardado.id;
   const minutosAntes = p.planGuardado.plan.sesiones.map(s => s.capacidadMin);
-  await page.click('[data-salida="mas-tiempo"]');
+  await page.click('#aviso-unico summary'); await page.click('[data-salida="mas-tiempo"]');
   await page.waitForSelector('#entreno');
   p = await guardado();
   ok(Object.keys(p.data.tiempoPorDia || {}).length > 0, '"más tiempo" guarda el tiempo del día en el perfil');
@@ -57,7 +57,7 @@ const ok = (c, m) => { if (!c) { console.error('FALLA:', m); process.exitCode = 
   // 4. "Más días": sube los días del perfil y el plan pasa a tener una sesión más.
   const diasAntes = p.planGuardado.plan.sesiones.length;
   if (await page.locator('[data-salida="mas-dias"]').count()) {
-    await page.click('[data-salida="mas-dias"]');
+    await page.click('#aviso-unico summary'); await page.click('[data-salida="mas-dias"]');
     await page.waitForSelector('#entreno');
     p = await guardado();
     ok(p.data.daysPerWeek === diasAntes + 1, '"más días" sube los días del perfil');

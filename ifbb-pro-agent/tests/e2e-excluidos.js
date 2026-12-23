@@ -11,8 +11,7 @@ async function reanudar() {
   const app = await C.abrir({ seed: { profiles: [per] } });
   const { page } = app;
   const dia = per.planGuardado.plan.sesiones.findIndex(s => s.ejercicios.some(e => e.varianteId === 'quads.squat_back'));
-  await page.click('[data-tab=plan]'); await page.click('[data-pt=training]');
-  await page.locator(`[data-toggle-day="${dia}"][aria-expanded="false"]`).click().catch(() => {});
+  await page.click('[data-tab=plan]'); await page.locator(`[data-toggle-day="${dia}"][aria-expanded="false"]`).click().catch(() => {});
   await page.locator(`[data-start-session="${dia}"]`).click();
   const nombres = (await C.leerSesion(page)).exercises.map(e => e.name);
   // La app "se actualiza": el perfil ya tiene la lesión y el plan es el de antes.
@@ -30,14 +29,15 @@ async function reanudar() {
   assert.equal(s.exercises.length, nombres.length);
   let cambiado = -1;
   for (let i = 0; i < s.exercises.length; i++) {
-    const botones = page.locator('#session-mode-root details [data-sm-variante]:not(.active)');
+    if (s.exercises[i].sets.length) await page.click('#sm-mas');
+    const botones = page.locator('.hoja [data-sm-variante][aria-pressed="false"]');
     if (i > omitido && cambiado < 0 && await botones.count()) {
-      await page.locator('#session-mode-root details summary').click();
       await botones.first().click();
       if (await page.locator('#modal-confirm').count()) await page.click('#modal-confirm');
       cambiado = i;
     }
-    if (i < s.exercises.length - 1) await page.click('#sm-next-arrow');
+    if (await page.locator('[data-sm-cerrar-hoja]').count()) await page.click('[data-sm-cerrar-hoja]');
+    if (i < s.exercises.length - 1) await C.irAEjercicio(page, i + 1);
   }
   assert.ok(cambiado > omitido, 'hay un ejercicio posterior con variantes');
   const despues = await C.leerSesion(page);
@@ -55,7 +55,7 @@ async function reanudar() {
   viejo.planGuardado = Object.assign(PLAN.crearPlan(viejo.data, { id: 'v' }), { plan: PLAN.crearPlan(Object.assign({}, viejo.data, { health: undefined }), { id: 'x' }).plan, versionMotor: 'core-v2.7' });
   const app = await C.abrir({ seed: { profiles: [viejo] } });
   const { page } = app;
-  const irEntreno = async () => { await page.click('[data-tab=plan]'); await page.click('[data-pt=training]'); };
+  const irEntreno = async () => { await page.click('[data-tab=plan]'); };
   const guardado = async () => (await C.leer(page)).profiles[0].planGuardado;
   const dia = viejo.planGuardado.plan.sesiones.findIndex(s => s.ejercicios.some(e => e.varianteId === 'chest.bench_press_barbell'));
   const empezar = async () => {
@@ -81,7 +81,7 @@ async function reanudar() {
 
   // Declarar una lesión nueva desde el perfil: se regenera y avisa qué cambió.
   await page.locator('#sm-close').click();
-  await page.getByRole('button', { name: 'Salir', exact: true }).click();
+  await page.locator('#sm-pausa').click();
   await page.reload({ waitUntil: 'networkidle' });
   await page.locator('#resume-no').click();
   await page.locator('#modal-confirm').click();

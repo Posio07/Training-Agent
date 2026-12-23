@@ -17,7 +17,7 @@
   function platesCheckboxes(unit, selected) {
     const canon = unit === 'lb' ? K.PLATES_LB : K.PLATES_KG;
     const sel = Array.isArray(selected) && selected.length ? selected.map(Number) : canon;
-    return canon.map(p => `<label class="check"><input type="checkbox" name="availablePlates" value="${p}" ${sel.includes(p) ? 'checked' : ''}> ${n1(p)} ${unit}</label>`).join('');
+    return canon.map(p => `<label class="check"><input type="checkbox" name="availablePlates" value="${p}" ${sel.includes(p) ? 'checked' : ''}> ${String(p).replace('.', ',')} ${unit}</label>`).join('');
   }
 
   /* DEC-009: una fila por zona de lesión, con el diagnóstico y el dolor
@@ -65,7 +65,7 @@
       <form id="form" novalidate>
         <div class="card accent">
           <h2>${editing ? 'Editar datos' : 'Nuevo perfil'}</h2>
-          <p class="muted">Cuantos más datos reales aportes, más preciso será el plan. Los campos con * son obligatorios.</p>
+          <p class="muted">Mientras más datos reales pongas, más preciso será el plan. Los campos con * son obligatorios.</p>
         </div>
         <fieldset>
           <legend>Persona</legend>
@@ -177,7 +177,7 @@
         </fieldset>
         <div id="form-errors" role="alert"></div>
         <div class="btn-row">
-          <button type="submit" class="btn btn-primary btn-block">Guardar y generar plan</button>
+          <button type="submit" class="gran">Guardar y generar plan</button>
         </div>
         <div class="btn-row"><button type="button" class="btn btn-ghost btn-block" id="btn-cancel">Cancelar</button></div>
       </form>`;

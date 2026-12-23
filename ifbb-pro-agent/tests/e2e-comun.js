@@ -67,4 +67,15 @@ const leer = page => page.evaluate(k => JSON.parse(localStorage.getItem(k) || 'n
 // Lee la sesión en curso (DEC-015, su propia clave).
 const leerSesion = page => page.evaluate(() => { const k = window.SESSION_STORE.STORAGE_KEY; const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; });
 
-module.exports = { servir, abrir, estado, perfil, leer, leerSesion, CLAVE, CLAVE_VIEJA, RAIZ };
+// En la sesión (DEC-058): salir por la hoja de la X. `accion`: 'sm-pausa' | 'sm-finish' | 'sm-descartar'.
+const salir = async (page, accion) => { await page.click('#sm-close'); await page.click('#' + accion); };
+// Anota un dolor con la zona y el número; si la zona queda marcada, cierra la hoja que lo explica.
+const anotarDolor = async (page, zona, n) => {
+  await page.click('#sm-duele'); await page.click(`[data-sm-zona="${zona}"]`); await page.click(`[data-sm-dolor="${n}"]`);
+  if (n > 5) await page.locator('.hoja [data-sm-cerrar-hoja]').last().click();
+  await page.waitForSelector('.hoja', { state: 'detached' });
+};
+// Pasa al ejercicio de un índice, desde la hoja de detalle.
+const irAEjercicio = async (page, i) => { await page.click('#sm-mas'); await page.click(`[data-sm-ir="${i}"]`); await page.waitForSelector('.hoja', { state: 'detached' }); };
+
+module.exports = { salir, anotarDolor, irAEjercicio, servir, abrir, estado, perfil, leer, leerSesion, CLAVE, CLAVE_VIEJA, RAIZ };

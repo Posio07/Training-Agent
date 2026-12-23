@@ -377,11 +377,11 @@
   /* Suplementos con evidencia de posicionamiento oficial (ISSN). Cualquier otro
    * producto no se recomienda por falta de respaldo de este nivel. */
   const SUPPLEMENTS = [
-    { name: 'Creatina monohidrato', dose: '3-5 g/día, cualquier hora, todos los días', source: 'ISSN_CREATINE', note: 'Mayor evidencia para fuerza y masa magra. Puede retener 1-2 kg de agua intramuscular.' },
-    { name: 'Cafeína', dose: '3-6 mg/kg, 60 min antes de entrenar (máx. 400 mg/día)', source: 'ISSN_CAFFEINE', note: 'Evitar en las 6-8 h previas a dormir. Opcional.' },
-    { name: 'Beta-alanina', dose: '4-6 g/día repartidos (≥4 semanas)', source: 'ISSN_BA', note: 'Útil en series largas / metabólicas. Puede causar hormigueo inofensivo.' },
-    { name: 'Proteína en polvo (suero/caseína)', dose: 'Solo para completar la proteína diaria', source: 'ISSN_PROT', note: 'Es un alimento, no un suplemento ergogénico. Priorizar comida real.' },
-    { name: 'Multivitamínico / vitamina D', dose: 'Según analítica', source: 'HELMS_NUT', note: 'Recomendado en dietas de preparación prolongadas por riesgo de deficiencias. Confirmar con análisis de sangre.' },
+    { name: 'Creatina monohidrato', dose: '3-5 g al día, todos los días, a cualquier hora', source: 'ISSN_CREATINE', note: 'Es el que más respaldo tiene para fuerza y masa magra. Puedes retener 1-2 kg de agua en el músculo.' },
+    { name: 'Cafeína', dose: '3-6 mg por kg de peso, 60 min antes de entrenar (máximo 400 mg al día)', source: 'ISSN_CAFFEINE', note: 'Es opcional. No la tomes en las 6-8 h antes de dormir.' },
+    { name: 'Beta-alanina', dose: '4-6 g al día, repartidos, por 4 semanas o más', source: 'ISSN_BA', note: 'Ayuda en series largas. Puede dar un hormigueo que no hace daño.' },
+    { name: 'Proteína en polvo (suero/caseína)', dose: 'Solo para completar la proteína diaria', source: 'ISSN_PROT', note: 'Es un alimento, no mejora el rendimiento por sí sola. Primero, comida de verdad.' },
+    { name: 'Multivitamínico / vitamina D', dose: 'Según tus análisis de sangre', source: 'HELMS_NUT', note: 'Se recomienda en dietas largas, porque pueden faltarte nutrientes. Confírmalo con análisis de sangre.' },
   ];
 
   /* Fase 5: discos olímpicos. El orden (de mayor a menor) define tanto el
@@ -393,7 +393,7 @@
    * frecuente pero no una norma única. */
   const PLATES_KG = [25, 20, 15, 10, 5, 2.5, 1.25];
   const PLATES_LB = [55, 45, 35, 25, 10, 5, 2.5];
-  const PLATE_COLORS = ['var(--disco-rojo)', 'var(--disco-azul)', 'var(--disco-amarillo)', 'var(--disco-verde)', 'var(--disco-blanco)', 'var(--disco-gris)', 'var(--disco-gris)'];
+  const PLATE_COLORS = ['var(--disco-1)', 'var(--disco-2)', 'var(--disco-3)', 'var(--disco-4)', 'var(--disco-5)', 'var(--disco-6)', 'var(--disco-6)'];
 
   /* DEC-009 · Capa 3: mapa cerrado de exclusión de ejercicios por zona de
    * lesión declarada, por id de patrón del catálogo y grupo muscular.

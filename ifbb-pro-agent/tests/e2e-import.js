@@ -24,6 +24,7 @@ const ok = (c, m) => { if (!c) { console.error('FALLA:', m); process.exitCode = 
   page.on('dialog', d => d.accept()); // aviso de perfil local con lesiones parecido (DEC-009)
 
   await page.click('[data-tab=profiles]');
+  await page.click('#d-copia > summary');
   const [descarga] = await Promise.all([page.waitForEvent('download'), page.click('#btn-export')]);
   const archivo = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'imp-')), 'export.json');
   await descarga.saveAs(archivo);

@@ -205,7 +205,8 @@
     if (i === -1) return { ok: false, error: 'No se encontró la serie.' };
     const [gone] = workouts.splice(i, 1);
     const meta = sessions.find(x => x.sessionId === gone.sessionId);
-    if (meta) { meta.setsDone = Math.max(0, (meta.setsDone || 0) - 1); meta.editedAt = now; }
+    // DEC-058: con una serie menos, la cima se vuelve a contar por las series.
+    if (meta) { meta.setsDone = Math.max(0, (meta.setsDone || 0) - 1); delete meta.cima; meta.editedAt = now; }
     return { ok: true };
   }
   // Sesiones del historial, la más reciente primero. `completada` si tiene entrada en `sessions`; `sin_estado` si solo
