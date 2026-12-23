@@ -28,10 +28,15 @@ test('en la pantalla de Entreno la montaña no pasa por detrás del texto', () =
   }
 });
 
+test('todos los archivos de la página llevan el número de versión del service worker: si no, al publicar se mezclan dos versiones', () => {
+  const v = leer('sw.js').match(/CACHE_VERSION = 'ifbb-agent-v(\d+)'/)[1], archivos = [...leer('index.html').matchAll(/(?:href|src)="((?:css|js)\/[^"]+)"/g)].map(m => m[1]);
+  assert.ok(archivos.length > 30); archivos.forEach(a => assert.ok(a.endsWith('?v=' + v), a));
+});
+
 test('el texto que recibe una escena se escapa y todo lo de Cumbre está en la página y disponible sin conexión', () => {
   assert.ok(!ESCENAS.cielo({ alto: 100, semana: 1, alt: '"><img src=x>' }).includes('<img src=x'));
   const html = leer('index.html'), sw = leer('sw.js');
-  ['css/cumbre.css', 'js/core-v2/cierre.js', 'js/cumbre/companero.js', 'js/cumbre/montana.js', 'js/cumbre/escenas.js'].forEach(f => { assert.ok(html.includes(`"${f}"`), f); assert.ok(sw.includes(`'./${f}'`), f); });
+  ['css/cumbre.css', 'js/core-v2/cierre.js', 'js/cumbre/companero.js', 'js/cumbre/montana.js', 'js/cumbre/escenas.js'].forEach(f => { assert.ok(html.includes(`"${f}?v=`), f); assert.ok(sw.includes(`'./${f}'`), f); });
   // Todo ícono que pide el código existe en la página.
   const ids = new Set([...html.matchAll(/<symbol id="icon-([\w-]+)"/g)].map(m => m[1]));
   ['js/app.js', ...fs.readdirSync(path.join(__dirname, '../js/core-v2/pantallas')).map(f => 'js/core-v2/pantallas/' + f)].forEach(f => [...leer(f).matchAll(/icon\('([\w-]+)'/g)].forEach(m => assert.ok(ids.has(m[1]), `${f}: ${m[1]}`)));

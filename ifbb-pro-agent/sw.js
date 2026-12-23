@@ -1,6 +1,6 @@
 /* Service worker: precarga todos los recursos para que la app funcione sin conexión.
- * Sube CACHE_VERSION en cada despliegue para invalidar la caché antigua. */
-const CACHE_VERSION = 'ifbb-agent-v44';
+ * Sube CACHE_VERSION en cada despliegue para invalidar la caché antigua, y con él los `?v=` de index.html. */
+const CACHE_VERSION = 'ifbb-agent-v45';
 const ASSETS = [
   './',
   './index.html',
@@ -51,7 +51,7 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE_VERSION).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE_VERSION).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {
@@ -63,10 +63,12 @@ self.addEventListener('activate', event => {
 // Red primero: si hay conexión, siempre se sirve y se guarda la versión más
 // reciente (evita quedarse "una visita atrás" como pasaba con cache-first).
 // Sin conexión, cae a lo último guardado.
+// `no-cache`: el servidor deja que el navegador reuse cada archivo por 10 minutos sin preguntar. Al
+// publicar, eso mezclaba el index nuevo con el código viejo y la app abría en blanco.
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   event.respondWith(
-    fetch(event.request).then(res => {
+    fetch(event.request, { cache: 'no-cache' }).then(res => {
       if (res && res.ok && new URL(event.request.url).origin === self.location.origin) {
         const copy = res.clone();
         caches.open(CACHE_VERSION).then(c => c.put(event.request, copy));

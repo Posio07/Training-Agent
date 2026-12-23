@@ -23,7 +23,7 @@ test('index.html y las hojas de estilo no piden nada a otro origen: ni tipografÃ
 
 test('cada tipografÃ­a de css/fuentes.css es un woff2 local que existe y que el service worker precarga', () => {
   const html = leer('index.html'), sw = leer('sw.js');
-  assert.ok(html.includes('href="css/fuentes.css"') && html.indexOf('css/fuentes.css') < html.indexOf('css/styles.css'), 'index.html carga fuentes.css antes de styles.css');
+  assert.ok(html.includes('href="css/fuentes.css?v=') && html.indexOf('css/fuentes.css') < html.indexOf('css/styles.css'), 'index.html carga fuentes.css antes de styles.css');
   assert.ok(sw.includes("'./css/fuentes.css'"), 'sw.js precachea fuentes.css');
   assert.deepEqual(caras().map(c => c.familia).sort(), ['Big Shoulders Display', 'Source Sans 3']);
   caras().forEach(c => {
