@@ -1,6 +1,6 @@
 /* Service worker: precarga todos los recursos para que la app funcione sin conexión.
  * Sube CACHE_VERSION en cada despliegue para invalidar la caché antigua. */
-const CACHE_VERSION = 'ifbb-agent-v40';
+const CACHE_VERSION = 'ifbb-agent-v41';
 const ASSETS = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ const ASSETS = [
   './js/perfilArticular.js',
   './js/knowledge.js',
   './js/engine.js',
+  './js/peso.js',
   './js/exerciseImages.js',
   './js/sessionStore.js',
   './js/core-v2/registro.js',

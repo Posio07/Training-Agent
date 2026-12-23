@@ -503,7 +503,8 @@
 
   function htmlProgressHeader(log, plan) {
     const t = plan.targets;
-    let avg7 = null, totalChange = null, realRate = null;
+    let avg7 = null, totalChange = null;
+    const tendencia = PESO.ritmo(log), realRate = tendencia.ritmoKg; // DEC-055: con promedios semanales, no con el primer y el último pesaje
     if (log.length) {
       const lastDate = new Date(log[log.length - 1].date + 'T00:00:00').getTime();
       const windowStart = lastDate - 6 * 86400000;
@@ -512,8 +513,6 @@
     }
     if (log.length >= 2) {
       totalChange = log[log.length - 1].weightKg - log[0].weightKg;
-      const days = (new Date(log[log.length - 1].date + 'T00:00:00') - new Date(log[0].date + 'T00:00:00')) / 86400000;
-      if (days > 0) realRate = totalChange / (days / 7);
     }
     const fmtKg = v => v == null ? '—' : `${v > 0 ? '+' : ''}${n1(v)} kg`;
     const fmtRate = v => v == null ? '—' : `${v > 0 ? '+' : ''}${n2(v)} kg/sem`;
@@ -523,7 +522,10 @@
       <div class="stat"><div class="v">${fmtKg(totalChange)}</div><div class="l">cambio desde el inicio</div></div>
       <div class="stat"><div class="v">${fmtRate(realRate)}</div><div class="l">ritmo real</div><div class="s">${previstoLabel}</div></div>
       <div class="stat"><div class="v">${plan.input.goal === 'maintain' ? '—' : n0(t.weeksNeeded) + ' sem'}</div><div class="l">estimado al objetivo</div></div>
-    </div>`;
+    </div>
+    <p class="help" id="promedios-semanales">${realRate == null
+    ? `Para medir tu ritmo hacen falta ${PESO.PESAJES_POR_SEMANA} pesajes por semana, ${PESO.SEMANAS_MINIMAS} semanas.`
+    : `Promedios semanales: ${tendencia.semanas.map(s => n1(s.promedio)).join(' → ')} kg. El ritmo real sale de aquí, no de un día suelto.`}</p>`;
   }
 
   /* ---------- Progreso ---------- */
