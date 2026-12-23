@@ -79,4 +79,4 @@ Con lesión de hombro, el press banca con barra lleva top set en **120 planes y 
 
 Según Emanuel, verificado en el chat del proyecto (tabla 8, PDF 53): las cifras de Keogh y Winwood no son rangos, sino dos resultados separados, de 1995 y 2000: aperturas 47 % y 52 %, press banca 43 % y 44 %, fondos 36 % y 39 %. DEC-044 las escribe como "47-52 %", "43-44 %" y "36-39 %" y no se edita por esto. El agente no releyó la fuente.
 
-**Precisión (2026-12-23, DEC-047, Propuesto):** esas cifras **no se usan como evidencia de riesgo**. Keogh las toma de Raske y Norlin 2002 (PMID 11912096), y el resumen de ese estudio dice que no halló correlación entre lesión de hombro y ningún ejercicio concreto. Solo se leyó el resumen. La exclusión del press banca con barra se mantiene por NSCA y prudencia.
+**Precisión (2026-12-23, DEC-047, Aceptado):** esas cifras **no se usan como evidencia de riesgo**. Keogh las toma de Raske y Norlin 2002 (PMID 11912096), y el resumen de ese estudio dice que no halló correlación entre lesión de hombro y ningún ejercicio concreto. Solo se leyó el resumen. La exclusión del press banca con barra se mantiene por NSCA y prudencia.

@@ -66,7 +66,7 @@ No sabemos qué calculan los porcentajes de la tabla 8. No deben leerse como rie
 
 ## Opciones (sin implementar)
 
-**Decidido después (DEC-047, Propuesto):** opción B solo con la parte de técnica, sin la frase sobre dolor. Los textos vigentes son los de la DEC, no los de esta sección.
+**Decidido después (DEC-047, Aceptado):** opción B solo con la parte de técnica, sin la frase sobre dolor. Los textos vigentes son los de la DEC, no los de esta sección.
 
 | Opción | Costo | A favor y en contra |
 | --- | --- | --- |
