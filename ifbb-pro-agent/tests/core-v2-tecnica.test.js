@@ -43,6 +43,6 @@ test('la pantalla de sesión la muestra también cuando el ejercicio entró como
   const i = r.ejercicios.findIndex(e => e.reemplazaA);
   const sm = SS.newSession({ profileId: 'p', sessionId: 's', dayIndex: dia, dayName: 'd', exercises: r.ejercicios, now: 1 });
   sm.exIndex = i;
-  assert.match(PANTALLA.htmlEjercicioSesion(sm, p, null, [], null), new RegExp(INCLINADO));
+  assert.match(PANTALLA.htmlEjercicioSesion(sm, p, null, [], null), new RegExp(INCLINADO + ' <span class="ev-tag">E4 · heurística</span>'));
   assert.doesNotMatch(PANTALLA.htmlEjercicioSesion(sm, Object.assign({}, p, { data: datos }), null, [], null), /sm-tecnica/);
 });
