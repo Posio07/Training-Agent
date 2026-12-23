@@ -51,7 +51,7 @@ test('DEC-043: ajustes y cálculos están fuera de las reglas y sin nivel; las 1
   ['AUMENTO_SEMANAL_MAXIMO_PORCENTAJE', 'RATIO_AGUDO_CRONICO_MAXIMO', 'VENTANA_HISTORIAL_SEMANAS', 'HISTORIAL_MINIMO_SEMANAS_RAMPA', 'MINIMO_SEMANAL_GRUPO_CHICO',
     'FACTOR_NECESIDAD_ENFASIS_REDUCIDO', 'EJERCICIO_DIRECTO_SEMANAL_MIN_SERIES', 'SERIES_MIN_CUOTA_SUB_PATRON', 'SERIES_EXTRA_FUNCIONAL_SIN_VOLUMEN', 'DESCANSO_BACKOFF_S',
     'EVIDENCIA_ORDENA_RELLENO', 'MEDIDA_REDUNDANCIA'].forEach(id => assert.throws(() => R.regla(id), /inexistente/, id));
-  assert.equal(R.REGLAS.length, 63);
+  assert.equal(R.REGLAS.length, 65); // 63 tras DEC-043, más las dos indicaciones de técnica de DEC-047
 });
 
 test('DEC-043: el mínimo de grupo chico y el énfasis reducido salen del factor de mantenimiento; el paseo del granjero, del mínimo por ejercicio', () => {

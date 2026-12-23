@@ -217,11 +217,13 @@
     const hechas = vals.some(v => v.done);
     // DEC-046: un ejercicio omitido conserva su lugar, sin nada para registrar.
     if (!ex.sets.length) return `<h2 class="sm-exname">${esc(ex.name)}</h2><div class="alert warn">${esc(ex.avisoLesion)}</div>`;
+    const tecnica = SESION.indicacionTecnica(ex.exerciseId, perfil.data); // DEC-047: sale de la variante puesta, también si entró como sustituta
     return `
       <h2 class="sm-exname">${esc(ex.name)}</h2>
       <div class="sm-exmeta">${esc(ex.muscleLabel)} ${sm.short ? `· ~${ex.durationMin} min` : ''}</div>
       ${ex.avisoLesion ? `<div class="alert warn">${esc(ex.avisoLesion)}</div>` : ''}
       ${ex.reemplazaA ? `<div class="alert warn">Cambiamos "${esc(ex.reemplazaA)}" por este ejercicio por tu lesión. Tu plan guardado no cambió.</div>` : ''}
+      ${tecnica ? `<div class="alert info sm-tecnica">${esc(tecnica)} <span class="ev-tag">E4 · heurística</span></div>` : ''}
       ${ex.cambiadaDe ? `<div class="alert info">Elegiste esta variante en lugar de "${esc(ex.cambiadaDe)}".</div>` : ''}
       ${ex.restriccion ? `<div class="alert warn">${esc(ex.restriccion.texto)} <span class="ev-tag">E4 · heurística</span> Sin top set ni subida de carga mientras siga marcado.</div>` : ''}
       ${ex.painAdvice ? `<div class="alert danger">Registraste dolor por encima del umbral en ${esc(ZONAS_ETIQUETA[ex.painAdvice.zona])} en ${ex.painAdvice.sesiones} sesiones distintas de las últimas 4 semanas. Te recomendamos consultar a un profesional antes de seguir cargando este movimiento. <span class="ev-tag">E4 · heurística</span></div>` : ''}
