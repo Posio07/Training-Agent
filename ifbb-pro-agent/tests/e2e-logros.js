@@ -50,6 +50,14 @@ const seed = { profiles: [p] };
   a = await C.abrir({ seed, tresD: true }); page = a.page; await page.locator('[data-start-session]:visible').click(); await page.fill('[data-sm-weight]', '45'); await page.click('[data-sm-done]'); await C.anotarDolor(page, 'hombro', 7); await C.salir(page, 'sm-finish');
   assert.equal(await page.locator('.premio').count(), 0); await page.click('#sm-back-to-plan'); await page.click('[data-tab=progress]'); assert.equal(await page.locator('[data-medalla=escalon]').getAttribute('class'), 'falta');
   assert.deepEqual(a.errores, []); await a.cerrar();
+  // El dolor en una serie que no llegó a registrar también cuenta, y una medalla de constancia ganada ese día no se anuncia: aparece en Progreso.
+  const q = JSON.parse(JSON.stringify(p)), i4 = [0, 1, 2, 3];
+  q.sessions = i4.map(i => Object.assign({}, p.sessions[0], { sessionId: 'v' + i, date: dia(14), dayIndex: i, finishedAt: i + 2 })).concat(i4.slice(1).map(i => Object.assign({}, p.sessions[0], { sessionId: 'h' + i, date: dia(0), dayIndex: i, finishedAt: i + 9 })));
+  a = await C.abrir({ seed: { profiles: [q] }, tresD: true }); page = a.page; await page.locator('[data-toggle-day="0"]').click(); await page.locator('[data-start-session]:visible').click();
+  await page.fill('[data-sm-weight]', '45'); await page.click('[data-sm-done]'); await page.waitForTimeout(700); await page.click('#sm-timer-skip'); await C.anotarDolor(page, 'hombro', 3); await C.salir(page, 'sm-finish');
+  assert.equal((await C.leer(page)).profiles[0].sessions.pop().conDolor, true); assert.equal(await page.locator('.premio').count(), 0);
+  await page.click('#sm-back-to-plan'); await page.click('[data-tab=progress]'); assert.deepEqual(await page.evaluate(() => ['bosque', 'escalon'].map(m => document.querySelector(`[data-medalla=${m}]`).className)), ['', 'falta']);
+  assert.deepEqual(a.errores, []); await a.cerrar();
 
   // Sin 3D: la lista, abierta, y la hoja de dolor de siempre
   a = await C.abrir({ seed }); page = a.page;

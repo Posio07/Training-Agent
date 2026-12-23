@@ -84,6 +84,7 @@ test('el cierre anuncia una medalla solo en la sesión que la trajo, y corregir 
 
 test('la marca de dolor de una sesión no sale en el export', () => {
   const x = JSON.stringify(ENGINE.exportProfile(perfil({ sessions: [sesion(0, 0, { conDolor: true, cima: false })] }))); assert.ok(x.includes('diasPlan') && !/conDolor|"cima"/.test(x));
+  const archivo = Object.assign(JSON.parse(x), { sessions: [sesion(0, 0, { conDolor: true, cima: true })] }); assert.ok(!/conDolor|"cima"/.test(JSON.stringify(ENGINE.prepareImportedProfile(archivo, LUNES, 'otro').sessions)), 'ni entra');
 });
 
 test('datos raros de un archivo importado no rompen nada', () => {

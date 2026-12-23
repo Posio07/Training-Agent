@@ -517,6 +517,7 @@
       return c;
     });
     const sessions = (Array.isArray(item.sessions) ? item.sessions : []).filter(isRow).map(remap);
+    sessions.forEach(s => { delete s.cima; delete s.conDolor; }); // DEC-009: tampoco entran, aunque el archivo los traiga
     return { workouts, sessions, droppedPain };
   }
 
