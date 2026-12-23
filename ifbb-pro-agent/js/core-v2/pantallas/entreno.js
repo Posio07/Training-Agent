@@ -9,7 +9,7 @@
   else root.CORE_V2_ENTRENO = factory(root.KNOWLEDGE, root.CORE_V2_REGISTRO, root.CORE_V2_CATALOGO, root.CORE_V2_PLAN, root.CORE_V2_AVISO, root.CORE_V2_TEXTOS, root.CORE_V2_CARDIO, root.CORE_V2_COMUN, root.CORE_V2_SESION);
 })(typeof self !== 'undefined' ? self : this, function (K, REGISTRO, CATALOGO, PLAN, AVISO, TEXTOS, CARDIO, COMUN, SESION) {
   'use strict';
-  const { esc, n1, icon } = COMUN;
+  const { esc, n1, icon, htmlSugerencia } = COMUN;
   const cite = ids => (Array.isArray(ids) ? ids : [ids]).map(id => `<span class="cite" title="${esc(K.SOURCES[id] ? K.SOURCES[id].short : id)}">${esc(id)}</span>`).join('');
   const rango = r => `${r[0]}-${r[1]}`;
   const etiquetaGrupo = g => K.MUSCLE_LABELS[g] || g || 'Funcional';
@@ -45,7 +45,7 @@
   }
 
   // `pideMasTiempo`: el aviso único propone alargar este día ("Más tiempo en esos días"); ahí no se dice que sobra tiempo.
-  function htmlSesion(s, i, esSiguiente, aceptada, pideMasTiempo, cambios) {
+  function htmlSesion(s, i, esSiguiente, aceptada, pideMasTiempo, cambios, sugerencias) {
     const conteo = { top: 0, compound: 0, isolation: 0 };
     s.ejercicios.forEach(e => {
       const resto = e.topSet ? e.series - 1 : e.series;
@@ -82,7 +82,7 @@
       </button>
       <div class="session-body" id="day-body-${i}" ${esSiguiente ? '' : 'inert'}>
         <div class="session-body-inner">
-          <div class="ex-list">${s.ejercicios.map((e, j) => htmlEjercicio(e) + htmlCambio(cambios.find(c => c.indice === j))).join('')}</div>
+          <div class="ex-list">${s.ejercicios.map((e, j) => htmlEjercicio(e) + htmlCambio(cambios.find(c => c.indice === j)) + htmlSugerencia((sugerencias || [])[j], true)).join('')}</div>
           <button class="btn btn-primary btn-lg btn-block session-start" data-start-session="${i}">Empezar sesión</button>
           <div class="session-short">
             <label class="session-short-label" for="hoy-min-${i}">hoy tengo (min)</label>
@@ -121,7 +121,8 @@
     return out;
   }
 
-  // La pestaña. `ctx`: { datos (perfil), guardado (plan guardado), siguiente (índice del día que sigue, por defecto 0) }.
+  // La pestaña. `ctx`: { datos (perfil), guardado (plan guardado), siguiente (índice del día que sigue, por defecto 0),
+  // sugerencias (DEC-054, opcional): por día y por ejercicio }.
   function htmlEntreno(ctx) {
     const g = ctx.guardado, plan = g.plan, datos = ctx.datos;
     const estado = PLAN.estadoDelPlan(g, datos);
@@ -145,7 +146,7 @@
       ${htmlAviso(aviso)}
       ${avisos.length ? `<div class="card"><h3>Avisos del plan</h3><ul>${avisos.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
       <h2 class="plan-title">Entrenamiento · ${plan.sesiones.length} días por semana</h2>
-      ${plan.sesiones.map((s, i) => htmlSesion(s, i, i === siguiente, PLAN.aceptacionVigente(g, datos, i), pidenMasTiempo.has(i), cambios[i])).join('')}
+      ${plan.sesiones.map((s, i) => htmlSesion(s, i, i === siguiente, PLAN.aceptacionVigente(g, datos, i), pidenMasTiempo.has(i), cambios[i], (ctx.sugerencias || [])[i])).join('')}
       <div class="card">
         <p class="muted">Plan generado el ${esc(g.creadoEn)} (generador ${esc(g.versionMotor)}). No cambia solo: se regenera cuando cambias el tiempo, los días, el objetivo, el nivel, la división, los rezagados, los prioritarios, las lesiones, el remo con barra o la bandera de salud, o cuando lo pides.</p>
         <ul>

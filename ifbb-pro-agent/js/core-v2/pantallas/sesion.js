@@ -6,11 +6,11 @@
  *
  * Privacidad (DEC-009): las banderas de dolor se guardan en `perfil.painFlags` (por zona), la misma clave que el export ya excluye. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../knowledge.js'), require('../../engine.js'), require('../../sessionStore.js'), require('../registro.js'), require('../catalogo.js'), require('../sesion.js'), require('../dolor.js'), require('./comun.js'), require('./editor.js'));
-  else root.CORE_V2_SESION_PANTALLA = factory(root.KNOWLEDGE, root.ENGINE, root.SESSION_STORE, root.CORE_V2_REGISTRO, root.CORE_V2_CATALOGO, root.CORE_V2_SESION, root.CORE_V2_DOLOR, root.CORE_V2_COMUN, root.CORE_V2_EDITOR);
-})(typeof self !== 'undefined' ? self : this, function (K, ENGINE, SS, REGISTRO, CATALOGO, SESION, DOLOR, COMUN, EDITOR) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../knowledge.js'), require('../../engine.js'), require('../../sessionStore.js'), require('../registro.js'), require('../catalogo.js'), require('../sesion.js'), require('../dolor.js'), require('../progresion.js'), require('./comun.js'), require('./editor.js'));
+  else root.CORE_V2_SESION_PANTALLA = factory(root.KNOWLEDGE, root.ENGINE, root.SESSION_STORE, root.CORE_V2_REGISTRO, root.CORE_V2_CATALOGO, root.CORE_V2_SESION, root.CORE_V2_DOLOR, root.CORE_V2_PROGRESION, root.CORE_V2_COMUN, root.CORE_V2_EDITOR);
+})(typeof self !== 'undefined' ? self : this, function (K, ENGINE, SS, REGISTRO, CATALOGO, SESION, DOLOR, PROGRESION, COMUN, EDITOR) {
   'use strict';
-  const { esc, n1, icon } = COMUN;
+  const { esc, n1, icon, htmlSugerencia } = COMUN;
   const { setEditorHtml, wireSetEditor } = EDITOR;
   const IMAGENES = (typeof EXERCISE_IMAGES !== 'undefined') ? EXERCISE_IMAGES : null;
   const fmtDate = iso => { const d = new Date(iso + 'T00:00:00'); return esc(isNaN(d) ? iso : d.toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' })); };
@@ -24,19 +24,8 @@
   }
   function fmtTimer(s) { const m = Math.floor(s / 60), r = s % 60; return `${m}:${String(r).padStart(2, '0')}`; }
 
-  /* ---------- Barra cargada (Fase 5) ----------
-   * Reparto de discos por lado: greedy de mayor a menor denominación entre
-   * los discos disponibles del perfil. Si no da exacto, se queda en el
-   * valor más cercano POR DEBAJO y se muestra la diferencia. */
-  function platesForWeight(totalWeight, barWeight, availablePlates) {
-    const perSide = (totalWeight - barWeight) / 2;
-    if (!(perSide > 0)) return { plates: [], achieved: barWeight, diff: round2(totalWeight - barWeight) };
-    const sorted = availablePlates.slice().sort((a, b) => b - a);
-    const used = []; let remaining = perSide;
-    sorted.forEach(p => { while (remaining >= p - 1e-6) { used.push(p); remaining -= p; } });
-    const achieved = barWeight + used.reduce((a, b) => a + b, 0) * 2;
-    return { plates: used, achieved: round2(achieved), diff: round2(totalWeight - achieved) };
-  }
+  /* ---------- Barra cargada (Fase 5): el reparto de discos lo comparte con la sugerencia de carga (DEC-054) ---------- */
+  const { platesForWeight } = PROGRESION;
   function round2(v) { return Math.round(v * 100) / 100; }
 
   function svgBarbell(result, unit) {
@@ -78,10 +67,13 @@
   // barra, mancuernas y máquina (el press banca con barra y el press de pecho en máquina son el mismo patrón).
   const conBarra = varianteId => { const v = CATALOGO.variantePorId(varianteId); return !!(v && v.barra); };
 
-  function htmlPlateBarsForExercise(profile, ex, last) {
+  // Con "sube a X" (DEC-054) la barra muestra ese peso; si no, el de la última vez.
+  function htmlPlateBarsForExercise(profile, ex, last, sugerencia) {
     if (!conBarra(ex.exerciseId)) return '';
     const hasTop = ex.sets.some(s => s.setType === 'top');
-    const findLast = (type, num) => last && last.sets.find(s => s.setType === type && s.setNumber === num);
+    const deLaUltima = (type, num) => last && last.sets.find(s => s.setType === type && s.setNumber === num);
+    const sube = type => sugerencia && sugerencia.bloques.find(b => b.estado === 'sube' && (b.bloque === 'top') === (type === 'top'));
+    const findLast = (type, num) => (sube(type) ? { weight: sube(type).peso } : deLaUltima(type, num));
     if (hasTop) {
       const topW = findLast('top', 1); const boW = findLast('backoff', 1);
       return `<div class="card platebar-card" id="platebar-top"><h3>Carga · Top set</h3>${htmlPlateBar(profile, ex.exerciseId, topW && topW.weight)}</div>` +
@@ -143,6 +135,19 @@
     const omitidos = cambios.filter(c => !c.a).map(c => ({ regla: 'lesion', texto: `"${c.de}" no se hace hoy: se evita por tu lesión y no hay otra variante para cambiarlo.` }));
     const avisos = [].concat(omitidos, base.avisos || [], [DOLOR.avisoTopeHombro(elegidas, banderas)].filter(Boolean));
     return { planSesion, sesionBase: base, ejercicios, avisos, restricciones, elecciones };
+  }
+
+  // DEC-054: la sugerencia de carga de cada ejercicio de un día del plan, con la variante con la que abriría la sesión. Va por la posición del ejercicio en
+  // el plan guardado; null en el que hoy no se hace (se evita por lesión y no hay otra variante).
+  function sugerenciasDelDia(perfil, indiceDia, hoy) {
+    const guardada = perfil.planGuardado.plan.sesiones[indiceDia];
+    const omitidos = new Set(SESION.sustituirExcluidos(guardada, perfil.data, perfil.workouts || []).cambios.filter(c => !c.aId).map(c => c.indice));
+    const listos = prepararSesion(perfil, indiceDia, { hoy }).ejercicios.slice();
+    return guardada.ejercicios.map((e, i) => {
+      if (omitidos.has(i)) return null;
+      const ej = listos.shift();
+      return Object.assign(PROGRESION.sugerir(ej, perfil), { variante: ej.exerciseId === e.varianteId ? null : ej.name });
+    });
   }
 
   /* DEC-046: una sesión en curso puede traer un ejercicio que hoy se evita por lesión. Sin series registradas en él, se cambia; si no hay
@@ -217,6 +222,7 @@
     const hechas = vals.some(v => v.done);
     // DEC-046: un ejercicio omitido conserva su lugar, sin nada para registrar.
     if (!ex.sets.length) return `<h2 class="sm-exname">${esc(ex.name)}</h2><div class="alert warn">${esc(ex.avisoLesion)}</div>`;
+    const sugerencia = PROGRESION.sugerir(ex, perfil, sm.sessionId); // DEC-054
     const tecnica = SESION.indicacionTecnica(ex.exerciseId, perfil.data); // DEC-047: sale de la variante puesta, también si entró como sustituta
     return `
       <h2 class="sm-exname">${esc(ex.name)}</h2>
@@ -231,7 +237,8 @@
       ${ex.restriccion && ex.restriccion.sustituciones.length && !hechas ? `<div class="card"><p>Variantes más suaves para ${esc(ZONAS_ETIQUETA[ex.restriccion.zona])}:</p><div class="btn-row sm-variantes">${ex.restriccion.sustituciones.map(s => `<button class="btn" data-sm-variante="${esc(s.varianteId)}">${esc(s.nombre)}</button>`).join('')}</div></div>` : ''}
       ${htmlExerciseImage(ex)}
       ${ultima ? `<div class="sm-last ${ultima.sets.some(s => s.setType === 'top') ? 'sm-last-top' : ''}"><b>Última vez</b> (${fmtDate(ultima.date)}): ${ultima.sets.map(s => `${s.setType === 'top' ? icon('trophy') + ' ' : ''}<span class="v">${n1(s.weight)} ${esc(unit)} × ${esc(s.reps)}</span>`).join(' · ')}</div>` : '<div class="sm-last">Primera vez que registras esta variante.</div>'}
-      ${htmlPlateBarsForExercise(perfil, { exerciseId: ex.exerciseId, sets: ex.sets }, ultima)}
+      ${htmlSugerencia(sugerencia)}
+      ${htmlPlateBarsForExercise(perfil, { exerciseId: ex.exerciseId, sets: ex.sets }, ultima, sugerencia)}
       <label class="help" for="sm-zona">Zona del dolor, si lo registras</label>
       <select id="sm-zona" data-sm-zona><option value="">—</option>${DOLOR.ZONAS.map(z => `<option value="${z}" ${ex.zonaDolor === z ? 'selected' : ''}>${esc(ZONAS_ETIQUETA[z])}</option>`).join('')}</select>
       ${ex.sets.map((st, i) => htmlSerie(st, i, vals[i], unit, ctxEd)).join('')}`;
@@ -511,5 +518,5 @@
     return { iniciar, ofrecerReanudar, reanudar, hayEnCurso: idPerfil => { const r = SS.loadActive(ctx.storage); return !!r && r.profileId === idPerfil; }, estado: () => sm };
   }
 
-  return { crearSesion, htmlVariantes, prepararSesion, corregirSesionEnCurso, tipoDeSerie, htmlSerie, htmlEjercicioSesion, htmlResumen, platesForWeight, parseRestSeconds };
+  return { crearSesion, htmlVariantes, prepararSesion, sugerenciasDelDia, corregirSesionEnCurso, tipoDeSerie, htmlSerie, htmlEjercicioSesion, htmlResumen, platesForWeight, parseRestSeconds };
 });

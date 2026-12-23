@@ -13,9 +13,9 @@
  * (síntomas, o condición más sedentarismo, sin autorización médica; o lesiones sin autorización profesional), el plan no se muestra y se llama a
  * esta función. El almacenamiento lo pone quien monta. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../knowledge.js'), require('../../engine.js'), require('../plan.js'), require('../almacen.js'), require('../aviso.js'), require('./perfil.js'), require('./entreno.js'), require('./progreso.js'), require('./comun.js'));
-  else root.CORE_V2_MONTAJE = factory(root.KNOWLEDGE, root.ENGINE, root.CORE_V2_PLAN, root.CORE_V2_ALMACEN, root.CORE_V2_AVISO, root.CORE_V2_PERFIL, root.CORE_V2_ENTRENO, root.CORE_V2_PROGRESO, root.CORE_V2_COMUN);
-})(typeof self !== 'undefined' ? self : this, function (K, ENGINE, PLAN, ALMACEN, AVISO, PERFIL, ENTRENO, PROGRESO, COMUN) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../knowledge.js'), require('../../engine.js'), require('../plan.js'), require('../almacen.js'), require('../aviso.js'), require('./perfil.js'), require('./entreno.js'), require('./progreso.js'), require('./comun.js'), require('./sesion.js'));
+  else root.CORE_V2_MONTAJE = factory(root.KNOWLEDGE, root.ENGINE, root.CORE_V2_PLAN, root.CORE_V2_ALMACEN, root.CORE_V2_AVISO, root.CORE_V2_PERFIL, root.CORE_V2_ENTRENO, root.CORE_V2_PROGRESO, root.CORE_V2_COMUN, root.CORE_V2_SESION_PANTALLA);
+})(typeof self !== 'undefined' ? self : this, function (K, ENGINE, PLAN, ALMACEN, AVISO, PERFIL, ENTRENO, PROGRESO, COMUN, SESION_PANTALLA) {
   'use strict';
   const { esc } = COMUN;
 
@@ -98,7 +98,7 @@
       // no traer `health` (por ejemplo, uno importado) y el tamizaje lo necesita armado.
       const salud = ENGINE.computeHealthScreen(ENGINE.normalizeProfile(p.data));
       if (salud.blocked) { raiz.innerHTML = ''; ctx.pantallaBloqueo(raiz, p, salud); return; }
-      raiz.innerHTML = `<div id="entreno">${ENTRENO.htmlEntreno({ datos: p.data, workouts: p.workouts, guardado: p.planGuardado, siguiente: ctx.siguiente ? ctx.siguiente(p) : 0 })}</div>`;
+      raiz.innerHTML = `<div id="entreno">${ENTRENO.htmlEntreno({ datos: p.data, workouts: p.workouts, guardado: p.planGuardado, sugerencias: p.planGuardado.plan.sesiones.map((s, i) => SESION_PANTALLA.sugerenciasDelDia(p, i, ctx.ahora())), siguiente: ctx.siguiente ? ctx.siguiente(p) : 0 })}</div>`;
       const regenerar = () => { p.planGuardado = PLAN.regenerar(p.data, { id: ctx.id(), ahora: ctx.ahora() }); p.updatedAt = ctx.ahora(); guardar(); ctx.aviso('Plan regenerado'); renderPlan(); };
       raiz.querySelectorAll('[data-regenerar], [data-aplicar-version]').forEach(b => b.onclick = regenerar);
       // DEC-046: "Ahora no" calla la pregunta hasta la próxima versión del generador; "Entendido" cierra el aviso del cambio por lesión.

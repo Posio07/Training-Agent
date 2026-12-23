@@ -157,6 +157,10 @@
   const CON_BARRA = ['quads.squat_back', 'chest.bench_press_barbell', 'shoulders.press_overhead_barbell', 'hamstrings.rdl', 'back.row_barbell', 'back.row_pendlay', 'glutes.hip_thrust'];
   VARIANTES.forEach(x => { x.barra = CON_BARRA.includes(x.id); });
 
+  // DEC-054: variantes con el propio cuerpo o una banda. El peso que se anota puede ser añadido o de ayuda (asistencia), así que la app no calcula una subida.
+  const PESO_CORPORAL = ['back.pull_up', 'chest.dip_parallel', 'triceps.dips', 'abs.ab_wheel', 'abs.hanging_leg_raise', 'abs.vacuum', 'glutes.hip_abduction_sidelying', 'glutes.hip_abduction_band'];
+  VARIANTES.forEach(x => { x.pesoCorporal = PESO_CORPORAL.includes(x.id); });
+
   const PATRON_POR_ID = {};
   PATRONES.forEach(p => { PATRON_POR_ID[p.id] = p; });
   const VARIANTE_POR_ID = {};

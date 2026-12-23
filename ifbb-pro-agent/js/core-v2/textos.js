@@ -19,7 +19,7 @@
   }
 
   function progresion() {
-    return `Elige un número de repeticiones dentro del rango. Cuando en la última serie hagas ${valor('PROGRESION_REPETICIONES_EXTRA')} o más por encima de ese número, en ${valor('PROGRESION_SESIONES_SEGUIDAS')} sesiones seguidas, con buena técnica y sin llegar al fallo, sube la carga entre ${valor('PROGRESION_CARGA').map(coma).join(' y ')} % (menos en el tren superior).`;
+    return `Elige un número de repeticiones dentro del rango. Cuando en la última serie hagas ${valor('PROGRESION_REPETICIONES_EXTRA')} o más por encima de ese número, en ${valor('PROGRESION_SESIONES_SEGUIDAS')} sesiones seguidas, con buena técnica y sin llegar al fallo, sube la carga entre ${valor('PROGRESION_CARGA').map(coma).join(' y ')} % (menos en el tren superior). En cada ejercicio, la app usa el número más alto que permite hacerlo sin salir del rango.`;
   }
 
   // DEC-048: la descarga se recomienda, no se ordena; se puede adelantar por fatiga o bajo rendimiento, sin un número de sesiones.
