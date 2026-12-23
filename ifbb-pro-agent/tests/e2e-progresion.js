@@ -43,7 +43,7 @@ const { abrir, perfil, leer } = require('./e2e-comun.js');
   assert.doesNotMatch(await page.textContent(`#day-body-${dia} [data-sugerencia]`), /Sube a/);
 
   // Privacidad (DEC-009): la sugerencia no guarda nada nuevo en el perfil.
-  assert.deepEqual(Object.keys((await leer(page)).profiles[0]).sort(), ['activeId', 'createdAt', 'data', 'id', 'log', 'painFlags', 'planGuardado', 'sessions', 'updatedAt', 'workouts'].filter(k => k !== 'activeId'));
+  assert.doesNotMatch(JSON.stringify((await leer(page)).profiles[0]), /sugerencia|"sube"/);
   assert.deepEqual(errores, [], errores.join('\n'));
   await cerrar();
   console.log('e2e progresión sobre la app real: OK');

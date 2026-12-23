@@ -4,7 +4,7 @@
  *
  * `ctx`: { almacen: el estado de `core-v2/almacen.js` (`{ profiles, activeId }`), guardar(almacen), ahora() → 'AAAA-MM-DD', id() → texto,
  *          aviso(texto), reloj() → ms, sesionActivaId() → id de la sesión en curso o null, confirmar(mensaje) → booleano o promesa,
- *          pantallaBloqueo(raiz, perfil, salud), alIniciarSesion(indice, perfil, minutos), vista: la pantalla a mostrar ('perfil' | 'plan' |
+ *          pantallaBloqueo(raiz, perfil, salud), alIniciarSesion(indice, perfil, minutos), alCambiarDatos(perfil, datosAnteriores), vista: la pantalla a mostrar ('perfil' | 'plan' |
  *          'progreso'), editandoId: el perfil que abre el formulario, navegar(vista, id): quién manda en la navegación }.
  * `vista` y `navegar` existen porque la app tiene su propia barra de pestañas: con `navegar`, cambiar de pantalla desde acá (guardar el perfil,
  * cancelar) se delega en el anfitrión, que cambia de pestaña y vuelve a montar con la `vista` que corresponde. Sin `navegar`, la navegación es
@@ -73,8 +73,10 @@
         let mensaje = 'Perfil guardado';
         if (editando) {
           // El plan guardado solo se regenera si cambió algo de lo que lo define (paso 3.1).
+          const antes = editando.data;
           const regenerado = ALMACEN.actualizarDatos(editando, r.datos, { planId: ctx.id(), ahora: ctx.ahora() });
           if (regenerado && editando.planGuardado.cambioPorLesion) mensaje = 'Perfil guardado. Tu plan cambió por la lesión: revísalo en Entreno.';
+          if (ctx.alCambiarDatos) ctx.alCambiarDatos(editando, antes); // DEC-056: el ajuste de la dieta
           alm.activeId = editando.id;
         } else {
           const p = ALMACEN.crearPerfil(r.datos, { id: ctx.id(), planId: ctx.id(), ahora: ctx.ahora() });

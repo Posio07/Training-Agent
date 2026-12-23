@@ -7,6 +7,7 @@
  *   - `log`: las mediciones de peso y medidas (el progreso de peso se queda en `app.js`);
  *   - `workouts`, `sessions`: las series y las sesiones registradas (el id de la variante es el `exerciseId`);
  *   - `painFlags`: las banderas de dolor por zona, la clave que el export ya excluye (DEC-009);
+ *   - `ajusteDieta`: el ajuste de calorías que aceptó el usuario (DEC-056); tampoco se exporta;
  *   - `planGuardado`: el plan guardado de `core-v2/plan.js`.
  * Sin migraciones (DEC-023, DEC-032): un estado ilegible o de otra versión se ignora y se empieza vacío; un plan guardado inválido se descarta y se regenera.
  * La sesión en curso (DEC-015) vive aparte, en su propia clave de `sessionStore.js`, que el corte no cambia: una sesión guardada por el modo anterior no se puede
@@ -23,6 +24,9 @@
 
   const estadoVacio = () => ({ version: VERSION, profiles: [], activeId: null });
 
+  // El ajuste de calorías aceptado (DEC-056, js/ajusteDieta.js), o null si no hay o no se entiende.
+  const leerAjuste = a => (a && typeof a === 'object' && Number.isFinite(a.kcal) && typeof a.desde === 'string' ? a : null);
+
   // Un perfil con la forma mínima: lo que falte se completa; si no tiene id o datos, no es un perfil.
   function leerPerfil(p) {
     if (!p || typeof p !== 'object' || typeof p.id !== 'string' || !p.id || !p.data || typeof p.data !== 'object') return null;
@@ -30,6 +34,7 @@
       id: p.id, createdAt: typeof p.createdAt === 'string' ? p.createdAt : '', updatedAt: typeof p.updatedAt === 'string' ? p.updatedAt : '',
       data: p.data, log: Array.isArray(p.log) ? p.log : [], workouts: Array.isArray(p.workouts) ? p.workouts : [], sessions: Array.isArray(p.sessions) ? p.sessions : [],
       painFlags: p.painFlags && typeof p.painFlags === 'object' ? p.painFlags : {},
+      ajusteDieta: leerAjuste(p.ajusteDieta),
       planGuardado: PLAN.leerPlanGuardado(p.planGuardado), // inválido → null: se regenera con `asegurarPlan`
     };
   }
@@ -66,7 +71,7 @@
   function crearPerfil(datos, opciones) {
     const o = opciones || {};
     if (!o.id || !o.planId) throw new Error('crearPerfil necesita un id y un id de plan');
-    return { id: o.id, createdAt: o.ahora || '', updatedAt: o.ahora || '', data: datos, log: [medicionInicial(datos, o.ahora || '')], workouts: [], sessions: [], painFlags: {}, planGuardado: PLAN.crearPlan(datos, { id: o.planId, ahora: o.ahora }) };
+    return { id: o.id, createdAt: o.ahora || '', updatedAt: o.ahora || '', data: datos, log: [medicionInicial(datos, o.ahora || '')], workouts: [], sessions: [], painFlags: {}, ajusteDieta: null, planGuardado: PLAN.crearPlan(datos, { id: o.planId, ahora: o.ahora }) };
   }
 
   // Si el perfil no tiene un plan guardado válido (por ejemplo, el guardado era ilegible), se genera uno. Devuelve true si lo regeneró.

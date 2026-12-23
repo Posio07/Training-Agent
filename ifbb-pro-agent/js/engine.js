@@ -13,6 +13,7 @@
 })(typeof self !== 'undefined' ? self : this, function (K) {
   'use strict';
 
+  const DEFICIT_MAXIMO = 0.30; // guardrail de la app, del gasto diario
   const KCAL_PER_KG_FAT = 7700; // aproximación clásica (Wishnofsky 1958) usada en HELMS_NUT e IRAKI
   const LB_PER_KG = 2.20462;
   const CM_PER_IN = 2.54;
@@ -196,7 +197,9 @@
     };
   }
 
-  function computeNutrition(p, m, t) {
+  // `ajusteKcal` (DEC-056): lo que el usuario aceptó sumar o restar por sus pesajes. Se suma a las calorías ya limitadas y el
+  // resultado vuelve a pasar por el déficit máximo y el piso, en cualquier objetivo. En definición tampoco pasa del gasto: dejaría de ser un déficit.
+  function computeNutrition(p, m, t, ajusteKcal) {
     const warnings = [];
     const sources = ['ISSN_DIET'];
     let calories, delta = 0, deltaLabel = 'mantenimiento';
@@ -204,7 +207,7 @@
     if (p.goal === 'cut') {
       delta = -(t.rateKg * KCAL_PER_KG_FAT / 7);
       sources.push('HELMS_NUT', 'ISSN_PROT');
-      const maxDeficit = 0.30 * m.tdee; // guardrail de la app: no superar el 30 % del gasto
+      const maxDeficit = DEFICIT_MAXIMO * m.tdee; // guardrail de la app: no superar el 30 % del gasto
       if (-delta > maxDeficit) { delta = -maxDeficit; warnings.push({ level: 'warn', text: 'El déficit se limita al 30 % del gasto diario (regla de seguridad de la app). El ritmo de pérdida real será algo menor que el objetivo.' }); }
       deltaLabel = 'déficit';
     } else if (p.goal === 'bulk') {
@@ -221,6 +224,13 @@
       warnings.push({ level: 'warn', text: `Las calorías se elevan a tu gasto en reposo (${Math.round(m.bmr)} kcal) como regla de seguridad de la app. Por debajo de ese nivel aumenta la pérdida de masa muscular y el riesgo de RED-S.` });
       calories = m.bmr;
       delta = calories - m.tdee;
+    }
+
+    if (ajusteKcal) {
+      calories = Math.max(calories + ajusteKcal, m.bmr, (1 - DEFICIT_MAXIMO) * m.tdee);
+      if (p.goal === 'cut') calories = Math.min(calories, m.tdee);
+      delta = calories - m.tdee;
+      if (p.goal !== 'cut') deltaLabel = delta < 0 ? 'ajustado, bajo el gasto' : 'ajustado';
     }
 
     // Proteína
@@ -261,7 +271,7 @@
         `${meals} comidas al día con ~${Math.round(proteinPerMeal)} g de proteína cada una (0,40-0,55 g/kg por comida).`,
         'Una comida con proteína y carbohidrato 1-2 h antes de entrenar y otra en las 1-2 h posteriores.',
         p.goal === 'cut' ? 'Concentra la mayor parte de los carbohidratos alrededor del entrenamiento; en días de descanso puedes bajarlos 20-30 % y subir verduras.' : 'Reparte los carbohidratos de forma uniforme; sube un poco la ración pre y post entreno.',
-        p.goal === 'cut' ? 'Cada 7-14 días una comida o día de "refeed" a mantenimiento con más carbohidrato ayuda a la adherencia (evidencia moderada, HELMS_NUT).' : 'Pésate 3-4 veces por semana en ayunas y ajusta ±100-150 kcal si el promedio semanal se sale del ritmo objetivo.',
+        p.goal === 'cut' ? 'Cada 7-14 días una comida o día de "refeed" a mantenimiento con más carbohidrato ayuda a la adherencia (evidencia moderada, HELMS_NUT).' : 'Pésate 3-4 veces por semana en ayunas: con 2 semanas de pesajes la app te propone ajustes si te sales del ritmo.',
       ],
       foodGuide: buildFoodGuide(p, Math.round(proteinG), Math.round(carbsG), Math.round(fatG)),
       sources: sources.concat(['FIBER', 'EFSA_WATER', 'SCHOENFELD_MEAL']), warnings,
@@ -362,12 +372,12 @@
 
   /* ---------- Plan completo ---------- */
 
-  function buildPlan(profile, todayIso) {
+  function buildPlan(profile, todayIso, ajusteKcal) {
     const today = todayIso || new Date().toISOString().slice(0, 10);
     const p = normalizeProfile(profile);
     const metrics = computeMetrics(p);
     const targets = computeTargets(p, metrics, today);
-    const nutrition = computeNutrition(p, metrics, targets);
+    const nutrition = computeNutrition(p, metrics, targets, ajusteKcal || 0);
     const health = computeHealthScreen(p); // DEC-009: no cambia metrics/targets/nutrition.
     const supplements = K.SUPPLEMENTS.filter(s => p.goal !== 'bulk' || s.source !== 'HELMS_NUT');
     const warnings = [].concat(metrics.warnings, targets.warnings, nutrition.warnings, health.warnings);
@@ -477,11 +487,11 @@
 
   // Copia del perfil lista para exportar: sin `health` (tamizaje, diabetes,
   // lesiones y fechas de autorización por zona), sin `painFlags` y sin el
-  // dolor registrado en cada serie (`workouts[].pain`). Tampoco lleva `planGuardado` (core-v2): el plan trae las lesiones declaradas
+  // dolor registrado en cada serie (`workouts[].pain`). Tampoco lleva `ajusteDieta` (DEC-056) ni `planGuardado` (core-v2): el plan trae las lesiones declaradas
   // (`perfil.zonas`), que son salud; al importar se regenera. No muta el original.
   function exportProfile(profile) {
     const out = {};
-    Object.keys(profile).forEach(k => { if (k !== 'painFlags' && k !== 'planGuardado') out[k] = profile[k]; });
+    Object.keys(profile).forEach(k => { if (k !== 'painFlags' && k !== 'planGuardado' && k !== 'ajusteDieta') out[k] = profile[k]; });
     out.data = stripHealthFields(profile.data || {});
     if (Array.isArray(profile.workouts)) out.workouts = profile.workouts.map(w => { const c = Object.assign({}, w); delete c.pain; return c; });
     return JSON.parse(JSON.stringify(out));

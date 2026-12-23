@@ -34,6 +34,8 @@
     catch (e) { const mem = {}; return { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; } }; }
   }
   const active = () => ALMACEN.activo(state);
+  // El plan de nutrición y medidas de un perfil, con el ajuste de calorías que aceptó (DEC-056).
+  const planDe = p => ENGINE.buildPlan(p.data, todayIso(), AJUSTE_DIETA.estado(p).kcal);
 
   /* ---------- Utilidades ---------- */
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -224,6 +226,7 @@
           const imported = ALMACEN.crearPerfil(prepared.data, { id: newId, planId: uid(), ahora: todayIso() });
           imported.createdAt = prepared.createdAt; imported.updatedAt = prepared.updatedAt;
           imported.log = prepared.log;
+          imported.ajusteDieta = { kcal: 0, desde: todayIso() }; // DEC-056: el ajuste no se exporta, así que los pesajes del archivo no dicen cómo va esta dieta
           // B-001: el entrenamiento registrado (series y sesiones, sin dolor) vuelve con el perfil.
           imported.workouts = prepared.workouts; imported.sessions = prepared.sessions;
           restoredSets += prepared.workouts.length;
@@ -246,7 +249,7 @@
   function renderPlan() {
     const p = active();
     if (!p) { view.innerHTML = `<div class="empty"><div class="big">${icon('barbell')}</div><p>Crea o abre un perfil para ver su plan.</p><button class="btn btn-primary" id="e-new">Nuevo perfil</button></div>`; $('#e-new').onclick = () => go('data'); return; }
-    const plan = ENGINE.buildPlan(p.data, todayIso());
+    const plan = planDe(p);
     // DEC-009: si el tamizaje bloquea (síntomas, o condición + sedentarismo,
     // sin autorización médica marcada), no se muestra el plan.
     if (plan.health.blocked) { view.innerHTML = htmlHealthBlock(plan); wireHealthBlock(p); return; }
@@ -261,7 +264,7 @@
     if (volver) volver.onclick = () => sesion.reanudar(); // DEC-042
     const body = $('#plan-body');
     if (ui.planTab === 'summary') { body.innerHTML = htmlSummary(plan, p); wireCounts(body, 'summary:' + p.id); }
-    else if (ui.planTab === 'nutrition') body.innerHTML = htmlNutrition(plan);
+    else if (ui.planTab === 'nutrition') { body.innerHTML = htmlAjusteDieta(p) + htmlNutrition(plan); wireAjusteDieta(p); }
     else if (ui.planTab === 'training') montarNucleo('plan', null, body); // el entreno lo pinta core-v2/pantallas/entreno.js
     else if (ui.planTab === 'targets') body.innerHTML = htmlTargets(plan);
     else body.innerHTML = htmlSupps(plan);
@@ -288,6 +291,7 @@
       siguiente: p => SS.siguienteDia(p.workouts || [], p.sessions || [], p.planGuardado.plan.sesiones.map(x => x.nombre)),
       sesionActivaId: () => { const st = sesion.estado(); return st ? st.sessionId : null; },
       pantallaBloqueo: (destinoRaiz, perfil, salud) => { destinoRaiz.innerHTML = htmlHealthBlock({ health: salud }); wireHealthBlock(perfil); },
+      alCambiarDatos: (perfil, antes) => AJUSTE_DIETA.alCambiarDatos(perfil, antes, todayIso()), // DEC-056
       alIniciarSesion: (indice, perfil, minutos) => sesion.iniciar(perfil, indice, minutos),
     });
   }
@@ -379,6 +383,46 @@
       <p class="nota">${esc(plan.disclaimer)}</p>`;
   }
 
+  /* DEC-056: la propuesta de ajuste, arriba de la dieta. Solo propone: las calorías cambian cuando el usuario confirma. */
+  function htmlAjusteDieta(p) {
+    const r = AJUSTE_DIETA.proponer(p, todayIso()), e = AJUSTE_DIETA.estado(p);
+    const cambio = v => (Math.abs(v) < 0.05 ? 'tu peso no cambia' : `${v < 0 ? 'bajas' : 'subes'} ${n2(Math.abs(v))} kg por semana`);
+    const aceptado = e.kcal ? `<p class="help">Tu dieta incluye un ajuste de ${e.kcal > 0 ? '+' : '−'}${n0(Math.abs(e.kcal))} kcal desde el ${fmtDate(e.desde)}.</p><div class="btn-row"><button class="btn" id="ajuste-quitar">Quitar el ajuste</button></div>` : '';
+    if (r.tipo === 'propuesta') {
+      return `<div class="card card-aviso" id="ajuste-dieta"><h3>Propuesta: ${r.a < r.de ? 'bajar' : 'subir'} de ${n0(r.de)} a ${n0(r.a)} kcal</h3>
+        <p>Según tus promedios semanales, ${cambio(r.ritmoKg)}${r.a < r.de ? ': más comida de la que tu meta necesita' : ': menos comida de la que tu meta necesita'}.</p>
+        <p class="help">Acéptala solo si comiste lo del plan la mayoría de los días. ${r.a < r.de ? 'Si no, primero cumple el plan 2 semanas.' : 'Las primeras semanas de dieta parte de lo que bajas es agua.'} No cambia nada hasta que confirmes.</p>
+        ${r.deficitAlto ? `<div class="alert warn">Tu déficit quedaría en ${n0(r.deficitAlto)} kcal. Para conservar músculo se aconseja no pasar de unas 500.</div>` : ''}
+        <div class="btn-row"><button class="btn btn-primary" id="ajuste-aplicar">Revisar y aplicar</button><button class="btn" id="ajuste-ahora-no">Ahora no</button></div>${aceptado}</div>`;
+    }
+    const texto = {
+      'en-ritmo': () => `Vas bien: ${cambio(r.ritmoKg)}. No hace falta cambiar la dieta.`,
+      'faltan-pesajes': () => `Para proponerte ajustes necesito ${AJUSTE_DIETA.DIAS_MINIMOS / 7} semanas de pesajes con la dieta actual, ${PESO.PESAJES_POR_SEMANA} por semana o más. Anótalos en Progreso.`,
+      'pesaje-viejo': () => 'Tu último pesaje tiene más de una semana. Pésate de nuevo para revisar la dieta.',
+      tope: () => `Bajas menos de lo previsto, pero no propongo comer menos: ya estás en el mínimo de la app (${n0(r.de)} kcal). Revisa las porciones o consulta a un nutricionista.`,
+      'en-pausa': () => 'Dejaste una propuesta para después. Vuelvo a revisar en una semana.',
+      'tope-arriba': () => `Bajas más rápido de lo recomendado y ya comes tu gasto calculado (${n0(r.de)} kcal). Come un poco más y, si sigue, consulta a un médico o nutricionista.`,
+      meta: () => 'Ya llegaste a tu meta de peso. Cambia el objetivo en Datos cuando quieras.',
+      'bajo-peso': () => 'Tu peso es bajo para tu estatura: la app no te propone comer menos.',
+      menor: () => '',
+    }[r.tipo]();
+    return texto || aceptado ? `<div class="card" id="ajuste-dieta">${texto ? `<p>${texto}</p>` : ''}${aceptado}</div>` : '';
+  }
+  function wireAjusteDieta(p) {
+    const guardar = msg => { p.updatedAt = todayIso(); save(); toast(msg); renderPlan(); };
+    const aplicar = $('#ajuste-aplicar'), no = $('#ajuste-ahora-no'), quitar = $('#ajuste-quitar');
+    if (aplicar) aplicar.onclick = async () => {
+      const r = AJUSTE_DIETA.proponer(p, todayIso());
+      if (r.tipo !== 'propuesta' || !(await confirmModal(`Tu dieta pasa de ${n0(r.de)} a ${n0(r.a)} kcal desde hoy. ¿Aplicar?`, { confirmLabel: 'Aplicar', cancelLabel: 'Cancelar' }))) return;
+      AJUSTE_DIETA.aplicar(p, r, todayIso()); guardar('Dieta ajustada');
+    };
+    if (no) no.onclick = () => { AJUSTE_DIETA.ahoraNo(p, todayIso()); guardar('Sin cambios en la dieta'); };
+    if (quitar) quitar.onclick = async () => {
+      if (!(await confirmModal('¿Quitar el ajuste y volver a las calorías calculadas?', { confirmLabel: 'Quitar', cancelLabel: 'Cancelar' }))) return;
+      AJUSTE_DIETA.quitar(p, todayIso()); guardar('Ajuste quitado');
+    };
+  }
+
   function htmlNutrition(plan) {
     const n = plan.nutrition, p = plan.input;
     const total = n.protein * 4 + n.carbs * 4 + n.fat * 9;
@@ -417,7 +461,7 @@
         <h3>Cómo ajustar cada semana</h3>
         <ul>
           <li>Pésate en ayunas 3-4 días/semana y usa el promedio semanal, no un día suelto.</li>
-          <li>${p.goal === 'cut' ? `Objetivo: −${n1(plan.targets.rateKg * 1000)} g/semana. Si durante 2 semanas pierdes menos de la mitad, resta 100-150 kcal (primero de carbohidrato) o añade 10 min de cardio por sesión.` : p.goal === 'bulk' ? `Objetivo: +${n1(plan.targets.rateKg * 1000)} g/semana. Si ganas más del doble, resta 100-150 kcal; si no ganas en 2 semanas, suma 100-150 kcal de carbohidrato.` : 'Si el peso se desvía más de 1 % en 2 semanas, ajusta ±100-150 kcal.'}</li>
+          <li>${p.goal === 'cut' ? `Objetivo: −${n1(plan.targets.rateKg * 1000)} g/semana. Si en 2 semanas pierdes menos de la mitad, la app te propone restar ${AJUSTE_DIETA.PASO_KCAL} kcal (también puedes añadir 10 min de cardio por sesión). Si pierdes más de 1 % de tu peso por semana, te propone sumarlas.` : p.goal === 'bulk' ? `Objetivo: +${n1(plan.targets.rateKg * 1000)} g/semana. Si ganas más del doble, la app te propone restar ${AJUSTE_DIETA.PASO_KCAL} kcal; si no ganas en 2 semanas, sumarlas.` : `Si el peso se desvía más de 1 % en 2 semanas, la app te propone sumar o restar ${AJUSTE_DIETA.PASO_KCAL} kcal.`}</li>
           <li>Mantén la proteína fija; ajusta calorías con carbohidrato y, en segundo lugar, grasa.</li>
           <li>Mide cintura cada 2 semanas en el apartado Progreso: si baja el peso pero no la cintura, revisa la precisión de la dieta.</li>
         </ul>
@@ -532,7 +576,7 @@
   function renderProgress() {
     const p = active();
     if (!p) { view.innerHTML = `<div class="empty"><div class="big">${icon('trend-down')}</div><p>Abre un perfil para registrar su progreso.</p></div>`; return; }
-    const plan = ENGINE.buildPlan(p.data, todayIso());
+    const plan = planDe(p);
     const log = (p.log || []).slice().sort((a, b) => a.date.localeCompare(b.date));
     view.innerHTML = `
       <div class="card accent">
@@ -588,12 +632,13 @@
     if (apply) apply.onclick = async () => {
       const ok = await confirmModal('Esto recalcula calorías y proteína del plan. ¿Continuar?', { confirmLabel: 'Recalcular', cancelLabel: 'Cancelar' });
       if (!ok) return;
-      const last = log[log.length - 1];
+      const last = log[log.length - 1], antes = Object.assign({}, p.data);
       p.data.weightKg = last.weightKg;
       if (last.bodyFatPct) p.data.bodyFatPct = last.bodyFatPct;
       if (last.waistCm) p.data.waistCm = last.waistCm;
       if (last.neckCm) p.data.neckCm = last.neckCm;
       if (last.hipCm) p.data.hipCm = last.hipCm;
+      AJUSTE_DIETA.alCambiarDatos(p, antes, todayIso()); // DEC-056
       p.updatedAt = todayIso(); save(); toast('Datos actualizados'); ui.planTab = 'summary'; go('plan');
     };
   }
