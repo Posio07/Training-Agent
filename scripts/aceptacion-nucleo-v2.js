@@ -272,7 +272,7 @@ function codigo() {
   const todos = {};
   r.archivos.forEach(f => { todos[f] = fs.readFileSync(path.join(__dirname, '..', f), 'utf8'); });
   const leer = f => { try { return fs.readFileSync(path.join(__dirname, '..', f), 'utf8'); } catch (e) { return ''; } };
-  const app = ['ifbb-pro-agent/js/app.js', 'ifbb-pro-agent/js/engine.js', 'ifbb-pro-agent/js/sessionStore.js', 'scripts/snapshot-core-v2.js'].map(leer).join('\n');
+  const app = ['ifbb-pro-agent/js/app.js', 'ifbb-pro-agent/js/engine.js', 'ifbb-pro-agent/js/sessionStore.js', 'ifbb-pro-agent/js/logros.js', 'scripts/snapshot-core-v2.js'].map(leer).join('\n');
   // Ni este archivo ni index.html entran en la lista: el primero nombra las exportaciones en sus listas de declaradas y
   // el segundo las nombraría por casualidad en las rutas de sus <script> (`almacen.js` contiene "almacen", etc.).
   const tests = fs.readdirSync(path.join(__dirname, '..', 'ifbb-pro-agent', 'tests')).filter(t => /\.(js|html)$/.test(t)).map(t => leer('ifbb-pro-agent/tests/' + t)).join('\n');

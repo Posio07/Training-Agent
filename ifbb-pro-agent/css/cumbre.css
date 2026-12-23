@@ -264,6 +264,41 @@ button.franja { cursor: pointer; }
 .g-lista .seg { width: 100%; text-align: left; }
 .g-lista small { display: block; color: var(--texto-suave); }
 
+/* ---------- El cuerpo y las medallas (DEC-060) ---------- */
+.cuerpo-caja { position: relative; height: 330px; margin: 6px 0 2px; overflow: hidden; border-radius: 18px; background: radial-gradient(ellipse 27% 6% at 50% 95%, #0d2f38 0 98%, transparent), #1b5160; }
+.cuerpo-caja.chica { height: min(200px, 25dvh); margin: 0; }
+.cuerpo-caja .g-vistas { position: absolute; left: 8px; top: 8px; flex-direction: column; }
+.c3 { display: block; width: 100%; height: 100%; border-radius: 18px; touch-action: pan-y; cursor: grab; }
+.c3:focus-visible { outline-offset: -3px; }
+.cuerpo-ley { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 10px; font-size: .88rem; color: var(--texto-suave); }
+.cuerpo-ley span { display: flex; align-items: center; gap: 5px; }
+.cuerpo-ley i { width: 13px; height: 13px; border-radius: 50%; }
+.musculo { padding: 12px 14px; border-radius: 16px; background: var(--superficie-2); }
+.musculo > div:first-child { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.musculo .cifra { font-size: 1.35rem; }
+.musculo p { margin: 0; font-size: var(--txt-s); min-height: 1.3em; }
+.barra { height: 10px; margin: 8px 0; border-radius: 6px; background: var(--petroleo-hondo); overflow: hidden; }
+.barra i { display: block; height: 100%; border-radius: 6px; background: var(--acento); }
+.cuerpo-lista { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.cuerpo-lista .seg { display: grid; align-content: center; justify-items: start; gap: 1px; text-align: left; }
+.cuerpo-lista small { color: inherit; }
+.cuerpo-lista [aria-pressed=true] { background: var(--tiza); color: var(--tinta); }
+.meds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 6px; }
+.meds button { appearance: none; border: 0; background: none; color: inherit; display: grid; justify-items: center; align-content: start; gap: 4px; padding: 0; font: var(--peso-medio) .88rem/1.15 var(--font-body); text-align: center; cursor: pointer; }
+.meds .falta { color: var(--texto-suave); }
+.med-mini { display: block; width: 70px; aspect-ratio: 1; background: url(../iconos/medallas.webp) 0 0 / 700% 100%; }
+.med-grande { display: block; flex: none; background-size: 500% 400%; }
+.med-grande .med-mini { width: 100%; }
+.falta .med-mini, .med-centro.falta .med-grande { filter: brightness(0) invert(.42) sepia(.4) hue-rotate(140deg); opacity: .5; }
+.med-centro.falta .med-mini { filter: none; opacity: 1; }
+.med-centro { display: grid; place-items: center; }
+.centrado { text-align: center; }
+#medalla-raiz { z-index: var(--z-dialogo); }
+.premio { display: flex; align-items: center; gap: 8px; margin: 14px var(--esp-5) 0; padding: 6px 16px 6px 6px; border-radius: 22px; background: linear-gradient(120deg, #1d6070, #123d48); }
+.premio h3 { margin: 0; font-size: 1.8rem; line-height: 1; }
+.premio p { margin: 0; }
+.premio p:first-child { color: #ffae80; font-weight: var(--peso-fuerte); }
+
 @media (prefers-reduced-motion: no-preference) {
   .gran, .seg, .mando .bt button { transition: transform .07s, box-shadow .07s; }
   .llega .card, .llega .lienzo, .llega .dias, .llega .session-body { animation: llega .3s cubic-bezier(.2, .8, .3, 1) backwards; }
@@ -287,3 +322,4 @@ button.franja { cursor: pointer; }
 @keyframes llega { from { transform: translateY(26px); opacity: 0; } }
 @keyframes llama { from { transform: scale(.94, .9) skewX(3deg); } to { transform: scale(1.03, 1.1) skewX(-4deg); } }
 @keyframes brota { from { transform: translateY(22px) scale(.55); } }
+@media (max-height: 700px) { .cuerpo-caja.chica { height: 132px; } }

@@ -4,11 +4,12 @@
  * Los dibujos pesan unos 10 MB, así que no van en la precarga de la app: se guardan aparte, en `GUARDADO`, una sola vez. Con wifi se descargan solos; con datos
  * del plan, solo si el usuario lo pide desde Perfil; y el que se abre queda guardado. `sw.js` los sirve sin conexión y no los borra al actualizar la app. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../knowledge.js'), require('../catalogo.js'), require('../../guias.js'), require('./comun.js'));
-  else root.CORE_V2_GUIA = factory(root.KNOWLEDGE, root.CORE_V2_CATALOGO, root.GUIAS_EJERCICIOS, root.CORE_V2_COMUN);
-})(typeof self !== 'undefined' ? self : this, function (K, CATALOGO, DATOS, COMUN) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../knowledge.js'), require('../catalogo.js'), require('../../guias.js'), require('./comun.js'), require('./logros.js'));
+  else root.CORE_V2_GUIA = factory(root.KNOWLEDGE, root.CORE_V2_CATALOGO, root.GUIAS_EJERCICIOS, root.CORE_V2_COMUN, root.CORE_V2_LOGROS_PANTALLA);
+})(typeof self !== 'undefined' ? self : this, function (K, CATALOGO, DATOS, COMUN, LOGROS) {
   'use strict';
-  const { esc, icon } = COMUN, { GUIAS, CUADROS, archivo, archivos } = DATOS;
+  const { esc, icon } = COMUN, { GUIAS, CUADROS, archivo } = DATOS;
+  const archivos = () => DATOS.archivos().concat(LOGROS.archivosDeMedallas()); // lo que se guarda para usar sin conexión: las guías y las medallas grandes (DEC-060)
   const GUARDADO = 'cumbre-guias-1'; // si un dibujo cambia, sube el número aquí y en sw.js
   const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const nombreDe = id => CATALOGO.variantePorId(id).nombre;
@@ -135,7 +136,7 @@
     const e = document.getElementById('guias-estado');
     if (!e) return;
     const texto = (t, b) => { if (e.isConnected) { e.innerHTML = `<p class="help">${t}</p>${b ? `<button type="button" class="btn" id="guias-bajar">${b}</button>` : ''}`; const x = e.querySelector('button'); if (x) x.onclick = bajar; } };
-    const estado = async corte => { const f = (await faltan()).length; texto(!f ? 'Guardadas en este teléfono: funcionan sin conexión.' : corte ? 'La descarga se cortó. Lo que ya bajó queda guardado.' : `${conWifi() ? 'Se guardan solas con wifi.' : 'Guárdalas para verlas sin conexión.'} Son unos ${Math.max(1, Math.round((f * 10.4) / lleno()))} MB.`, f ? (corte ? 'Seguir con la descarga' : 'Guardar ahora') : ''); };
+    const estado = async corte => { const f = (await faltan()).length; texto(!f ? 'Guardadas en este teléfono: funcionan sin conexión.' : corte ? 'La descarga se cortó. Lo que ya bajó queda guardado.' : `${conWifi() ? 'Se guardan solas con wifi.' : 'Guárdalas para verlas sin conexión.'} Son unos ${Math.max(1, Math.round((f * 11.6) / lleno()))} MB.`, f ? (corte ? 'Seguir con la descarga' : 'Guardar ahora') : ''); };
     const bajar = async () => { alAvanzar = (n, total) => texto(`Guardando ${n} de ${total}…`); const r = await descargar(); alAvanzar = () => {}; await estado(r !== 'listo'); };
     if (bajando) bajar(); else await estado(false);
   }

@@ -6,7 +6,8 @@ const os = require('os');
 const path = require('path');
 const { chromium } = require('playwright');
 const C = require('./e2e-comun.js');
-const TOTAL = require('../js/guias.js').archivos().length, GUARDADO = require('../js/core-v2/pantallas/guia.js').GUARDADO;
+const TOTAL = require('../js/guias.js').archivos().length + require('../js/logros.js').MEDALLAS.length, // las medallas grandes van con las guías (DEC-060)
+  GUARDADO = require('../js/core-v2/pantallas/guia.js').GUARDADO;
 const seed = { profiles: [C.perfil('p1', { name: 'Ana', daysPerWeek: 4 })] };
 
 (async () => {

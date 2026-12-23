@@ -4,9 +4,9 @@
  * corte. El peso, las medidas y el gráfico de peso NO cambian y se quedan en `app.js` (no se copian): `app.js` monta esta sección
  * dentro de su pestaña Progreso. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../sessionStore.js'), require('../catalogo.js'), require('../cierre.js'), require('../../cumbre/escenas.js'), require('./comun.js'), require('./editor.js'));
-  else root.CORE_V2_PROGRESO = factory(root.SESSION_STORE, root.CORE_V2_CATALOGO, root.CORE_V2_CIERRE, root.CUMBRE_ESCENAS, root.CORE_V2_COMUN, root.CORE_V2_EDITOR);
-})(typeof self !== 'undefined' ? self : this, function (SS, CATALOGO, CIERRE, ESCENAS, COMUN, EDITOR) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../sessionStore.js'), require('../catalogo.js'), require('../cierre.js'), require('../../cumbre/escenas.js'), require('./comun.js'), require('./editor.js'), require('./logros.js'));
+  else root.CORE_V2_PROGRESO = factory(root.SESSION_STORE, root.CORE_V2_CATALOGO, root.CORE_V2_CIERRE, root.CUMBRE_ESCENAS, root.CORE_V2_COMUN, root.CORE_V2_EDITOR, root.CORE_V2_LOGROS_PANTALLA);
+})(typeof self !== 'undefined' ? self : this, function (SS, CATALOGO, CIERRE, ESCENAS, COMUN, EDITOR, LOGROS) {
   'use strict';
   const { esc, n1, icon } = COMUN;
   const { setEditorHtml, wireSetEditor } = EDITOR;
@@ -135,7 +135,8 @@
       const p = ctx.perfil();
       if (!p) { raiz.innerHTML = '<div class="empty"><p>Abre un perfil para ver su progreso.</p></div>'; return; }
       const fuerza = htmlFuerza(p.workouts, varianteId, p.data.plateUnit || 'kg', CIERRE.semana(p.sessions, [], ctx.ahora()).numero, todos);
-      raiz.innerHTML = `${fuerza.detalle}${htmlSemanas(p.sessions, ctx.ahora())}${htmlHistorial(p, { editandoId, abiertaId, anterioresAbiertas, sesionActivaId: ctx.sesionActivaId() })}`;
+      raiz.innerHTML = `${LOGROS.htmlDeSemana(p, ctx.ahora(), ctx.enPausa(p))}${fuerza.detalle}${htmlSemanas(p.sessions, ctx.ahora())}${LOGROS.htmlDeMedallas(p)}${htmlHistorial(p, { editandoId, abiertaId, anterioresAbiertas, sesionActivaId: ctx.sesionActivaId() })}`;
+      LOGROS.conectar(raiz, p, ctx.ahora(), ctx.enPausa(p));
       const cabeza = ctx.cabeza && ctx.cabeza(); // la cresta va arriba de toda la pantalla, que la pone app.js
       if (cabeza) { cabeza.innerHTML = fuerza.cabeza; ESCENAS.animar(); }
       raiz.querySelectorAll('[data-variante]').forEach(b => b.onclick = () => { varianteId = b.dataset.variante; render(); if (cabeza) cabeza.scrollIntoView({ block: 'end', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
