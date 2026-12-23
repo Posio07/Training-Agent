@@ -62,18 +62,8 @@ test('registro: los ids de fuente existen en KNOWLEDGE.SOURCES', () => {
   R.REGLAS.forEach(r => r.fuentes.forEach(f => assert.ok(K.SOURCES[f], `${r.id}: fuente ${f} no existe`)));
 });
 
-test('B-039: una fuente aparece solo cuando la regla que respalda está activa', () => {
-  const base = { goal: 'cut', healthGoal: false };
-  assert.ok(!R.fuentesActivas(base).includes('WHO_PA'), 'la OMS no debe aparecer sin la bandera');
-  assert.ok(R.fuentesActivas({ goal: 'cut', healthGoal: true }).includes('WHO_PA'), 'la OMS aparece con la bandera en definición');
-  assert.ok(!R.fuentesActivas({ goal: 'bulk', healthGoal: true }).includes('WHO_PA'), 'la OMS no aparece fuera de definición');
-  assert.ok(!R.fuentesActivas({ goal: 'maintain', healthGoal: false }).includes('WHO_PA'));
-  // El top set y sus fuentes existen solo en definición.
-  assert.ok(R.fuentesActivas({ goal: 'cut' }).includes('BICKEL_2011'));
-  assert.ok(!R.fuentesActivas({ goal: 'bulk' }).includes('BICKEL_2011'));
-  // Las etiquetas viejas de volumen no vuelven por la puerta de atrás.
-  ['cut', 'bulk', 'maintain'].forEach(goal => assert.ok(!R.fuentesActivas({ goal, healthGoal: true }).includes('SCHOENFELD_VOL'), 'SCHOENFELD_VOL'));
-  // HELMS_TRAIN respalda hoy la intensidad (paso 3.5), no el volumen: solo la citan reglas de INTENSIDAD_.
+test('B-039: las etiquetas viejas de volumen no vuelven, y HELMS_TRAIN respalda la intensidad, no el volumen', () => {
+  R.REGLAS.forEach(r => assert.ok(!r.fuentes.includes('SCHOENFELD_VOL'), `${r.id}: SCHOENFELD_VOL`));
   R.REGLAS.filter(r => r.fuentes.includes('HELMS_TRAIN')).forEach(r => assert.ok(/^INTENSIDAD_/.test(r.id), `${r.id} no debería citar HELMS_TRAIN`));
 });
 
@@ -121,20 +111,20 @@ test('catálogo: la duración de una serie sale del registro (150/75 s + 45 s; u
   assert.equal(C.segundosPorSerie('glutes.kickback_cable'), 240);
 });
 
-test('registro: los números aprobados por Emanuel (spec y trazabilidad, 2026-11-07 y 2026-11-08) están tal cual', () => {
+test('registro: los números de la especificación aprobada están tal cual (docs/specs/registro-simplificado.md)', () => {
   const aprobados = {
     NECESIDAD_SEMANAL_POR_NIVEL: { advanced: 18, intermediate: 14, novice: 10 },
     FACTOR_NECESIDAD_DEFINICION: 0.85, FACTOR_NECESIDAD_ENFASIS: 1.25, FACTOR_NECESIDAD_GRUPO_CHICO: 0.6,
-    REZAGADOS_TOPE_SERIES: 20, MAX_SERIES_FRACCIONADAS_MUSCULO_SESION: 11, MAX_EJERCICIOS_PRIORITARIOS: 3,
+    TOPE_SEMANAL_SERIES: 20, MAX_SERIES_FRACCIONADAS_MUSCULO_SESION: 11, MAX_EJERCICIOS_PRIORITARIOS: 3,
     DESCANSO_MULTIARTICULAR_S: 150, DESCANSO_AISLAMIENTO_S: 75, DESCANSO_TOP_SET_S: 180, FACTOR_UNILATERAL: 2,
-    TOP_SET_REPETICIONES: [4, 6], TOP_SET_RIR: [1, 2], SERIES_MIN_PATRON_PRINCIPAL: 4, BACKOFF_REDUCCION_PORCENTAJE: 10, MAX_DIAS_GRUPO_CHICO: 2,
-    CARDIO_MINIMO_SALUD: 150, CARDIO_SALUD_SESIONES: 3, CARDIO_SALUD_MINUTOS: 50, CARDIO_INTENSIDAD_PORCENTAJE_FCMAX: [60, 70],
-    CARDIO_MANTENIMIENTO_SESIONES: 2, CARDIO_MANTENIMIENTO_MINUTOS: 25,
+    TOP_SET_REPETICIONES: [4, 6], TOP_SET_RIR: [1, 2], SERIES_MIN_PATRON_PRINCIPAL: 3, TOP_SET_PORCENTAJE_1RM: 85, TOP_SET_DIAS_POR_PATRON: 1,
+    CARDIO_MINIMO_SALUD: 150, CARDIO_SESIONES: 3, CARDIO_INTENSIDAD_PORCENTAJE_FCMAX: [72, 82], CARDIO_INTENSIDAD_PRUDENTE_PORCENTAJE_FCMAX: [60, 70],
+    DIAS_POR_SEMANA: [2, 6], DIAS_RECOMENDADOS_POR_NIVEL: { novice: [2, 3], intermediate: [3, 4], advanced: [4, 6] },
+    INTENSIDAD_REPETICIONES_PRINCIPAL: [6, 12], INTENSIDAD_REPETICIONES_ASISTENCIA: [8, 15], INTENSIDAD_PORCENTAJE_1RM: [67, 80], INTENSIDAD_RIR: [2, 3],
+    PROGRESION_CARGA: [2.5, 10], PROGRESION_REPETICIONES_EXTRA: 2, PROGRESION_SESIONES_SEGUIDAS: 2, DESCARGA_INTERVALO_SEMANAS: [4, 6], DESCARGA_REDUCCION_VOLUMEN_PORCENTAJE: 50,
   };
   Object.entries(aprobados).forEach(([id, v]) => assert.deepEqual(R.valor(id), v, id));
   assert.equal(R.regla('CARDIO_MINIMO_SALUD').nivel, 'E1');
-  assert.equal(R.regla('CARDIO_MANTENIMIENTO_SESIONES').nivel, 'E4');
-  assert.deepEqual(R.regla('CARDIO_MANTENIMIENTO_SESIONES').fuentes, [], 'el cardio de mantenimiento no cita a la OMS (2026-11-08)');
 });
 
 test('catálogo: cada ejercicio que juntaba dos opciones con "o" tiene una variante por opción (ninguna se perdió en el corte)', () => {
@@ -276,10 +266,8 @@ test('B-031: los 31 perfiles propios fijan lumbar/hombro/rodilla (a=alta, m=medi
 
 test('DEC-026: ninguna regla queda sin DEC de origen y las ratificadas apuntan a DEC-026', () => {
   assert.deepEqual(R.REGLAS.filter(r => r.dec === 'sin DEC').map(r => r.id), []);
-  const ratificadas = ['NECESIDAD_SEMANAL_POR_NIVEL', 'FACTOR_NECESIDAD_GRUPO_CHICO', 'MAX_DIAS_GRUPO_CHICO', 'SERIES_MIN_POR_EJERCICIO',
-    'CARDIO_DEFINICION_SESIONES_AVANZADO', 'CARDIO_DEFINICION_SESIONES', 'CARDIO_DEFINICION_MINUTOS', 'CARDIO_MANTENIMIENTO_SESIONES', 'CARDIO_MANTENIMIENTO_MINUTOS', 'CARDIO_INTENSIDAD_PORCENTAJE_FCMAX'];
+  const ratificadas = ['NECESIDAD_SEMANAL_POR_NIVEL', 'FACTOR_NECESIDAD_GRUPO_CHICO', 'SERIES_MIN_POR_EJERCICIO'];
   ratificadas.forEach(id => { assert.equal(R.regla(id).dec, 'DEC-026', id); assert.equal(R.regla(id).nivel, id === 'SERIES_MIN_POR_EJERCICIO' ? 'E1' : 'E4', id); }); // DEC-045 sube el mínimo por ejercicio
-  assert.equal(ratificadas.length, 10, 'las 11 de DEC-026 menos el mínimo de 4, que se eliminó en el paso 2');
   assert.throws(() => R.regla('NECESIDAD_MINIMA_SERIES'), /inexistente/, 'el mínimo de 4 series se eliminó en el paso 2 (DEC-026)');
 });
 
@@ -394,18 +382,31 @@ test('paso 3: todo día de tirón tiene tirón vertical y horizontal y su top se
   assert.ok(empuje.ejercicios.some(e => e.patron === 'empuje_horizontal') && empuje.ejercicios.some(e => e.patron === 'empuje_vertical'));
 });
 
-test('paso 6: el top set existe solo en definición, una vez por sesión, en el patrón principal y en una variante elegible (DEC-002, DEC-008)', () => {
-  barrido.forEach(({ d, p, plan }) => plan.sesiones.forEach(s => {
-    const tops = s.ejercicios.filter(e => e.topSet);
-    if (p.goal !== 'cut') return assert.equal(tops.length, 0, `${p.goal} no lleva top set`);
-    assert.ok(tops.length <= 1, `${s.nombre}: ${tops.length} top sets`);
-    tops.forEach(e => {
-      assert.equal(e.patron, s.principal, `${s.nombre}: top set fuera del patrón principal`);
-      assert.ok(C.variantePorId(e.varianteId).topSetElegible, `${e.varianteId} no es elegible (DEC-008)`);
-      assert.deepEqual(e.topSet.repeticiones, [4, 6]);
+test('DEC-049: el top set existe en todas las fases, a lo sumo uno por sesión y un día por semana para cada patrón, en el patrón principal y en una variante elegible (DEC-008)', () => {
+  barrido.forEach(({ d, p, plan }) => {
+    const usados = new Set();
+    plan.sesiones.forEach(s => {
+      const tops = s.ejercicios.filter(e => e.topSet);
+      assert.ok(tops.length <= 1, `${s.nombre}: ${tops.length} top sets`);
+      tops.forEach(e => {
+        assert.equal(e.patron, s.principal, `${s.nombre}: top set fuera del patrón principal`);
+        assert.ok(C.variantePorId(e.varianteId).topSetElegible, `${e.varianteId} no es elegible (DEC-008)`);
+        assert.deepEqual(e.topSet.repeticiones, [4, 6]);
+      });
+      // Sin prioritarios, el primer día de cada patrón principal lleva top set; el segundo día del mismo patrón, no.
+      assert.equal(tops.length, usados.has(s.principal) ? 0 : 1, `${p.goal} ${d} días ${s.nombre}: ${tops.length} top sets`);
+      usados.add(s.principal);
     });
-    assert.equal(tops.length, 1, `${d} días ${s.nombre}: en definición cada sesión lleva su top set (sin prioritarios)`);
-  }));
+  });
+});
+
+test('DEC-049: el segundo día del mismo patrón principal cambia de variante cuando hay otra', () => {
+  ['cut', 'bulk'].forEach(goal => {
+    const plan = REP.generarPlan({ sex: 'M', level: 'intermediate', daysPerWeek: 6, division: 'general_m', goal });
+    const de = patron => plan.sesiones.filter(s => s.principal === patron).map(s => s.ejercicios.find(e => e.patron === patron).varianteId);
+    assert.deepEqual(de('empuje_horizontal'), ['chest.bench_press_barbell', 'chest.incline_press_db'], goal);
+    assert.equal(new Set(de('tiron_vertical')).size, 2, goal);
+  });
 });
 
 test('paso 6: el top set rota en cuerpo completo (sentadilla, empuje horizontal, bisagra) y alterna en torso (empuje horizontal, tirón vertical)', () => {
@@ -479,11 +480,11 @@ test('paso 3: los ejercicios prioritarios entran en todos los días de su patró
   assert.equal(lesion.avisos.seguridad.length, 1);
 });
 
-test('paso 5: grupos chicos en a lo sumo 2 sesiones por semana (T6)', () => {
-  barrido.forEach(({ d, plan }) => REP.GRUPOS_CHICOS.forEach(m => {
-    const dias = plan.sesiones.filter(s => s.ejercicios.some(e => e.grupo === m)).length;
-    assert.ok(dias <= R.valor('MAX_DIAS_GRUPO_CHICO'), `${d} días ${m}: ${dias} sesiones`);
-  }));
+test('DEC-049: el tope de 20 series por semana vale para todos los músculos, no solo para los rezagados', () => {
+  // Avanzado con énfasis en espalda: 18 × 1,25 = 22,5, que antes pasaba de 20 sin ser rezagado.
+  const d = REP.demandas(REP.normalizarPerfil({ level: 'advanced', daysPerWeek: 5, goal: 'bulk', division: 'bodybuilding_m' }));
+  assert.equal(d.back.necesidad, 20);
+  barrido.forEach(({ plan }) => REP.MUSCULOS.forEach(m => assert.ok(plan.semanal[m].objetivo <= R.valor('TOPE_SEMANAL_SERIES'), m)));
 });
 
 test('paso 5: una variante partida cuenta como su base (la herencia no suma ni resta series fraccionadas)', () => {
@@ -497,9 +498,27 @@ test('paso 5: una variante partida cuenta como su base (la herencia no suma ni r
 });
 
 test('splits: los nombres de día son distintos en cada split (de eso depende el indicador "Siguiente", DEC-027)', () => {
-  const todos = [3, 4, 5, 6].map(d => REP.SPLITS[d].map(x => x[0]));
+  const todos = [2, 3, 4, 5, 6].map(d => REP.SPLITS[d].map(x => x[0]));
   todos.forEach((a, i) => todos.forEach((b, j) => { if (i !== j) a.forEach(n => assert.ok(!b.includes(n), `"${n}" se repite entre splits`)); }));
-  [3, 4, 5, 6].forEach(d => assert.equal(REP.SPLITS[d].length, d));
+  [2, 3, 4, 5, 6].forEach(d => assert.equal(REP.SPLITS[d].length, d));
+});
+
+test('DEC-051: con 2 días hay sentadilla, bisagra, los dos empujes y los dos tirones; ninguna sesión pasa del tiempo ni junta dos de lumbar alta, y lo que falta se avisa', () => {
+  PERFILES_BARRIDO.forEach(p => {
+    const plan = REP.generarPlan(Object.assign({}, p, { daysPerWeek: 2 }));
+    assert.equal(plan.sesiones.length, 2);
+    const patrones = new Set(plan.sesiones.flatMap(s => s.ejercicios.map(e => e.patron)));
+    ['sentadilla', 'bisagra', 'empuje_horizontal', 'empuje_vertical', 'tiron_horizontal', 'tiron_vertical'].forEach(x => assert.ok(patrones.has(x), `${p.level}/${p.division}: falta ${x}`));
+    plan.sesiones.forEach(s => { assert.ok(s.minutos <= s.capacidadMin + 1e-9, s.nombre); assert.ok(s.lumbarAltaEnSesion <= 1, s.nombre); });
+    const falta = REP.MUSCULOS.filter(m => plan.semanal[m].cubierto < plan.semanal[m].piso - 1e-9);
+    falta.forEach(m => assert.ok(plan.avisoUnico && plan.avisoUnico.sinCubrir.some(x => x.musculo === m), `${m} falta sin aviso`));
+  });
+});
+
+test('DEC-051: si el perfil no dice cuántos días, se usa el mínimo recomendado del nivel; fuera del rango se ajusta a 2 o 6', () => {
+  const dias = o => REP.normalizarPerfil(o).dias;
+  assert.deepEqual(['novice', 'intermediate', 'advanced'].map(level => dias({ level })), [2, 3, 4]);
+  assert.deepEqual([dias({ daysPerWeek: 1 }), dias({ daysPerWeek: 2 }), dias({ daysPerWeek: 7 })], [2, 2, 6]);
 });
 
 test('el reparto es determinista: el mismo perfil da el mismo plan', () => {
@@ -515,14 +534,14 @@ test('paso 5: una relación a_verificar cuenta 0, salvo el grupo donde se progra
   assert.equal(w.triceps, 0.5);
 });
 
-test('paso 6: un prioritario no elegible para top set conserva su lugar y esa sesión queda sin top set (DEC-008)', () => {
+test('paso 6: un prioritario no elegible para top set conserva su lugar y esa sesión queda sin top set (DEC-008); el primer día con una variante elegible lo lleva', () => {
   const plan = REP.generarPlan(Object.assign({}, emanuelRef, { prioritarios: ['chest.dip_parallel'] }));
   plan.sesiones.filter(s => s.principal === 'empuje_horizontal').forEach(s => {
     assert.ok(s.ejercicios.some(e => e.varianteId === 'chest.dip_parallel'));
     assert.ok(!s.ejercicios.some(e => e.topSet), `${s.nombre}: los fondos no son elegibles para top set`);
   });
   // Sin prioritarios, el top set del empuje horizontal va a una variante elegible.
-  REP.generarPlan(emanuelRef).sesiones.filter(s => s.principal === 'empuje_horizontal').forEach(s => assert.equal(s.ejercicios.find(e => e.topSet).varianteId, 'chest.bench_press_barbell'));
+  assert.equal(REP.generarPlan(emanuelRef).sesiones.find(s => s.principal === 'empuje_horizontal').ejercicios.find(e => e.topSet).varianteId, 'chest.bench_press_barbell');
 });
 
 test('DEC-014: en el perfil de referencia cada grupo mayor llega a su piso en series directas, sin aviso (la garantía se cumple, no solo se informa)', () => {
@@ -532,15 +551,15 @@ test('DEC-014: en el perfil de referencia cada grupo mayor llega a su piso en se
 });
 
 /* ---------- Paso 2b · estructura: patrón principal con volumen propio y ejercicio directo semanal (DEC-029) ---------- */
-test('DEC-029: el patrón principal de cada sesión lleva al menos 4 series de trabajo, o el aviso único dice que no cupo (360 planes)', () => {
+test('DEC-029: el patrón principal de cada sesión lleva al menos 3 series de trabajo, o el aviso único dice que no cupo (360 planes)', () => {
   barrido.forEach(({ d, plan }) => plan.sesiones.forEach(s => {
     const principal = s.ejercicios.find(e => e.patron === s.principal);
     const reducido = plan.avisos.principalReducido.some(x => x.sesion === s.nombre) || plan.avisos.obligatoriosSinLugar.some(x => x.sesion === s.nombre && x.patron === s.principal);
     if (!principal) return assert.ok(reducido, `${d} días ${s.nombre}: sin patrón principal y sin aviso`);
     assert.ok(principal.series >= R.valor('SERIES_MIN_PATRON_PRINCIPAL') || reducido, `${d} días ${s.nombre}: el principal tiene ${principal.series} series`);
   }));
-  const hay = barrido.filter(({ plan }) => plan.sesiones.every(s => (s.ejercicios.find(e => e.patron === s.principal) || { series: 0 }).series >= 4));
-  assert.ok(hay.length > barrido.length * 0.8, 'la mayoría de los planes debería llevar el principal con 4 series o más en todas sus sesiones');
+  const hay = barrido.filter(({ plan }) => plan.sesiones.every(s => (s.ejercicios.find(e => e.patron === s.principal) || { series: 0 }).series >= 3));
+  assert.ok(hay.length > barrido.length * 0.8, 'la mayoría de los planes debería llevar el principal con 3 series o más en todas sus sesiones');
 });
 
 test('DEC-029: todo grupo del perfil lleva por semana al menos un ejercicio directo con 2 series o más, o el aviso único lo dice (360 planes)', () => {
@@ -571,9 +590,9 @@ test('DEC-025 punto 4: R1 es estricta primero: con R1 de 11 ningún plan del bar
 });
 
 test('DEC-029: si el tiempo no alcanza, el patrón principal baja de a una serie y el aviso único lo dice', () => {
-  const plan = REP.generarPlan(Object.assign({}, emanuelRef, { tiempoDisponibleMin: 12 }));
+  const plan = REP.generarPlan(Object.assign({}, emanuelRef, { tiempoDisponibleMin: 9 }));
   const reducidas = plan.sesiones.filter(s => { const p = s.ejercicios.find(e => e.patron === s.principal); return p && p.series < R.valor('SERIES_MIN_PATRON_PRINCIPAL'); });
-  assert.ok(reducidas.length > 0, 'con 12 minutos el principal no cabe con 4 series');
+  assert.ok(reducidas.length > 0, 'con 9 minutos el principal no cabe con 3 series');
   reducidas.forEach(s => assert.ok(plan.avisos.principalReducido.some(x => x.sesion === s.nombre)));
   assert.ok(plan.avisoUnico && plan.avisoUnico.principalReducido.length > 0);
 });

@@ -79,7 +79,7 @@ const { abrir, leer, CLAVE, CLAVE_VIEJA } = require('./e2e-comun.js');
   await page.click('#sm-back-to-plan');
   await page.waitForSelector('#session-mode-root', { state: 'detached' });
 
-  // 8. Con la bandera de salud entran los funcionales y el cardio pasa a 150 min.
+  // 8. Con la bandera de salud entran los funcionales; el cardio muestra la meta de 150 min (DEC-050).
   await editarPerfil();
   await page.check('input[name="healthGoal"]');
   await page.selectOption('select[name="goal"]', 'cut');
@@ -88,7 +88,7 @@ const { abrir, leer, CLAVE, CLAVE_VIEJA } = require('./e2e-comun.js');
   await irAEntreno();
   const txt = await page.textContent('#entreno');
   assert.ok(/búlgara/i.test(txt) && /granjero/i.test(txt), 'funcionales de la bandera');
-  assert.ok(/3 sesiones × 50 min/.test(txt), 'cardio de 150 min');
+  assert.ok(/150 min por semana, en 3 sesiones o más/.test(txt), 'cardio de 150 min');
 
   // 9. DEC-009: con síntomas y sin autorización médica el plan no se muestra.
   await editarPerfil();

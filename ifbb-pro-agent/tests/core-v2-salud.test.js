@@ -85,26 +85,36 @@ test('con tobillo lesionado en 3 días de cuerpo completo no hay búlgara y el p
 
 /* ---------- Cardio ---------- */
 
-test('cardio: en definición con la bandera son 3 × 50 = 150 min (el piso de la OMS) y cumple; sin la bandera no', () => {
-  const c = C.prescribirCardio(base({ healthGoal: true }));
-  assert.equal(c.minutosSemana, 150); assert.equal(c.cumpleMinimoOms, true); assert.deepEqual(c.fuentes, ['ACSM_CARDIO', 'WHO_PA']);
-  const s = C.prescribirCardio(base());
-  assert.ok(s.minutosSemana < 150); assert.equal(s.cumpleMinimoOms, null); assert.deepEqual(s.fuentes, ['ACSM_CARDIO']);
-  assert.deepEqual(C.prescribirCardio(base({ goal: 'bulk', healthGoal: true })).fuentes, []);
+const APTO = { screening: { regularExercise: true } };
+
+test('DEC-050: la meta de cardio es la misma en toda fase, nivel y bandera: 150 min por semana en 3 sesiones o más', () => {
+  ['cut', 'maintain', 'bulk'].forEach(goal => ['novice', 'intermediate', 'advanced'].forEach(level => [false, true].forEach(healthGoal => {
+    const n = C.prescribirCardio(base({ goal, level, healthGoal, health: APTO }));
+    assert.deepEqual([n.minutosSemana, n.sesiones, n.minutos], [150, 3, 50], `${goal}/${level}/${healthGoal}`);
+    assert.deepEqual(n.fuentes, ['WHO_PA', 'NSCA_5', 'SCHUMANN_2022']);
+  })));
 });
 
-test('el cardio es el que prescribía el motor viejo: 2 × 25 min (3 × 25 en definición avanzada) salvo definición con la bandera de salud, que son 3 × 50 (el corte no lo cambió)', () => {
-  // En definición el avanzado lleva una sesión más (DEC-005); con la bandera de salud manda el piso de 150 min/semana.
-  const esperado = (goal, level, healthGoal) => (goal === 'cut' && healthGoal ? [3, 50] : goal === 'cut' && level === 'advanced' ? [3, 25] : [2, 25]);
-  ['cut', 'maintain', 'bulk'].forEach(goal => ['novice', 'intermediate', 'advanced'].forEach(level => [false, true].forEach(healthGoal => {
-    const n = C.prescribirCardio({ name: 'T', sex: 'M', age: 30, heightCm: 178, weightKg: 85, level, daysPerWeek: 4, division: 'general_m', goal, healthGoal });
-    assert.deepEqual([n.sesiones, n.minutos], esperado(goal, level, healthGoal), `${goal}/${level}/${healthGoal}`);
-    assert.ok(n.tipo.length > 10 && n.regla.length > 20, `${goal}/${level}/${healthGoal}: tipo y regla`);
-    // Fuera de definición el nivel no entra en la prescripción.
-    if (goal !== 'cut') assert.deepEqual(n, C.prescribirCardio({ goal, healthGoal }));
-  })));
-  // En definición con la bandera se llega al piso de 150 min/semana y se cita a la OMS; fuera de ahí, no.
-  assert.equal(C.prescribirCardio({ goal: 'cut', healthGoal: true }).minutosSemana, 150);
-  assert.deepEqual(C.prescribirCardio({ goal: 'cut', healthGoal: true }).fuentes, ['ACSM_CARDIO', 'WHO_PA']);
-  assert.deepEqual(C.prescribirCardio({ goal: 'bulk', healthGoal: true }).fuentes, []);
+test('DEC-050: la intensidad sube a 72-82 % solo con ejercicio regular y sin condición, diabetes ni síntomas; en lo demás se queda en 60-70 % con el aviso de consultar', () => {
+  const c = health => C.prescribirCardio(base({ health }));
+  const apto = c(APTO);
+  assert.match(apto.tipo, /72-82 %/); assert.equal(apto.aviso, null);
+  assert.match(apto.tipo, /conversar/, 'manda el ritmo de conversación');
+  const con = extra => ({ screening: Object.assign({ regularExercise: true }, extra) });
+  [con({ cvMetabolicRenal: true }), con({ symptoms: true }), { screening: { regularExercise: true }, diabetes: { type: 'type2' } }].forEach(h => {
+    const x = c(h);
+    assert.match(x.tipo, /60-70 %/, JSON.stringify(h)); assert.match(x.aviso, /consulta a un médico antes de subir/, JSON.stringify(h));
+  });
+  // Sin tamizaje respondido no se supone que la persona está apta.
+  [undefined, {}, { screening: {} }, { screening: { regularExercise: false } }].forEach(h => {
+    const x = c(h);
+    assert.match(x.tipo, /60-70 %/, JSON.stringify(h)); assert.match(x.aviso, /presión alta/, JSON.stringify(h));
+  });
+  assert.equal(c({ screening: { regularExercise: true }, diabetes: { type: 'none' } }).aviso, null);
+});
+
+test('DEC-050: el texto no repite las dos frases sin respaldo y separa la fuerza explosiva del músculo', () => {
+  const t = C.prescribirCardio(base()).regla;
+  assert.doesNotMatch(t, /capacidad aeróbica|No interfiere/);
+  assert.match(t, /fuerza explosiva/); assert.match(t, /al menos 3 horas/);
 });

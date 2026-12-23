@@ -24,22 +24,25 @@
   // cualquier día; bíceps con tirón, torso y cuerpo completo; tríceps con empuje, torso y cuerpo completo).
   const G_PIERNA = ['quads', 'hamstrings', 'glutes', 'calves', 'abs'];
   const T = {
-    empuje: { etiqueta: 'Empuje', obligatorios: ['empuje_horizontal', 'empuje_vertical'], principal: 'empuje_horizontal', grupos: ['chest', 'shoulders', 'triceps', 'abs', 'calves'], excluidos: [] },
-    tiron: { etiqueta: 'Tirón', obligatorios: ['tiron_vertical', 'tiron_horizontal'], principal: 'tiron_vertical', grupos: ['back', 'shoulders', 'biceps', 'abs', 'calves'], excluidos: [] },
-    piernaSentadilla: { etiqueta: 'Pierna (sentadilla)', obligatorios: ['sentadilla', 'flexion_rodilla'], principal: 'sentadilla', grupos: G_PIERNA, excluidos: ['bisagra'] },
-    piernaBisagra: { etiqueta: 'Pierna (bisagra)', obligatorios: ['bisagra', 'flexion_rodilla'], principal: 'bisagra', grupos: G_PIERNA, excluidos: ['sentadilla'] },
+    empuje: { etiqueta: 'Empuje', obligatorios: ['empuje_horizontal', 'empuje_vertical'], principal: 'empuje_horizontal', grupos: ['chest', 'shoulders', 'triceps', 'abs', 'calves'] },
+    tiron: { etiqueta: 'Tirón', obligatorios: ['tiron_vertical', 'tiron_horizontal'], principal: 'tiron_vertical', grupos: ['back', 'shoulders', 'biceps', 'abs', 'calves'] },
+    piernaSentadilla: { etiqueta: 'Pierna (sentadilla)', obligatorios: ['sentadilla', 'flexion_rodilla'], principal: 'sentadilla', grupos: G_PIERNA },
+    piernaBisagra: { etiqueta: 'Pierna (bisagra)', obligatorios: ['bisagra', 'flexion_rodilla'], principal: 'bisagra', grupos: G_PIERNA },
     // Torso: un empuje y un tirón; el top set alterna (E4): el primer torso de la semana, empuje horizontal; el segundo, tirón vertical.
-    torsoA: { etiqueta: 'Torso', obligatorios: ['empuje_horizontal', 'tiron_horizontal'], principal: 'empuje_horizontal', grupos: ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'abs', 'calves'], excluidos: [] },
-    torsoB: { etiqueta: 'Torso', obligatorios: ['empuje_vertical', 'tiron_vertical'], principal: 'tiron_vertical', grupos: ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'abs', 'calves'], excluidos: [] },
+    torsoA: { etiqueta: 'Torso', obligatorios: ['empuje_horizontal', 'tiron_horizontal'], principal: 'empuje_horizontal', grupos: ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'abs', 'calves'] },
+    torsoB: { etiqueta: 'Torso', obligatorios: ['empuje_vertical', 'tiron_vertical'], principal: 'tiron_vertical', grupos: ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'abs', 'calves'] },
+    // Cuerpo completo ×2 (DEC-051): entre los dos días entran sentadilla, bisagra y los dos empujes y tirones; el día B es el cc3.
+    cc2a: { etiqueta: 'Cuerpo completo', obligatorios: ['sentadilla', 'empuje_horizontal', 'tiron_horizontal'], principal: 'sentadilla', grupos: MUSCULOS },
     // Cuerpo completo ×3: sentadilla el día 1, pierna sin lumbar alta (prensa) el día 2 y bisagra el día 3; el top set rota
     // sentadilla, empuje horizontal, bisagra.
-    cc1: { etiqueta: 'Cuerpo completo', obligatorios: ['sentadilla', 'empuje_horizontal', 'tiron_vertical'], principal: 'sentadilla', grupos: MUSCULOS, excluidos: ['bisagra'] },
-    cc2: { etiqueta: 'Cuerpo completo', obligatorios: ['prensa', 'empuje_horizontal', 'tiron_horizontal'], principal: 'empuje_horizontal', grupos: MUSCULOS, excluidos: ['bisagra', 'sentadilla'] },
-    cc3: { etiqueta: 'Cuerpo completo', obligatorios: ['bisagra', 'empuje_vertical', 'tiron_vertical'], principal: 'bisagra', grupos: MUSCULOS, excluidos: ['sentadilla'] },
+    cc1: { etiqueta: 'Cuerpo completo', obligatorios: ['sentadilla', 'empuje_horizontal', 'tiron_vertical'], principal: 'sentadilla', grupos: MUSCULOS },
+    cc2: { etiqueta: 'Cuerpo completo', obligatorios: ['prensa', 'empuje_horizontal', 'tiron_horizontal'], principal: 'empuje_horizontal', grupos: MUSCULOS },
+    cc3: { etiqueta: 'Cuerpo completo', obligatorios: ['bisagra', 'empuje_vertical', 'tiron_vertical'], principal: 'bisagra', grupos: MUSCULOS },
   };
   // Splits por defecto (spec). Los nombres incluyen la variante del día y son distintos en cada split (el indicador
   // "Siguiente", DEC-027, reconoce el cambio de split por el nombre del día).
   const SPLITS = {
+    2: [['Día 1 · Cuerpo entero A (sentadilla)', 'cc2a'], ['Día 2 · Cuerpo entero B (bisagra)', 'cc3']],
     3: [['Día 1 · Cuerpo completo A (sentadilla)', 'cc1'], ['Día 2 · Cuerpo completo B (empuje)', 'cc2'], ['Día 3 · Cuerpo completo C (bisagra)', 'cc3']],
     4: [['Día 1 · Torso A', 'torsoA'], ['Día 2 · Pierna A (sentadilla)', 'piernaSentadilla'], ['Día 3 · Torso B', 'torsoB'], ['Día 4 · Pierna B (bisagra)', 'piernaBisagra']],
     5: [['Día 1 · Torso', 'torsoA'], ['Día 2 · Pierna (sentadilla)', 'piernaSentadilla'], ['Día 3 · Empuje', 'empuje'], ['Día 4 · Tirón', 'tiron'], ['Día 5 · Pierna (bisagra)', 'piernaBisagra']],
@@ -51,14 +54,14 @@
   /* ---------- Perfil ---------- */
   function normalizarPerfil(src) {
     const s = src || {};
-    const dias = clamp(Math.round(parseFloat(s.daysPerWeek)) || valor('DIAS_POR_SEMANA_POR_DEFECTO'), valor('DIAS_POR_SEMANA')[0], valor('DIAS_POR_SEMANA')[1]);
+    const level = ['novice', 'intermediate', 'advanced'].includes(s.level) ? s.level : 'intermediate';
+    const dias = clamp(Math.round(parseFloat(s.daysPerWeek)) || valor('DIAS_RECOMENDADOS_POR_NIVEL')[level][0], valor('DIAS_POR_SEMANA')[0], valor('DIAS_POR_SEMANA')[1]);
     const zonas = Array.isArray(s.injuryZones) ? s.injuryZones : ((s.health && s.health.injuries) || []).map(i => i.zone);
     const lag = Array.isArray(s.laggingMuscles) ? s.laggingMuscles : (s.laggingMuscles ? [s.laggingMuscles] : []);
     const minutos = Array.isArray(s.tiempoDisponibleMin) ? s.tiempoDisponibleMin : null;
     const general = parseFloat(minutos ? minutos[0] : s.tiempoDisponibleMin) > 0 ? parseFloat(minutos ? minutos[0] : s.tiempoDisponibleMin) : valor('TIEMPO_DISPONIBLE_POR_DEFECTO_MIN');
     return {
-      dias,
-      level: ['novice', 'intermediate', 'advanced'].includes(s.level) ? s.level : 'intermediate',
+      dias, level,
       goal: ['cut', 'bulk', 'maintain'].includes(s.goal) ? s.goal : 'cut',
       division: valor('ENFASIS_POR_DIVISION')[s.division] ? s.division : 'general_m',
       laggingMuscles: [...new Set(lag.filter(m => MUSCULOS.includes(m)))],
@@ -79,7 +82,7 @@
     MUSCULOS.forEach(m => {
       const lag = perfil.laggingMuscles.includes(m);
       let n;
-      if (lag) n = Math.min(valor('REZAGADOS_TOPE_SERIES'), Math.round(base * defin * valor('FACTOR_NECESIDAD_ENFASIS'))); // DEC-001: el rezagado anula el énfasis de la división
+      if (lag) n = Math.round(base * defin * valor('FACTOR_NECESIDAD_ENFASIS')); // DEC-001: el rezagado anula el énfasis de la división
       else {
         let x = base * defin;
         if (GRUPOS_CHICOS.includes(m)) x *= valor('FACTOR_NECESIDAD_GRUPO_CHICO');
@@ -87,6 +90,7 @@
         if (enf.down.includes(m)) x *= valor('FACTOR_PISO_MANTENIMIENTO');
         n = Math.round(x);
       }
+      n = Math.min(valor('TOPE_SEMANAL_SERIES'), n); // DEC-049: el tope vale para todos los músculos
       // Piso: 10 en los grupos mayores (5 si la división los reduce y no son rezagados, DEC-017); mínimo de grupo chico (DEC-020).
       let piso;
       if (GRUPOS_MAYORES.includes(m)) piso = enf.down.includes(m) && !lag ? valor('PISO_SEMANAL_GRUPO') * valor('FACTOR_PISO_MANTENIMIENTO') : valor('PISO_SEMANAL_GRUPO');
@@ -153,17 +157,14 @@
       return { indice: i, nombre, clave, spec, capacidadSeg: perfil.minutosPorDia[i] * 60, seg: 0, frac: {}, ejercicios: [], patrones: new Set(), nLumbarAlta: 0, hayTopSet: false };
     });
     const uso = {}; // veces que se usó cada variante en la semana (variedad entre días)
-    const diasGrupo = {}; // sesiones de la semana donde aparece cada grupo chico
     const cubierto = {}, directas = {};
-    MUSCULOS.forEach(m => { cubierto[m] = 0; directas[m] = 0; diasGrupo[m] = new Set(); });
+    MUSCULOS.forEach(m => { cubierto[m] = 0; directas[m] = 0; });
     const avisos = { obligatoriosSinLugar: [], seguridad: [], prioritariosSinLugar: [], a2: [], r1Excedido: [], principalReducido: [], sinDirecto: [], funcionalesSinLugar: [] };
 
-    // A3 (DEC-022): sentadilla y bisagra pesadas en días distintos; el tipo de sesión excluye el patrón contrario.
-    const excluyeA3 = (ses, patron) => valor('SEPARACION_SENTADILLA_BISAGRA') && ses.spec.excluidos.includes(patron);
     const lados = v => (v.unilateral ? valor('FACTOR_UNILATERAL') : 1);
     const descanso = v => (v.tipo === 'multiarticular' ? valor('DESCANSO_MULTIARTICULAR_S') : valor('DESCANSO_AISLAMIENTO_S'));
     const segSerie = v => cat.segundosPorSerie(v.id);
-    // El top set solo existe en definición (DEC-002): su primera serie descansa más que una serie normal.
+    // El top set (en todas las fases, DEC-049) descansa más que una serie normal.
     const extraTopSet = v => lados(v) * (valor('DESCANSO_TOP_SET_S') - valor('DESCANSO_MULTIARTICULAR_S'));
 
     function agregar(ses, v, series, topSet) {
@@ -180,7 +181,6 @@
       uso[v.id] = (uso[v.id] || 0) + 1;
       const g = cat.grupoDe(v.id);
       directas[g] = (directas[g] || 0) + series;
-      if (GRUPOS_CHICOS.includes(g)) diasGrupo[g].add(ses.indice);
       return ex;
     }
     function sumar(ses, ex, series) {
@@ -201,10 +201,11 @@
     const prior = perfil.prioritarios.map(id => cat.variantePorId(id)).filter(Boolean);
     prior.forEach(p => { if (!sesiones.some(s => s.spec.obligatorios.includes(p.patron))) avisos.prioritariosSinLugar.push(p.id); });
     prior.filter(p => !elegible(p)).forEach(p => avisos.seguridad.push({ varianteId: p.id, motivo: 'lesión declarada o variante no habilitada: la seguridad gana sobre la preferencia' }));
+    const topSetsPorPatron = {}; // DEC-049: un solo día pesado por patrón y semana; los demás días de ese patrón varían de ejercicio, sin top set
     sesiones.forEach(ses => {
       ses.spec.obligatorios.forEach(patron => {
-        const conTopSet = (!valor('TOP_SET_SOLO_EN_DEFINICION') || perfil.goal === 'cut') && ses.spec.principal === patron; // DEC-008: el top set solo va a variantes elegibles
-        const todas = candidatas.filter(v => v.patron === patron && !excluyeA3(ses, v.patron) && !bloqueaA2(ses, v));
+        const conTopSet = ses.spec.principal === patron && (topSetsPorPatron[patron] || 0) < valor('TOP_SET_DIAS_POR_PATRON'); // DEC-008: el top set solo va a variantes elegibles
+        const todas = candidatas.filter(v => v.patron === patron && !bloqueaA2(ses, v));
         // Un prioritario garantiza su lugar: gana sobre la elegibilidad del top set (la sesión queda sin top set si no es elegible).
         const elegidaPrior = prior.find(p => p.patron === patron && todas.includes(p));
         const ops = conTopSet && todas.some(v => v.topSetElegible && !v.sinTopSet) ? todas.filter(v => v.topSetElegible && !v.sinTopSet) : todas;
@@ -221,6 +222,7 @@
         if (ses.seg + costoDe(series) > ses.capacidadSeg + EPS) { avisos.obligatoriosSinLugar.push({ sesion: ses.nombre, patron, motivo: 'no cabe en el tiempo de la sesión' }); return; }
         if (series < deseadas) avisos.principalReducido.push({ sesion: ses.nombre, patron, series, deseadas });
         agregar(ses, v, series, topSet);
+        if (topSet) topSetsPorPatron[patron] = (topSetsPorPatron[patron] || 0) + 1;
       });
     });
 
@@ -261,8 +263,7 @@
         if (mejorOpcion) return;
         sesiones.forEach(ses => {
           if (!ses.spec.grupos.includes(m)) return;
-          if (GRUPOS_CHICOS.includes(m) && !diasGrupo[m].has(ses.indice) && diasGrupo[m].size >= valor('MAX_DIAS_GRUPO_CHICO')) return;
-          candidatas.filter(v => cat.grupoDe(v.id) === m && !ses.patrones.has(v.patron) && !excluyeA3(ses, v.patron) && !bloqueaA2(ses, v)).forEach(v => {
+          candidatas.filter(v => cat.grupoDe(v.id) === m && !ses.patrones.has(v.patron) && !bloqueaA2(ses, v)).forEach(v => {
             const w = pesos[v.id], seg = minDirecto * segSerie(v);
             if (pasaLumbarMedia(ses, v, minDirecto)) return; // tope de lumbar media (DEC-040)
             if (ses.seg + seg > ses.capacidadSeg + EPS) return;
@@ -313,13 +314,12 @@
       if (util <= EPS && !sinNecesidad) return { ok: false, motivo: 'sin necesidad' };
       return { ok: true, util, seg, porSegundo: util / seg, excedeR1 };
     }
-    // ¿Puede la variante entrar como ejercicio nuevo en la sesión? Patrón libre, A3, grupo compatible, A2 y días de los grupos chicos.
+    // ¿Puede la variante entrar como ejercicio nuevo en la sesión? Patrón libre, grupo compatible y A2.
     function puedeEntrar(ses, v) {
       const g = cat.grupoDe(v.id);
-      if (ses.patrones.has(v.patron) || excluyeA3(ses, v.patron)) return false;
+      if (ses.patrones.has(v.patron)) return false;
       if (!ses.spec.grupos.includes(g)) return false;
       if (bloqueaA2(ses, v)) return false; // A2
-      if (GRUPOS_CHICOS.includes(g) && !diasGrupo[g].has(ses.indice) && diasGrupo[g].size >= valor('MAX_DIAS_GRUPO_CHICO')) return false;
       return true;
     }
     function movimientos(ses) {
@@ -332,7 +332,7 @@
       return movs;
     }
 
-    // Paso 4 (cuota) · si el objetivo semanal del músculo llega a UMBRAL_CUOTA_SUB_PATRON, cada sub-patrón del mapa (menos `otros`) lleva al menos un
+    // Paso 4 (cuota) · cada sub-patrón del mapa (menos `otros`) lleva al menos un
     // ejercicio programado EN ESE GRUPO (DEC-016) con las series mínimas en la semana (DEC-037 punto 3; cómo se mide, DEC-039). Es una restricción dura:
     // entra antes del relleno, con R1 estricta y dentro de la capacidad; si no cabe, no se incumple en silencio: va al aviso único. No hay superseries.
     avisos.cuotaSinCubrir = [];
@@ -341,7 +341,7 @@
     const mapaSubPatrones = valor('SUB_PATRONES_POR_MUSCULO');
     const subPatronCubierto = (m, patrones) => sesiones.some(ses => ses.ejercicios.some(ex => cat.grupoDe(ex.v.id) === m && patrones.includes(ex.v.patron) && ex.series >= MIN_EJERCICIO));
     MUSCULOS.forEach(m => {
-      if (!mapaSubPatrones[m] || dem[m].objetivo < valor('UMBRAL_CUOTA_SUB_PATRON')) return;
+      if (!mapaSubPatrones[m]) return;
       Object.keys(mapaSubPatrones[m]).forEach(sp => {
         const patrones = mapaSubPatrones[m][sp];
         if (sp === SIN_CUOTA || subPatronCubierto(m, patrones)) return;
@@ -397,7 +397,7 @@
     }
 
     // Paso 5 (cierre) · tope de series por ejercicio y sesión (DEC-031; el excedente en dos pasos, DEC-037 punto 4). El excedente pasa, en orden, (a) a otra
-    // variante del mismo patrón y, si no hay o no cabe, (b) a otro ejercicio del MISMO músculo que entre en la sesión (tiempo, R1, A2, A3 y grupos de la
+    // variante del mismo patrón y, si no hay o no cabe, (b) a otro ejercicio del MISMO músculo que entre en la sesión (tiempo, R1, A2 y grupos de la
     // sesión). Mover series a otro día del split queda fuera (cambia el reparto semanal). Si no hay destino, el excedente se queda y el aviso lo dice:
     // el volumen no se recorta. Dentro de cada paso el orden es el de decisión del relleno: evidencia primero; en (a) sigue la variedad entre días
     // (menos usada) y la preferida, y en ambos el menor tiempo y la menor demanda lumbar. Es el único caso en que una sesión lleva dos variantes del
@@ -411,7 +411,7 @@
           if (ex.series <= TOPE) return;
           const g = cat.grupoDe(ex.v.id);
           const mismoPatron = candidatas.filter(v => v.patron === ex.v.patron && v.id !== ex.v.id && cat.grupoDe(v.id) === g && !ses.ejercicios.some(e => e.v.id === v.id)
-            && !excluyeA3(ses, v.patron) && !bloqueaA2(ses, v))
+            && !bloqueaA2(ses, v))
             .sort((a, b) => (claveTope(a).evidencia - claveTope(b).evidencia) || (uso[a.id] || 0) - (uso[b.id] || 0) || (b.preferida ? 1 : 0) - (a.preferida ? 1 : 0) || comparar(claveTope(a), claveTope(b)));
           const otroEjercicio = candidatas.filter(v => v.patron !== ex.v.patron && cat.grupoDe(v.id) === g && puedeEntrar(ses, v))
             .sort((a, b) => comparar(claveTope(a), claveTope(b)));
@@ -435,7 +435,7 @@
             if (lumbarAlta(v.id)) ses.nLumbarAlta++;
             uso[v.id] = (uso[v.id] || 0) + 1;
           }
-          if (ex.series > TOPE) avisos.topeExcedido.push({ sesion: ses.nombre, varianteId: ex.v.id, series: ex.series, motivo: 'no hay otra variante del patrón ni otro ejercicio del músculo que quepa (tiempo, R1, A2 o A3)' });
+          if (ex.series > TOPE) avisos.topeExcedido.push({ sesion: ses.nombre, varianteId: ex.v.id, series: ex.series, motivo: 'no hay otra variante del patrón ni otro ejercicio del músculo que quepa (tiempo, R1 o A2)' });
         });
       });
     }
@@ -512,7 +512,7 @@
         indice: ses.indice, nombre: ses.nombre, tipo: ses.spec.etiqueta, principal: ses.spec.principal,
         ejercicios: ordenados.map(ex => ({
           varianteId: ex.v.id, nombre: ex.v.nombre, patron: ex.v.patron, grupo: cat.grupoDe(ex.v.id), tipo: ex.v.tipo, series: ex.series, unilateral: !!ex.v.unilateral,
-          topSet: ex.topSet ? { series: 1, repeticiones: valor('TOP_SET_REPETICIONES'), rir: valor('TOP_SET_RIR'), backoffs: ex.series - 1, backoffReduccionPorcentaje: valor('BACKOFF_REDUCCION_PORCENTAJE') } : null,
+          topSet: ex.topSet ? { series: 1, repeticiones: valor('TOP_SET_REPETICIONES'), rir: valor('TOP_SET_RIR'), backoffs: ex.series - 1 } : null,
           heredado: !!ex.v.heredado, lumbarAlta: lumbarAlta(ex.v.id), evidenciaPorVerificar: cat.evidenciaPorVerificar(ex.v.id),
         })),
         series: ses.ejercicios.reduce((a, e) => a + e.series, 0),

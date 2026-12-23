@@ -74,7 +74,7 @@ async function reanudar() {
   await empezar();
   assert.equal(await page.locator('.sm-exname').innerText(), 'Press inclinado con mancuernas');
   assert.match(await page.locator('#session-mode-root').innerText(), /Cambiamos "Press banca con barra"/);
-  assert.equal(await page.locator('#session-mode-root .sm-set').count(), 4);
+  assert.equal(await page.locator('#session-mode-root .sm-set').count(), 3);
   assert.equal(JSON.stringify((await guardado()).plan), antes, 'el plan guardado no se toca');
   assert.match(await page.locator('#session-mode-root .sm-tecnica').innerText(), /No bajes los codos por detrás del cuerpo/, 'el sustituto trae su indicación (DEC-047)');
   console.log('ok: Ahora no → la sesión cambia solo el ejercicio excluido');

@@ -38,7 +38,7 @@
     const descanso = `${REGISTRO.valor(e.tipo === 'multiarticular' ? 'DESCANSO_MULTIARTICULAR_S' : 'DESCANSO_AISLAMIENTO_S')} s`;
     if (e.topSet) {
       const top = fila('type-top', e.nombre, rango(e.topSet.repeticiones), '1', `${REGISTRO.valor('DESCANSO_TOP_SET_S')} s`, e.topSet.rir, true);
-      const back = e.topSet.backoffs > 0 ? `<div class="backoff">${fila(clase, `Back-off (−${e.topSet.backoffReduccionPorcentaje} % carga)`, reps, e.topSet.backoffs, `${REGISTRO.valor('DESCANSO_MULTIARTICULAR_S')} s`, null, false)}</div>` : '';
+      const back = e.topSet.backoffs > 0 ? `<div class="backoff">${fila(clase, 'Back-off (con menos peso)', reps, e.topSet.backoffs, `${REGISTRO.valor('DESCANSO_MULTIARTICULAR_S')} s`, null, false)}</div>` : '';
       return `<div class="ex-group">${top}${back}</div>`;
     }
     return `<div class="ex-group">${fila(clase, e.nombre, reps, e.series, descanso, null, false)}</div>`;
@@ -150,16 +150,17 @@
       <div class="card">
         <p class="muted">Plan generado el ${esc(g.creadoEn)} (generador ${esc(g.versionMotor)}). No cambia solo: se regenera cuando cambias el tiempo, los días, el objetivo, el nivel, la división, los rezagados, los prioritarios, las lesiones, el remo con barra o la bandera de salud, o cuando lo pides.</p>
         <ul>
-          <li><b>Intensidad:</b> ${esc(TEXTOS.intensidad())} ${cite(['HELMS_TRAIN', 'ACSM_RT'])}</li>
-          <li><b>Progresión:</b> ${esc(TEXTOS.progresion())} ${cite('ACSM_RT')}</li>
-          <li><b>Descarga:</b> ${esc(TEXTOS.descarga())}</li>
+          <li><b>Intensidad:</b> ${esc(TEXTOS.intensidad())} ${cite(TEXTOS.fuentesDeTextos(datos, 'intensidad'))}</li>
+          <li><b>Progresión:</b> ${esc(TEXTOS.progresion())} ${cite(TEXTOS.fuentesDeTextos(datos, 'progresion'))}</li>
+          <li><b>Descarga:</b> ${esc(TEXTOS.descarga())} ${cite(TEXTOS.fuentesDeTextos(datos, 'descarga'))}</li>
         </ul>
-        <div class="src">Fuentes: ${cite(TEXTOS.fuentesDeTextos(datos))}</div>
         <div class="btn-row"><button class="btn" data-regenerar>Regenerar el plan</button></div>
       </div>
       <div class="card">
         <h3>Cardio</h3>
-        <p><b>${cardio.sesiones} sesiones × ${cardio.minutos} min</b> · ${esc(cardio.tipo)}</p>
+        <p><b>${cardio.minutosSemana} min por semana, en ${cardio.sesiones} sesiones o más</b> (por ejemplo, ${cardio.sesiones} de ${cardio.minutos} min)</p>
+        <p>${esc(cardio.tipo)}</p>
+        ${cardio.aviso ? `<div class="alert warn">${esc(cardio.aviso)}</div>` : ''}
         <p class="muted">${esc(cardio.regla)} ${cite(cardio.fuentes)}</p>
       </div>
       <details class="card"><summary>Series semanales por grupo muscular</summary>

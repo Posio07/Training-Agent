@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Núcleo del generador · núcleo v2, paso 3.10 (B-039). Prueba de aceptación del núcleo nuevo: evalúa, uno por uno, los criterios de aceptación de
- * `docs/specs/nucleo-v2.md` ("Criterios de aceptación") sobre el barrido de 360 planes (90 perfiles × 3, 4, 5 y 6 días) y escribe el informe.
+ * `docs/specs/nucleo-v2.md` ("Criterios de aceptación") sobre el barrido de 450 planes (90 perfiles × 2, 3, 4, 5 y 6 días) y escribe el informe.
  * Solo LEE: no corrige nada. Si un criterio no se cumple, el informe lo dice y la decisión es de Emanuel.
  *
  *   node scripts/aceptacion-nucleo-v2.js            imprime el informe (Markdown) en la salida estándar
@@ -21,12 +21,12 @@ const SES = require(path.join(raiz, 'sesion.js'));
 const PLAN = require(path.join(raiz, 'plan.js'));
 
 const EPS = 1e-9;
-const DIAS = [3, 4, 5, 6];
+const DIAS = [2, 3, 4, 5, 6];
 const ETQ = { chest: 'Pecho', back: 'Espalda', shoulders: 'Hombros', quads: 'Cuádriceps', hamstrings: 'Isquiotibiales', glutes: 'Glúteos', calves: 'Pantorrillas', biceps: 'Bíceps', triceps: 'Tríceps', abs: 'Abdomen' };
 const pct = (n, t) => `${Math.round(n / t * 1000) / 10} %`;
 const nombrePlan = f => `${f.d} días · ${f.p.sex}/${f.p.division}/${f.p.level}/${f.p.goal}${(f.p.laggingMuscles || []).length ? '/rezagados' : ''}`;
 
-// El barrido: los 90 perfiles de `scripts/perfiles-barrido.js` × 3, 4, 5 y 6 días, con el reparto nuevo y el catálogo nuevo.
+// El barrido: los 90 perfiles de `scripts/perfiles-barrido.js` × 2, 3, 4, 5 y 6 días, con el reparto nuevo y el catálogo nuevo.
 function barrido(perfiles, opciones) {
   const filas = [];
   DIAS.forEach(d => perfiles.forEach(p => {
@@ -65,7 +65,7 @@ function evaluar(filas, ctx) {
       if (!pats.includes('tiron_vertical') || !pats.includes('tiron_horizontal')) v.push(`${nombrePlan(f)} · ${s.nombre}: patrones ${[...new Set(pats)].join(', ')}`);
       s.ejercicios.filter(e => e.topSet).forEach(e => { conTop++; if (!/^tiron/.test(e.patron)) v.push(`${nombrePlan(f)} · ${s.nombre}: top set en ${e.patron}`); });
     }));
-    crit(2, 'Todo día de tirón tiene tirón vertical y horizontal, y su top set es un tirón', v, { sobre: `${dias} días de tirón (${conTop} con top set: solo en definición, DEC-002)` });
+    crit(2, 'Todo día de tirón tiene tirón vertical y horizontal, y su top set es un tirón', v, { sobre: `${dias} días de tirón (${conTop} con top set)` });
   }
   // 3. Ninguna sesión tiene el top set fuera del patrón principal de su tipo.
   {
@@ -113,12 +113,12 @@ function evaluar(filas, ctx) {
   // 7. Porcentaje de planes en que R1 deja necesidad semanal sin cubrir, por músculo y por número de días.
   {
     const con = filas.filter(f => Object.values(f.pl.semanal).some(x => x.causa === 'R1'));
-    const tabla = ['| Músculo | Total | 3 días | 4 días | 5 días | 6 días |', '| --- | --- | --- | --- | --- | --- |'];
+    const tabla = ['| Músculo | Total | 2 días | 3 días | 4 días | 5 días | 6 días |', '| --- | --- | --- | --- | --- | --- | --- |'];
     REP.MUSCULOS.forEach(m => {
       const por = d => filas.filter(f => f.d === d && f.pl.semanal[m].causa === 'R1').length, tot = filas.filter(f => f.pl.semanal[m].causa === 'R1').length;
       tabla.push(`| ${ETQ[m]} | ${tot} (${pct(tot, T)}) | ${DIAS.map(d => `${por(d)} de ${filas.filter(f => f.d === d).length}`).join(' | ')} |`);
     });
-    out.push({ id: 7, titulo: 'Porcentaje de planes (de los 360) en que R1 deja necesidad semanal sin cubrir, por músculo y por número de días', estado: 'informe', resumen: `${con.length} de ${T} planes (${pct(con.length, T)}) con algún músculo sin cubrir por R1; Emanuel lo revisa`, detalle: [], tabla: tabla.join('\n') });
+    out.push({ id: 7, titulo: 'Porcentaje de planes en que R1 deja necesidad semanal sin cubrir, por músculo y por número de días', estado: 'informe', resumen: `${con.length} de ${T} planes (${pct(con.length, T)}) con algún músculo sin cubrir por R1; Emanuel lo revisa`, detalle: [], tabla: tabla.join('\n') });
   }
   // 8. La aceptación de una sesión se guarda en el plan y caduca al regenerarlo o al cambiar tiempo, días u objetivo.
   {
@@ -175,14 +175,14 @@ function evaluar(filas, ctx) {
         const pat = variante(id).patron;
         pl.sesiones.forEach((s, i) => {
           const T2 = REP.TIPOS[f.claves[i]];
-          if (!T2.obligatorios.includes(pat) || T2.excluidos.includes(pat)) return; dias++;
+          if (!T2.obligatorios.includes(pat)) return; dias++;
           if (!s.ejercicios.some(e => e.varianteId === id) && !seguridad.has(id) && !sinLugar.has(id)) v.push(`${nombrePlan(f)} · ${s.nombre}: falta ${id}`);
         });
       });
     });
     crit(10, 'Los ejercicios prioritarios aparecen en todos los días de su patrón, salvo restricción de seguridad avisada', v, { sobre: `${n} planes (uno de cada cuatro) con 3 prioritarios (${PRIO.join(', ')}), ${dias} días de su patrón` });
   }
-  // 11. El patrón principal de cada sesión tiene al menos 4 series de trabajo, o el aviso único dice que no cupo en el tiempo (DEC-029).
+  // 11. El patrón principal de cada sesión tiene al menos 3 series de trabajo, o el aviso único dice que no cupo en el tiempo (DEC-029, DEC-049).
   {
     const MIN = REG.valor('SERIES_MIN_PATRON_PRINCIPAL'), v = []; let reducidos = 0;
     filas.forEach(f => f.pl.sesiones.forEach((s, i) => {
@@ -191,7 +191,7 @@ function evaluar(filas, ctx) {
       const av = f.pl.avisos, dicho = (av.principalReducido || []).some(x => x.sesion === s.nombre) || (av.obligatoriosSinLugar || []).some(x => x.sesion === s.nombre && x.patron === pr);
       if (dicho) reducidos++; else v.push(`${nombrePlan(f)} · ${s.nombre}: ${pr} con ${series} series sin aviso`);
     }));
-    crit(11, 'El patrón principal de cada sesión tiene al menos 4 series de trabajo, o el aviso único dice que no cupo en el tiempo (DEC-029)', v, { sobre: `${filas.reduce((a, f) => a + f.pl.sesiones.length, 0)} sesiones (${reducidos} con menos de ${MIN} series y aviso)` });
+    crit(11, 'El patrón principal de cada sesión tiene al menos 3 series de trabajo, o el aviso único dice que no cupo en el tiempo (DEC-029, DEC-049)', v, { sobre: `${filas.reduce((a, f) => a + f.pl.sesiones.length, 0)} sesiones (${reducidos} con menos de ${MIN} series y aviso)` });
   }
   // 12. Todo grupo del perfil tiene por semana un ejercicio directo con 2 series o más, o el aviso único lo dice (DEC-029).
   {
@@ -311,7 +311,7 @@ function informe(filas, resultados, extra) {
   const L = [];
   L.push('# Prueba de aceptación del núcleo v2 (paso 3.10, B-039)', '');
   L.push(`Generado por \`node scripts/aceptacion-nucleo-v2.js --escribir\`. Solo lee: **no corrige nada**. Si un criterio no se cumple, este informe lo dice y la decisión es de Emanuel.`, '');
-  L.push(`Criterios de \`docs/specs/nucleo-v2.md\` ("Criterios de aceptación") evaluados sobre el barrido de **${filas.length} planes** (90 perfiles de \`scripts/perfiles-barrido.js\` × 3, 4, 5 y 6 días), con el reparto nuevo y el catálogo nuevo, sin cambiar el tiempo por defecto (${REG.valor('TIEMPO_DISPONIBLE_POR_DEFECTO_MIN')} min por sesión). Motor del plan guardado: \`${PLAN.VERSION_MOTOR}\`.`, '');
+  L.push(`Criterios de \`docs/specs/nucleo-v2.md\` ("Criterios de aceptación") evaluados sobre el barrido de **${filas.length} planes** (90 perfiles de \`scripts/perfiles-barrido.js\` × 2, 3, 4, 5 y 6 días), con el reparto nuevo y el catálogo nuevo, sin cambiar el tiempo por defecto (${REG.valor('TIEMPO_DISPONIBLE_POR_DEFECTO_MIN')} min por sesión). Motor del plan guardado: \`${PLAN.VERSION_MOTOR}\`.`, '');
   L.push(`**Resultado: ${cuenta('cumple')} cumplen · ${cuenta('cumple con aviso')} cumplen con aviso · ${cuenta('no cumple')} no cumplen · ${cuenta('informe')} son un informe.**`, '');
   L.push('| # | Criterio | Resultado |', '| --- | --- | --- |');
   resultados.forEach(r => L.push(`| ${r.id} | ${r.titulo} | ${marca[r.estado]} ${r.estado} |`));

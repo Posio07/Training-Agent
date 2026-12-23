@@ -73,21 +73,19 @@ test('una salida desconocida falla', () => {
   assert.throws(() => AVISO.aplicarSalida({ id: 'x' }, apretado(), nuevo(apretado())), /desconocida/);
 });
 
-test('DEC-038 y DEC-037 paso 2: a 90 min las variantes más caras llenan el día y el cuádriceps falta por tiempo, no por R1: el aviso lo dice y "más tiempo" ayuda', () => {
-  const p = { sex: 'M', level: 'advanced', daysPerWeek: 4, division: 'classic_m', goal: 'bulk', tiempoDisponibleMin: 90 };
+test('un aviso con faltantes por R1 y por tiempo a la vez: dice las dos causas y "más tiempo" sigue siendo una salida', () => {
+  const p = { sex: 'M', level: 'advanced', daysPerWeek: 2, division: 'physique_m', goal: 'bulk', tiempoDisponibleMin: 120 };
   const g = nuevo(p);
-  const causas = g.plan.avisoUnico.sinCubrir.map(x => x.musculo + ':' + x.causa);
-  assert.deepEqual(causas, ['back:R1', 'shoulders:R1', 'quads:tiempo', 'glutes:tiempo']);
+  assert.deepEqual(g.plan.avisoUnico.sinCubrir.map(x => x.musculo + ':' + x.causa), ['chest:R1', 'back:tiempo', 'glutes:tiempo']);
   const a = AVISO.construirAviso(g.plan);
   assert.equal(a.soloR1, false);
   assert.equal(a.salidas[0].disponible, true); // más tiempo sí ayuda
 });
 
 test('un faltante solo por R1 también se puede aceptar: las sesiones afectadas son las que están en el tope por sesión', () => {
-  // 100 min y no 90: con las variantes unilaterales de la abducción (DEC-038, el doble de tiempo por serie) a 90 min el cuádriceps queda corto por tiempo y no solo por R1 (lo fija el test de arriba). A 100 min el aviso es el mismo que a 90 min antes de DEC-038: espalda, hombros y cuádriceps, solo R1.
-  const p = { sex: 'M', level: 'advanced', daysPerWeek: 4, division: 'classic_m', goal: 'bulk', tiempoDisponibleMin: 100 };
+  const p = { sex: 'F', level: 'advanced', daysPerWeek: 4, division: 'bikini_w', goal: 'bulk', laggingMuscles: ['quads', 'hamstrings', 'glutes'], tiempoDisponibleMin: 90 };
   const g = nuevo(p);
-  assert.deepEqual(g.plan.avisoUnico.sinCubrir.map(x => x.musculo + ':' + x.causa), ['back:R1', 'shoulders:R1', 'quads:R1']); // los mismos tres faltantes que el test original a 90 min, todos solo por R1
+  assert.deepEqual(g.plan.avisoUnico.sinCubrir.map(x => x.musculo + ':' + x.causa), ['glutes:R1']);
   const a = AVISO.construirAviso(g.plan);
   assert.ok(a.sesionesAfectadas.length > 0 && a.soloR1);
   assert.equal(a.salidas[0].disponible, false); // más tiempo no ayuda: sobra tiempo

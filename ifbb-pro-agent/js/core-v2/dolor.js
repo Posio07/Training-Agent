@@ -2,7 +2,7 @@
  * (docs/specs/validador-fase3.md, A4, A5 y A6; DEC-009, DEC-011, DEC-034).
  *
  * Reglas que dependen de lo que se registra durante la sesión, como funciones puras:
- *   - A5, back-off válido: un back-off pesa 90 % o menos del top set de esa sesión; si pesa igual o más, se guarda como serie de trabajo.
+ *   - A5, back-off válido: un back-off pesa menos que el top set de esa sesión; si pesa igual o más, se guarda como serie de trabajo (DEC-048).
  *   - A6, bandera de dolor por zona (lumbar, hombro, rodilla) con escala 0-10: marca con dolor sobre el umbral, se limpia con dos sesiones
  *     distintas seguidas sin pasarse, y a las 2 sesiones con dolor en 28 días se recomienda consultar a un profesional (DEC-011).
  *     Con la zona marcada, los ejercicios de demanda alta en esa zona no reciben top set ni progresión de carga, y se propone cambiarlos por
@@ -23,14 +23,13 @@
 
   /* ---------- A5: back-off válido ---------- */
 
-  // Un back-off es válido si pesa 90 % o menos del top set: 100 − la reducción de DEC-002 (BACKOFF_REDUCCION_PORCENTAJE).
+  // Un back-off es válido si pesa menos que el top set (DEC-048: sale el 90 % fijo de DEC-002, que no tenía fuente).
   function clasificarBackoff(pesoBackoff, pesoTopSet) {
-    const maximo = pesoTopSet * (100 - valor('BACKOFF_REDUCCION_PORCENTAJE')) / 100;
-    const valida = !(pesoTopSet > 0) || !(pesoBackoff > 0) || pesoBackoff <= maximo + 1e-9;
-    return { valida, tipo: valida ? 'backoff' : 'normal', maximo: pesoTopSet > 0 ? Math.round(maximo * 100) / 100 : null };
+    const valida = !(pesoTopSet > 0) || !(pesoBackoff > 0) || pesoBackoff < pesoTopSet;
+    return { valida, tipo: valida ? 'backoff' : 'normal' };
   }
 
-  // Las series registradas de UN ejercicio en UNA sesión: los back-offs que pesan más de lo permitido pasan a serie de trabajo (`normal`) y
+  // Las series registradas de UN ejercicio en UNA sesión: los back-offs que pesan lo mismo o más que el top set pasan a serie de trabajo (`normal`) y
   // el aviso lo dice. No muta las filas recibidas. Sin top set en la sesión no hay con qué comparar y no cambia nada.
   function corregirBackoffs(filas) {
     const tops = (filas || []).filter(f => f.setType === 'top' && f.weight > 0).map(f => f.weight);
@@ -40,7 +39,7 @@
       if (f.setType !== 'backoff' || !top) return f;
       const c = clasificarBackoff(f.weight, top);
       if (c.valida) return f;
-      avisos.push({ regla: 'A5', setNumber: f.setNumber, texto: `Un back-off debe pesar ${c.maximo} o menos (90 % del top set de ${top}); esta serie pesa ${f.weight} y se guarda como serie de trabajo.` });
+      avisos.push({ regla: 'A5', setNumber: f.setNumber, texto: `Un back-off va con menos peso que el top set (${top}); esta serie pesa ${f.weight} y se guarda como serie de trabajo.` });
       return Object.assign({}, f, { setType: 'normal' });
     });
     return { filas: out, avisos };

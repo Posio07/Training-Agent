@@ -92,20 +92,6 @@
       url: 'https://pubmed.ncbi.nlm.nih.gov/26175657/',
       type: 'Posicionamiento oficial de sociedad científica',
     },
-    ACSM_RT: {
-      id: 'ACSM_RT',
-      short: 'ACSM Position Stand: Progresión en entrenamiento de fuerza (2009)',
-      title: 'American College of Sports Medicine. Progression models in resistance training for healthy adults. Med Sci Sports Exerc 2009;41(3):687-708. Hipertrofia: 70-85 % 1RM, 8-12 repeticiones, descanso 1-3 min, 1-3 series por ejercicio en novatos y más en avanzados, periodización.',
-      url: 'https://pubmed.ncbi.nlm.nih.gov/19204579/',
-      type: 'Posicionamiento oficial de sociedad científica',
-    },
-    BICKEL_2011: {
-      id: 'BICKEL_2011',
-      short: 'Bickel, Cross & Bamman 2011 (Med Sci Sports Exerc)',
-      title: 'Bickel CS, Cross JM, Bamman MM. Exercise dosing to retain resistance training adaptations in young and older adults. Med Sci Sports Exerc 2011;43(7):1177-87. Variar la intensidad dentro de un mismo bloque de entrenamiento (series más pesadas y más livianas) mantiene las adaptaciones de fuerza con menor fatiga acumulada.',
-      url: 'https://pubmed.ncbi.nlm.nih.gov/21131862/',
-      type: 'Artículo revisado por pares',
-    },
     SPIERING_MANT_2021: {
       id: 'SPIERING_MANT_2021',
       short: 'Spiering et al. 2021 (J Strength Cond Res, mantenimiento)',
@@ -168,13 +154,6 @@
       title: 'EFSA Panel on Dietetic Products, Nutrition and Allergies (NDA). Scientific Opinion on Dietary Reference Values for water. EFSA Journal 2010;8(3):1459. Ingesta adecuada de agua TOTAL (agua de beber, otras bebidas y humedad de los alimentos): 2,0 L/día mujeres (P95 3,1 L) y 2,5 L/día hombres (P95 4,0 L), solo para clima moderado y actividad moderada (PAL 1,6). EFSA supone que el 20-30 % del agua total viene de los alimentos; no da una ingesta adecuada solo de bebidas ni una cifra de ajuste por sudor o ejercicio (solo dice que las pérdidas extremas hay que reponerlas). Texto completo leído en una copia institucional.',
       url: 'https://doi.org/10.2903/j.efsa.2010.1459',
       type: 'Agencia regulatoria',
-    },
-    ACSM_CARDIO: {
-      id: 'ACSM_CARDIO',
-      short: 'ACSM 2011: cantidad y calidad de ejercicio',
-      title: 'Garber CE et al. ACSM position stand: quantity and quality of exercise for developing and maintaining cardiorespiratory, musculoskeletal, and neuromotor fitness in apparently healthy adults. Med Sci Sports Exerc 2011;43(7):1334-59. ≥150 min/semana de cardio moderado para salud.',
-      url: 'https://pubmed.ncbi.nlm.nih.gov/21694556/',
-      type: 'Posicionamiento oficial de sociedad científica',
     },
     IFBB_RULES: {
       id: 'IFBB_RULES',
@@ -265,6 +244,13 @@
       title: 'Coleman M et al. Gaining more from doing less? The effects of a one-week deload period during supervised resistance training on muscular adaptations. PeerJ 2024;12:e16777. Se leyó el texto completo, sin material suplementario. Una semana sin entrenar: mismo músculo y menos ganancia de fuerza de piernas; no probó bajar el volumen.',
       url: 'https://pubmed.ncbi.nlm.nih.gov/38274324/',
       type: 'Ensayo aleatorizado',
+    },
+    SCHUMANN_2022: {
+      id: 'SCHUMANN_2022',
+      short: 'Schumann et al. 2022 (Sports Med, cardio y pesas juntos)',
+      title: 'Schumann M et al. Compatibility of Concurrent Aerobic and Strength Training for Skeletal Muscle Size and Function: An Updated Systematic Review and Meta-Analysis. Sports Med 2022;52(3):601-612. Se leyó el texto completo, sin material suplementario. 43 estudios en adultos sanos: el cardio no frenó la fuerza máxima ni el músculo; la fuerza explosiva sí bajó, más en la misma sesión.',
+      url: 'https://pubmed.ncbi.nlm.nih.gov/34757594/',
+      type: 'Revisión sistemática y metaanálisis',
     },
     PANCAR_2026: {
       id: 'PANCAR_2026',

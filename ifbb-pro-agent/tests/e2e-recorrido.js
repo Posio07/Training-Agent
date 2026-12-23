@@ -40,13 +40,13 @@ const { abrir, leer, leerSesion, CLAVE, CLAVE_VIEJA } = require('./e2e-comun.js'
   await irAEntreno();
   let p = await perfil();
   assert.equal(p.planGuardado.plan.sesiones.length, 4);
-  // criterios 1, 3 y 11: la capacidad se respeta, el top set es del patrón principal y el principal tiene 4 series o más
+  // criterios 1, 3 y 11: la capacidad se respeta, el top set es del patrón principal y el principal tiene 3 series o más
   p.planGuardado.plan.sesiones.forEach(s => assert.ok(s.minutos <= s.capacidadMin + 1e-9, 'criterio 1: ' + s.nombre));
   const diaSent = p.planGuardado.plan.sesiones.find(s => /sentadilla/.test(s.nombre));
   assert.equal(diaSent.ejercicios.find(e => e.topSet).patron, 'sentadilla', 'criterio 3');
-  assert.ok(diaSent.ejercicios.filter(e => e.patron === 'sentadilla').reduce((a, e) => a + e.series, 0) >= 4, 'criterio 11');
+  assert.ok(diaSent.ejercicios.filter(e => e.patron === 'sentadilla').reduce((a, e) => a + e.series, 0) >= 3, 'criterio 11');
   assert.ok(diaSent.ejercicios.some(e => e.varianteId === 'quads.squat_back'), 'criterio 10: el prioritario está en su día');
-  assert.ok(/3 sesiones × 50 min/.test(await page.textContent('#entreno')), 'la bandera de salud: cardio de 150 min');
+  assert.ok(/150 min por semana, en 3 sesiones o más/.test(await page.textContent('#entreno')), 'cardio de 150 min');
 
   // 2. Poco tiempo: aparece el aviso único; aceptar guarda la aceptación en el plan (criterio 8); cambiar el objetivo la hace caducar.
   await editar(() => page.fill('input[name="tiempoDisponibleMin"]', '35'));
@@ -61,7 +61,7 @@ const { abrir, leer, leerSesion, CLAVE, CLAVE_VIEJA } = require('./e2e-comun.js'
   // 3. Sesión de pierna: top set, A5 (back-off de más), A6 (dolor lumbar con su zona), registro por variante.
   await page.click('[data-toggle-day="1"]'); await page.click('#day-body-1 [data-start-session]'); await page.waitForSelector('.sm-exname');
   await hecha(0, 100, 5);
-  await page.fill('[data-sm-weight="1"]', '98'); await page.fill('[data-sm-reps="1"]', '8'); await page.click('[data-sm-done="1"]'); await page.waitForSelector('#sm-timer'); await page.click('#sm-timer-skip');
+  await page.fill('[data-sm-weight="1"]', '100'); await page.fill('[data-sm-reps="1"]', '8'); await page.click('[data-sm-done="1"]'); await page.waitForSelector('#sm-timer'); await page.click('#sm-timer-skip');
   assert.equal((await act()).exercises[0].sets[1].setType, 'normal', 'A5');
   await page.selectOption('[data-sm-zona]', 'lumbar'); await hecha(2, 85, 8, 8);
   assert.equal((await perfil()).painFlags.lumbar.marcada, true, 'A6');
