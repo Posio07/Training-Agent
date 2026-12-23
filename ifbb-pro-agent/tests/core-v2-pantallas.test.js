@@ -136,7 +136,7 @@ test('Entreno: el cardio muestra la meta de 150 min, y con la bandera de salud a
   const d = Object.assign({}, holgado, { goal: 'cut', healthGoal: true });
   const h = E.htmlEntreno({ datos: d, guardado: guardado(d) });
   assert.match(h, /150 min por semana, en 3 sesiones o más/); assert.match(h, /consulta a un médico/); assert.match(h, /búlgara/i);
-  const conAviso = E.avisosDelPlan({ avisos: { seguridad: [{ varianteId: 'quads.squat_back' }], prioritariosSinLugar: ['quads.leg_press'], funcionalesSinLugar: [{ sesion: 'Día 2', varianteId: 'functional.step_up', motivo: 'no cabe en el tiempo de la sesión' }], a2: [], topeExcedido: [] } });
+  const conAviso = E.avisosDelPlan({ avisos: { seguridad: [{ varianteId: 'quads.squat_back' }], prioritariosSinLugar: ['quads.leg_press'], funcionalesSinLugar: [{ sesion: 'Día 2', varianteId: 'functional.step_up', motivo: 'no cabe en el tiempo de la sesión' }], a2: [] } });
   assert.equal(conAviso.length, 3); conAviso.forEach(x => assert.ok(!/undefined|\[object/.test(x)));
 });
 
@@ -164,7 +164,7 @@ test('Entreno: no dice que sobra tiempo en los días que el aviso propone alarga
   comprobar(dias(d, g));
   comprobar(dias(d, AVISO.aplicarSalida(AVISO.construirAviso(g.plan).salidas.find(x => x.id === 'aceptar'), d, g, { ahora: '2026-11-14' }).planGuardado));
   // Si el problema es solo el tope de series por sesión, alargar no es una salida: el aviso no habla de tiempo y los minutos libres se muestran.
-  const r1 = { sex: 'F', level: 'advanced', daysPerWeek: 4, division: 'bikini_w', goal: 'bulk', laggingMuscles: ['quads', 'hamstrings', 'glutes'], tiempoDisponibleMin: 90 };
+  const r1 = { sex: 'M', level: 'intermediate', daysPerWeek: 6, division: 'classic_m', goal: 'bulk', laggingMuscles: ['glutes'], tiempoDisponibleMin: 60 };
   const gR1 = guardado(r1), avisoR1 = AVISO.construirAviso(gR1.plan);
   assert.ok(avisoR1.hay && avisoR1.salidas.find(x => x.id === 'mas-tiempo').disponible === false && avisoR1.sesionesAfectadas.length > 0, 'un aviso sin la salida de más tiempo');
   dias(r1, gR1).forEach((h, i) => { const s = gR1.plan.sesiones[i]; assert.equal(sobra(h), `sobran ${s.capacidadMin - s.minutos} min`, s.nombre); });

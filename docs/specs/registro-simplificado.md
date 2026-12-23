@@ -37,7 +37,7 @@ Base analizada: `main` en 388bde6, `ifbb-pro-agent/js/core-v2/registro.js` (83 r
 | FACTOR_PISO_MANTENIMIENTO | 0,5 | igual | SPIERING 1456 (33-66 % menos volumen) |
 | SERIES_MIN_POR_EJERCICIO | 2 | igual; E1 como mínimo por ejercicio | ACSM 865 |
 | SERIES_MIN_PATRON_PRINCIPAL | 4 | 3 | NSCA 1249 |
-| MAX_SERIES_POR_EJERCICIO | 5 | igual | NSCA 1250 (3-6) |
+| MAX_SERIES_POR_EJERCICIO | 5 | igual, sin excepciones (DEC-053, Propuesto) | NSCA 1250 (3-6); Amirthalingam 2017 (4-6) |
 | PESO_SERIE_INDIRECTA | 0,5 | igual | Pelland 2026, ya citado en el registro |
 | SUB_PATRONES_POR_MUSCULO | mapa | igual, E4; se presenta como equilibrio, no como exigencia de la evidencia | ACSM 866 (horizontal y vertical en el tren superior; en el mapa solo toca la espalda) |
 | ORDEN_POR_DEMANDA | sí | igual | NSCA 1218; KEOGH PDF 28; ACSM 855 |
@@ -122,7 +122,7 @@ Al salir el press banca, el día de empuje con lesión de hombro queda sin top s
 Las aperturas (`chest.fly_cable`, `chest.fly_pecdeck`) con lesión de hombro **no están aprobadas**: medir y proponer, sin implementar.
 
 ### Fase 3. Textos y prescripción por ejercicio
-Implementada, DEC-048 (Propuesto). A5 pasa a "menos peso que el top set".
+Implementada, DEC-048 (Aceptado). A5 pasa a "menos peso que el top set".
 
 INTENSIDAD_*, REPS_RANGO_* (quedan dos rangos: 6-12 y 8-15; vacuum y paseo del granjero llevan su etiqueta en el catálogo), PROGRESION_* y DESCARGA_*. Quitar PROGRESION_CARGA_TREN_INFERIOR.
 De DESCARGA_CAIDAS_DE_RENDIMIENTO_SESIONES se quita el número 2, pero se conserva adelantar la descarga por fatiga o bajo rendimiento. El intervalo de descarga se queda en 4-6 semanas (no pasa a 3 de carga y la 4.ª de descarga).
@@ -131,7 +131,7 @@ Quitar BACKOFF_REDUCCION_PORCENTAJE: el back-off pasa a ser serie de hipertrofia
 Corregir la frase de descarga de `textos.js`: con un valor distinto de 50 dice "reduce el volumen al X %", que significa otra cosa.
 
 ### Fase 4. Reparto
-Implementada, DEC-049 (Propuesto). Suma un día pesado por patrón y semana (NSCA p. 1241), que esta fase no preveía.
+Implementada, DEC-049 (Aceptado). Suma un día pesado por patrón y semana (NSCA p. 1241), que esta fase no preveía.
 
 Quitar SEPARACION_SENTADILLA_BISAGRA, MAX_DIAS_GRUPO_CHICO, UMBRAL_CUOTA_SUB_PATRON (sin umbral) y TOP_SET_SOLO_EN_DEFINICION (el top set existe en todas las fases). SERIES_MIN_PATRON_PRINCIPAL pasa a 3. El tope de 20 aplica a todos los músculos.
 FACTOR_NECESIDAD_DEFINICION **no** se toca en esta fase.
@@ -146,7 +146,7 @@ Referencia medida en memoria, sin el tope de 20 para todos ni los cambios de otr
 | Sesiones con 2 ejercicios lumbares altos | 0 | 0 |
 
 ### Fase 5. Cardio
-Implementada, DEC-050 (Propuesto). **El texto difiere de lo aprobado aquí abajo:** Schumann et al. 2022 no halló que el cardio reste fuerza máxima ni músculo, ni que importe el orden.
+Implementada, DEC-050 (Aceptado). **El texto difiere de lo aprobado aquí abajo:** Schumann et al. 2022 no halló que el cardio reste fuerza máxima ni músculo, ni que importe el orden.
 
 Meta única: 3 sesiones y 150 min por semana; el usuario reparte los minutos. Quitar CARDIO_SALUD_MINUTOS, CARDIO_DEFINICION_* y CARDIO_MANTENIMIENTO_*.
 Seguridad: quien declare presión alta, problema del corazón o síntomas, o no haya respondido el tamizaje de salud, se queda en 60-70 % y ve el aviso de consultar a un médico antes de subir. Reusar el tamizaje de `engine.js` si alcanza; si no, proponer.
@@ -161,6 +161,6 @@ Preguntar por el dolor a la mañana siguiente y comparar semana con semana. Quit
 Quitar FACTOR_NECESIDAD_DEFINICION en un PR propio, fácil de revertir. Emanuel lo prueba dos semanas en su plan. Medido junto con la fase 4: 35511 series, 192 planes con aviso, 510 músculos sin cubrir.
 
 ### Fase 8. Días por nivel
-Implementada, DEC-051 (Propuesto).
+Implementada, DEC-051 (Aceptado).
 
 Aceptar 2 días por semana (exige una división nueva de cuerpo completo) y recomendar días según el nivel. Quitar DIAS_POR_SEMANA_POR_DEFECTO.

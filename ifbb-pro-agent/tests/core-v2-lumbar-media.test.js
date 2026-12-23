@@ -1,5 +1,4 @@
-/* Tope de series de lumbar media por sesión (DEC-040), análogo a A2 (DEC-022) pero en series. Restricción dura del relleno, de la cuota, del traspaso del
- * tope por ejercicio y del ejercicio directo semanal; un patrón obligatorio entra aunque pase el tope y el aviso único lo dice. */
+/* Tope de series de lumbar media por sesión (DEC-040), análogo a A2 (DEC-022) pero en series. Restricción dura del relleno, de la cuota y del ejercicio directo semanal; un patrón obligatorio entra aunque pase el tope y el aviso único lo dice. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const R = require('../js/core-v2/registro.js');
@@ -16,6 +15,11 @@ const media = s => s.ejercicios.filter(e => (C.perfilArticularDe(e.varianteId).l
 // Los 360 planes son deterministas: se calculan una vez por valor del tope (el barrido es lo que más tarda).
 const memo = {};
 const barrido = () => memo[TOPE()] || (memo[TOPE()] = profiles.flatMap(p => [3, 4, 5, 6].map(d => ({ p, d, pl: REP.generarPlan(Object.assign({}, p, { daysPerWeek: d })) }))));
+// Con el tope de 5 series por ejercicio (DEC-053) y sin lesiones ninguna sesión llega a 8 de lumbar media: el tope solo decide con rodilla lesionada, que quita
+// las variantes de cuádriceps y manda más series al glúteo y a la bisagra. Los tests de "el tope decide" usan este barrido.
+const memoRodilla = {};
+const barridoRodilla = () => memoRodilla[TOPE()] || (memoRodilla[TOPE()] = profiles.flatMap(p => [2, 3, 4, 5, 6].map(d => ({ p, d, pl: REP.generarPlan(Object.assign({}, p, { daysPerWeek: d, injuryZones: ['knee'] })) }))));
+const sesionesRodilla = () => barridoRodilla().flatMap(({ pl }) => pl.sesiones.map(s => ({ pl, s })));
 const sesiones = () => barrido().flatMap(({ p, d, pl }) => pl.sesiones.map(s => ({ p, d, pl, s })));
 
 test('DEC-040: el tope es un parámetro del registro análogo a A2: 8 series, implementada, E4, con revisión pendiente del investigador', () => {
@@ -36,9 +40,9 @@ test('DEC-040: en los 360 planes ninguna sesión pasa de 8 series de lumbar medi
 });
 
 test('DEC-040: el tope se lee del registro y decide ejercicios: sin tope (100) hay sesiones sobre 8 series de media y el plan cambia', () => {
-  const huella = () => JSON.stringify(barrido().map(({ pl }) => pl.sesiones.map(s => s.ejercicios.map(e => e.varianteId + e.series))));
+  const huella = () => JSON.stringify(barridoRodilla().map(({ pl }) => pl.sesiones.map(s => s.ejercicios.map(e => e.varianteId + e.series))));
   const con = huella();
-  const sinTope = conTope(100, () => ({ h: huella(), sobre: sesiones().filter(({ s }) => media(s) > 8).length }));
+  const sinTope = conTope(100, () => ({ h: huella(), sobre: sesionesRodilla().filter(({ s }) => media(s) > 8).length }));
   assert.notEqual(con, sinTope.h);
   assert.ok(sinTope.sobre > 10, `sin tope hay ${sinTope.sobre} sesiones sobre 8`);
   assert.equal(huella(), con, 'al restaurar el parámetro el plan vuelve a ser el mismo');
@@ -91,9 +95,9 @@ test('DEC-040: el relleno no suma series de lumbar media por encima del tope: co
 });
 
 test('DEC-040: la causa "lumbar media" aparece como causa de un músculo sin cubrir y el aviso la explica (no se confunde con falta de tiempo)', () => {
-  conTope(2, () => {
-    const caso = barrido().find(({ pl }) => ((pl.avisoUnico || {}).sinCubrir || []).some(x => x.causa === 'lumbar media'));
-    assert.ok(caso, 'con tope 2 algún músculo queda sin cubrir por el tope de lumbar media');
+  conTope(8, () => {
+    const caso = barridoRodilla().find(({ pl }) => ((pl.avisoUnico || {}).sinCubrir || []).some(x => x.causa === 'lumbar media'));
+    assert.ok(caso, 'con rodilla lesionada algún músculo queda sin cubrir por el tope de lumbar media');
     const a = AVISO.construirAviso(caso.pl);
     assert.ok(a.lineas.some(l => /tope de series de lumbar media/.test(l)), a.lineas.join(' | '));
   });
@@ -113,10 +117,10 @@ test('DEC-040: el plan guardado lleva el aviso (crearPlan con el tope forzado)',
 });
 
 test('DEC-040: el tope es inclusivo: una sesión puede llegar a exactamente 8 series de lumbar media (el tope limita lo que está por encima, no lo que lo alcanza)', () => {
-  const exactas = sesiones().filter(({ s }) => media(s) === TOPE());
+  const exactas = sesionesRodilla().filter(({ s }) => media(s) === TOPE());
   assert.ok(exactas.length > 0, 'ninguna sesión llega a 8: el tope sería de 7');
   // Y con el tope en 7 esas sesiones ya no existen: el límite se mueve con el parámetro.
-  conTope(7, () => assert.equal(sesiones().filter(({ s }) => media(s) > 7).length, 0));
+  conTope(7, () => assert.equal(sesionesRodilla().filter(({ s }) => media(s) > 7).length, 0));
 });
 
 test('DEC-040: si el tope impide cubrir un sub-patrón de la cuota, el aviso lo dice con la causa "lumbar media" (no con falta de tiempo)', () => {

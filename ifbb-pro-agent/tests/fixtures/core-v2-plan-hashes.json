@@ -1,5 +1,5 @@
 {
-  "versionMotor": "core-v2.9",
+  "versionMotor": "core-v2.11",
   "perfiles": {
     "oscar_cut_classic_5d": {
       "activity": "moderate",
@@ -166,15 +166,15 @@
     }
   },
   "cases": {
-    "oscar_cut_classic_5d": "4bd5195d0a827c7034990f665830c47cae487f8a87a9c1808895d10bdddd161b",
-    "novice_bulk_physique_4d": "cfd5f2c4d3625c214dcdfbe7d9f7ec63f10c199d7da8a2dc2ae76778f3c65048",
-    "wellness_maintain_5d": "9a273cb320968c5638355e17f81b091eafaf5ba6a9bf917a9fdb939fc65e1e0a",
-    "general_cut_3d": "14503925c9f49609090f57ee7c35daf98175c06e289beca02ed8e5d302866717",
-    "bb_bulk_advanced_6d": "e08e2b68e6598482b7bcbf8f9f1ea69979804f34efc5b823fd046bf4a2dc7c0b",
-    "bikini_cut_lagging_4d": "bf7091300ccb36763259bbf5c31c2645b71735d1b17fc89ff2dc625e232998d5",
-    "emanuel_legs_cut_4d": "43bb4d36f4cdd9fff41a2f09d9433b657e1e0918eca50132e5817f2e5f1d4c59",
-    "figure_maintain_novice_3d": "d1c26c1d70013cc92cffbfe18afbf4a1a52ff018c71f0eea718715603f42e8ba",
-    "physique_cut_adv_lag_5d": "5e621a539dfac4a5f95e3917244c6828583ceae44f4c05865e2648ab69c42a8e",
-    "physique_w_bulk_6d": "5074f184a490c8c9b6e473f9d912a4ac4ec88ea80dc089573f399829b08b2686"
+    "oscar_cut_classic_5d": "1468bda5419c249c6c28fded399839cf9d0d197f9894ef5bb2f69c445c9f690d",
+    "novice_bulk_physique_4d": "588fbfbdad8787282e40b2e62055babd018d9e155e854239c89944cc0923af86",
+    "wellness_maintain_5d": "8e37a558843969af1b42bd762a0e2d43547752af260982a7cc169c2651dbf502",
+    "general_cut_3d": "e848721e0faf35c4550d71ff38ab6f133103c6a55587359bd22e3de278da7ef1",
+    "bb_bulk_advanced_6d": "e9226e1b47624c604cdbbd2c09b1582b683b5ac0b33327fe132c7899b75bdc21",
+    "bikini_cut_lagging_4d": "39f955c8fbc668111841db7b8c89fa1ca3ae65bb5608f3eda3d521a0397d59a5",
+    "emanuel_legs_cut_4d": "1aef296f56ceddb36a6ff992142fd456f6f4c4db2371c5c517740e822292cafd",
+    "figure_maintain_novice_3d": "b7079304591627241771278376fe23afb3bdaf833b44617ffc97524e7fc76795",
+    "physique_cut_adv_lag_5d": "b73dfd0d3d6a99d111962912d984c9a88cd12407c219ae5f4e00c771b4ab19e5",
+    "physique_w_bulk_6d": "a509310c7a729d44f6c1439b71f8a38b697dceeaefd224ece1ae9cb984819687"
   }
 }

@@ -289,6 +289,7 @@
     //   3 redundancia: la cobertura marginal, necesidad sin cubrir por segundo (DEC-039; más es menos redundante: lo que ya cubre la sesión no suma) ·
     //   4 tiempo por serie y, a igual tiempo, menor demanda lumbar del perfil de la Fase 3 (no se crea otra regla de fatiga).
     // La evidencia solo ordena candidatos ya factibles: no mueve pesos ni relaciones (regla 4 de CLAUDE.md).
+    const TOPE = valor('MAX_SERIES_POR_EJERCICIO');
     const ORDEN_EVIDENCIA = valor('ORDEN_EVIDENCIA');
     const NIVEL_LUMBAR = ['baja', 'media', 'alta'];
     const claveDecision = (v, redundancia) => ({
@@ -317,16 +318,18 @@
       return { ok: true, util, seg, porSegundo: util / seg, excedeR1 };
     }
     // ¿Puede la variante entrar como ejercicio nuevo en la sesión? Patrón libre, A3, grupo compatible y A2.
+    // Una segunda variante del mismo patrón entra solo cuando las que hay ya llegaron al tope por ejercicio (DEC-053).
+    const patronOcupado = (ses, v) => ses.ejercicios.some(ex => ex.v.patron === v.patron && (ex.v.id === v.id || cat.grupoDe(ex.v.id) !== cat.grupoDe(v.id) || ex.series < TOPE));
     function puedeEntrar(ses, v) {
       const g = cat.grupoDe(v.id);
-      if (ses.patrones.has(v.patron) || fueraDeSuDia(ses, v.patron)) return false;
+      if (patronOcupado(ses, v) || fueraDeSuDia(ses, v.patron)) return false;
       if (!ses.spec.grupos.includes(g)) return false;
       if (bloqueaA2(ses, v)) return false; // A2
       return true;
     }
     function movimientos(ses) {
       const movs = [];
-      ses.ejercicios.forEach(ex => movs.push({ ex, v: ex.v, series: 1, nuevo: false }));
+      ses.ejercicios.filter(ex => ex.series < TOPE).forEach(ex => movs.push({ ex, v: ex.v, series: 1, nuevo: false }));
       candidatas.forEach(v => {
         if (!puedeEntrar(ses, v)) return;
         movs.push({ v, series: valor('SERIES_MIN_POR_EJERCICIO'), nuevo: true });
@@ -396,50 +399,6 @@
         sumar(mejor.ses, mejor.mov.ex, 1);
       }
       permitirExceso = false; // tras un movimiento vuelve la restricción estricta
-    }
-
-    // Paso 5 (cierre) · tope de series por ejercicio y sesión (DEC-031; el excedente en dos pasos, DEC-037 punto 4). El excedente pasa, en orden, (a) a otra
-    // variante del mismo patrón y, si no hay o no cabe, (b) a otro ejercicio del MISMO músculo que entre en la sesión (tiempo, R1, A2, A3 y grupos de la
-    // sesión). Mover series a otro día del split queda fuera (cambia el reparto semanal). Si no hay destino, el excedente se queda y el aviso lo dice:
-    // el volumen no se recorta. Dentro de cada paso el orden es el de decisión del relleno: evidencia primero; en (a) sigue la variedad entre días
-    // (menos usada) y la preferida, y en ambos el menor tiempo y la menor demanda lumbar. Es el único caso en que una sesión lleva dos variantes del
-    // mismo patrón (cláusula de DEC-006 que DEC-031 reemplaza desde el corte).
-    avisos.topeExcedido = [];
-    if (!(opciones && opciones.sinTopePorEjercicio)) {
-      const TOPE = valor('MAX_SERIES_POR_EJERCICIO'), MIN = valor('SERIES_MIN_POR_EJERCICIO');
-      const claveTope = v => claveDecision(v, 0);
-      sesiones.forEach(ses => {
-        ses.ejercicios.slice().forEach(ex => {
-          if (ex.series <= TOPE) return;
-          const g = cat.grupoDe(ex.v.id);
-          const mismoPatron = candidatas.filter(v => v.patron === ex.v.patron && v.id !== ex.v.id && cat.grupoDe(v.id) === g && !ses.ejercicios.some(e => e.v.id === v.id)
-            && !fueraDeSuDia(ses, v.patron) && !bloqueaA2(ses, v))
-            .sort((a, b) => (claveTope(a).evidencia - claveTope(b).evidencia) || (uso[a.id] || 0) - (uso[b.id] || 0) || (b.preferida ? 1 : 0) - (a.preferida ? 1 : 0) || comparar(claveTope(a), claveTope(b)));
-          const otroEjercicio = candidatas.filter(v => v.patron !== ex.v.patron && cat.grupoDe(v.id) === g && puedeEntrar(ses, v))
-            .sort((a, b) => comparar(claveTope(a), claveTope(b)));
-          for (const v of mismoPatron.concat(otroEjercicio)) {
-            if (ex.series <= TOPE) break;
-            const nuevas = Math.min(TOPE, Math.max(ex.series - TOPE, MIN));
-            if (ex.series - nuevas < MIN) continue;
-            const dSeg = nuevas * (segSerie(v) - segSerie(ex.v));
-            if (!lumbarMedia(ex.v.id) && pasaLumbarMedia(ses, v, nuevas)) continue; // DEC-040: el traspaso no puede pasar el tope de lumbar media (entre dos de lumbar media el total no cambia)
-            if (ses.seg + dSeg > ses.capacidadSeg + EPS) continue;
-            const wo = ex.pesos, wn = pesos[v.id], delta = {};
-            Object.keys(wo).forEach(m => { delta[m] = (delta[m] || 0) - wo[m] * nuevas; });
-            Object.keys(wn).forEach(m => { delta[m] = (delta[m] || 0) + wn[m] * nuevas; });
-            if (Object.keys(delta).some(m => delta[m] > EPS && (ses.frac[m] || 0) + delta[m] > Math.max(R1, ses.frac[m] || 0) + EPS)) continue; // R1: no se sube un músculo por encima del tope
-            ex.series -= nuevas;
-            Object.keys(delta).forEach(m => { ses.frac[m] = (ses.frac[m] || 0) + delta[m]; cubierto[m] += delta[m]; });
-            ses.seg += dSeg;
-            const nuevo = { v, series: nuevas, topSet: false, pesos: wn };
-            ses.ejercicios.splice(ses.ejercicios.indexOf(ex) + 1, 0, nuevo);
-            ses.patrones.add(v.patron);
-            if (lumbarAlta(v.id)) ses.nLumbarAlta++;
-            uso[v.id] = (uso[v.id] || 0) + 1;
-          }
-          if (ex.series > TOPE) avisos.topeExcedido.push({ sesion: ses.nombre, varianteId: ex.v.id, series: ex.series, motivo: 'no hay otra variante del patrón ni otro ejercicio del músculo que quepa (tiempo, R1, A2 o A3)' });
-        });
-      });
     }
 
     // Tope de lumbar media (DEC-040): lo que la estructura (patrones obligatorios, prioritarios, funcionales) mete en una sesión no se descarta por el tope, que

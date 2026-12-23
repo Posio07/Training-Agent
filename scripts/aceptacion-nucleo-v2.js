@@ -204,21 +204,14 @@ function evaluar(filas, ctx) {
     }));
     crit(12, 'Todo grupo del perfil tiene por semana un ejercicio directo con 2 series o más, o el aviso único lo dice (DEC-029)', v, { sobre: `${T * REP.MUSCULOS.length} grupo-planes (${avisados} con aviso)` });
   }
-  // 13. Ningún ejercicio pasa de 5 series en una sesión, salvo que no haya otra variante del patrón ni otro ejercicio del músculo que quepa; el volumen total no baja (DEC-031, DEC-037).
+  // 13. Ningún ejercicio pasa de 5 series en una sesión, sin excepciones (DEC-053).
   {
-    const TOPE = REG.valor('MAX_SERIES_POR_EJERCICIO'), v = []; let sobre = 0, vol1 = 0, vol0 = 0;
-    filas.forEach(f => {
-      f.pl.sesiones.forEach(s => s.ejercicios.forEach(e => {
-        if (e.series <= TOPE) return; sobre++;
-        const dicho = (f.pl.avisos.topeExcedido || []).some(x => x.sesion === s.nombre && x.varianteId === e.varianteId);
-        if (!dicho) v.push(`${nombrePlan(f)} · ${s.nombre}: ${e.varianteId} con ${e.series} series sin aviso`);
-      }));
-      vol1 += f.pl.sesiones.reduce((a, s) => a + s.series, 0);
-      const sin = REP.generarPlan(Object.assign({}, f.p, { daysPerWeek: f.d }), { sinTopePorEjercicio: true });
-      vol0 += sin.sesiones.reduce((a, s) => a + s.series, 0);
-    });
-    if (vol1 < vol0 - EPS) v.push(`el volumen total baja: ${vol1} series con el tope frente a ${vol0} sin él`);
-    crit(13, 'Ningún ejercicio pasa de 5 series en una sesión, salvo que no haya otra variante del patrón ni otro ejercicio del músculo que quepa; el volumen total no baja (DEC-031, DEC-037)', v, { sobre: `${filas.reduce((a, f) => a + f.pl.sesiones.reduce((b, s) => b + s.ejercicios.length, 0), 0)} ejercicios (${sobre} con más de ${TOPE} series, todos avisados si la lista de incumplimientos está vacía); volumen: ${vol1} series con el tope, ${vol0} sin él. Salvedad: que un ejercicio avisado de verdad no tenga otra variante del patrón que quepa lo declara el reparto ("avisos.topeExcedido"); esta prueba no lo recalcula` });
+    const TOPE = REG.valor('MAX_SERIES_POR_EJERCICIO'), v = []; let n = 0;
+    filas.forEach(f => f.pl.sesiones.forEach(s => s.ejercicios.forEach(e => {
+      n++;
+      if (e.series > TOPE) v.push(`${nombrePlan(f)} · ${s.nombre}: ${e.varianteId} con ${e.series} series`);
+    })));
+    crit(13, `Ningún ejercicio pasa de ${TOPE} series en una sesión (DEC-053)`, v, { sobre: `${n} ejercicios` });
   }
   // 14. No queda ningún número fuera del registro ni código muerto: lo calcula `revisarCodigo` (lectura del código), no el barrido.
   out.push(Object.assign({ id: 14, titulo: 'No queda ningún número fuera del registro ni código muerto' }, c.codigo || { estado: 'informe', resumen: 'no evaluado', detalle: [] }));

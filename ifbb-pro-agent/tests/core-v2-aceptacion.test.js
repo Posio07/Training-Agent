@@ -60,9 +60,7 @@ test('los criterios que regeneran planes fallan si se rompe la función que prue
     REP.generarPlan = (p, o) => { const x = guardar.g(p, o); if (p.prioritarios) x.sesiones.forEach(s => { s.ejercicios = s.ejercicios.filter(e => !p.prioritarios.includes(e.varianteId)); }); return x; };
     assert.equal(estado(fresco(), 10), 'no cumple', 'un prioritario no aparece');
     REP.generarPlan = (p, o) => { const x = guardar.g(p, o); if (!o) x.sesiones[0].ejercicios.forEach(e => { e.series = 8; }); return x; };
-    assert.equal(estado(fresco(), 13), 'no cumple', 'ejercicios de más de 5 series sin aviso');
-    REP.generarPlan = (p, o) => { const x = guardar.g(p, o); if (o && o.sinTopePorEjercicio) x.sesiones[0].series += 50; return x; };
-    assert.equal(estado(fresco(), 13), 'no cumple', 'el tope baja el volumen total');
+    assert.equal(estado(fresco(), 13), 'no cumple', 'ejercicios de más de 5 series');
   } finally { SES.sesionConTiempo = guardar.s; PLAN.aceptacionVigente = guardar.v; REP.generarPlan = guardar.g; PLAN.regenerar = guardar.r; }
 });
 

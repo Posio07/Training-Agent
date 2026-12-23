@@ -147,7 +147,7 @@ Salvo el preprint, se consultaron resúmenes y no los textos completos. Por eso 
 
 | Regla | Fuente |
 | --- | --- |
-| R1 | [Remmert et al., meta-regresiones del volumen por sesión (preprint sin revisión por pares, SportRχiv)](https://sportrxiv.org/index.php/server/preprint/view/537) |
+| R1 | [Remmert et al. 2026, Sports Med, revisado por pares](https://doi.org/10.1007/s40279-026-02590-6) (leído en resumen; antes se citaba su [preprint](https://sportrxiv.org/index.php/server/preprint/view/537)) |
 | R1, R2 | [Pelland et al. 2026, dosis-respuesta del volumen semanal y la frecuencia (resumen)](https://train.fitness/personal-trainer-blogs/not-all-sets-are-created-equal) |
 | R2, R4 | [ACSM 2026, postura sobre prescripción del entrenamiento de fuerza (resumen)](https://recmanagement.com/articles/155711/acsm-unveils-landmark-2026-resistance-training-guidelines) · [tabla de recomendaciones ACSM 2026 vs 2009](https://exrx.net/WeightTraining/Guidelines.html) |
 | R3 | [FAPESP: la progresión óptima de volumen no está definida (estudio de 20% vs 120% en curso)](https://bv.fapesp.br/en/bolsas/223465/URL) · [Gabbett, ratio de carga aguda/crónica](https://research.usq.edu.au/item/q6y98/workload-monitoring-and-athlete-management) |

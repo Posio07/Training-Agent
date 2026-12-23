@@ -91,26 +91,6 @@ test('DEC-037 punto 5: la evidencia no mueve pesos ni relaciones: el conteo frac
   assert.equal(REP.pesosDe(C, 'quads.squat_back').glutes, 0.5);
 });
 
-/* ---------- Excedente del tope en dos pasos ---------- */
-
-test('DEC-037 punto 4: el excedente del tope pasa a otra variante del patrón (a) o a otro ejercicio del mismo músculo (b), nunca de grupo ni de día; el volumen no se recorta', () => {
-  let a = 0, b = 0;
-  profiles.forEach(p => [3, 4, 5, 6].forEach(d => {
-    const q = Object.assign({}, p, { daysPerWeek: d });
-    const sin = REP.generarPlan(q, { sinTopePorEjercicio: true }), con = REP.generarPlan(q);
-    con.sesiones.forEach((s, i) => {
-      assert.equal(s.series, sin.sesiones[i].series, `${p.level} ${d} días ${s.nombre}: el volumen no se recorta ni se mueve de día`);
-      const antes = new Set(sin.sesiones[i].ejercicios.map(e => e.varianteId));
-      s.ejercicios.filter(e => !antes.has(e.varianteId)).forEach(e => {
-        const origen = sin.sesiones[i].ejercicios.find(x => x.series > R.valor('MAX_SERIES_POR_EJERCICIO') && x.grupo === e.grupo);
-        assert.ok(origen, `${s.nombre}: ${e.nombre} aparece sin un excedente de su grupo`);
-        if (origen.patron === e.patron) a++; else b++;
-      });
-    });
-  }));
-  assert.ok(a > 0 && b > 0, `(a) ${a} y (b) ${b}: los dos pasos se usan`);
-});
-
 /* ---------- Orden del relleno y cuota con 2 series (DEC-039; los interruptores se quitaron en DEC-043) ---------- */
 
 // Cambia un valor del registro durante `fn` y lo restaura.
