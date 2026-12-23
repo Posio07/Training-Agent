@@ -91,7 +91,7 @@ Criterios de `docs/specs/nucleo-v2.md` ("Criterios de aceptación") evaluados so
 
 ## 14. No queda ningún número fuera del registro ni código muerto
 
-**✅ cumple.** 0 número(s) de entrenamiento fuera del registro (no cuentan 0, 1, 2, 100, las conversiones de unidad, las tolerancias ni la interfaz); 0 exportación(es) que nadie usa y 30 que solo usan los tests: 0 declaradas para borrar en el corte (B-057), 30 que prueban comportamiento real y se conservan, 0 sin declarar. Es una lectura automática: son candidatos, no veredictos.
+**✅ cumple.** 0 número(s) de entrenamiento fuera del registro (no cuentan 0, 1, 2, 100, las conversiones de unidad, las tolerancias ni la interfaz); 0 exportación(es) que nadie usa y 29 que solo usan los tests: 0 declaradas para borrar en el corte (B-057), 29 que prueban comportamiento real y se conservan, 0 sin declarar. Es una lectura automática: son candidatos, no veredictos.
 
 - por archivo: 
 - solo tests: ifbb-pro-agent/js/core-v2/almacen.js: `CLAVE`
@@ -99,7 +99,6 @@ Criterios de `docs/specs/nucleo-v2.md` ("Criterios de aceptación") evaluados so
 - solo tests: ifbb-pro-agent/js/core-v2/catalogo.js: `variantesDePatron`
 - solo tests: ifbb-pro-agent/js/core-v2/dolor.js: `clasificarBackoff`
 - solo tests: ifbb-pro-agent/js/core-v2/dolor.js: `aplicarLectura`
-- solo tests: ifbb-pro-agent/js/core-v2/dolor.js: `zonasMarcadas`
 - solo tests: ifbb-pro-agent/js/core-v2/pantallas/entreno.js: `avisosDelPlan`
 - solo tests: ifbb-pro-agent/js/core-v2/pantallas/progreso.js: `variantesRegistradas`
 - solo tests: ifbb-pro-agent/js/core-v2/pantallas/progreso.js: `puntosDeFuerza`
@@ -112,9 +111,9 @@ Criterios de `docs/specs/nucleo-v2.md` ("Criterios de aceptación") evaluados so
 - solo tests: ifbb-pro-agent/js/core-v2/pantallas/sesion.js: `htmlSerie`
 - solo tests: ifbb-pro-agent/js/core-v2/pantallas/sesion.js: `htmlEjercicioSesion`
 - solo tests: ifbb-pro-agent/js/core-v2/pantallas/sesion.js: `htmlResumen`
-- solo tests: ifbb-pro-agent/js/core-v2/pantallas/sesion.js: `platesForWeight`
 - solo tests: ifbb-pro-agent/js/core-v2/pantallas/sesion.js: `parseRestSeconds`
 - solo tests: ifbb-pro-agent/js/core-v2/plan.js: `CAMPOS`
+- solo tests: ifbb-pro-agent/js/core-v2/progresion.js: `siguientePeso`
 - solo tests: ifbb-pro-agent/js/core-v2/registro.js: `REGLAS`
 - solo tests: ifbb-pro-agent/js/core-v2/registro.js: `PARAMETROS`
 - solo tests: ifbb-pro-agent/js/core-v2/reparto.js: `SPLITS`

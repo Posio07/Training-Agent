@@ -9,7 +9,7 @@ const IDS = () => ['TOP_SET_PORCENTAJE_1RM'].concat(R.REGLAS.filter(r => /^(INTE
 
 test('DEC-048: los tres textos dicen lo decidido', () => {
   assert.equal(T.intensidad(), 'Ejercicios principales en 6-12 repeticiones y el resto en 8-15, con cerca del 67-80 % de tu máximo (1RM) y 2-3 repeticiones en reserva (RIR). Si el ejercicio lleva top set, esa primera serie va cerca del 85 %.');
-  assert.equal(T.progresion(), 'Elige un número de repeticiones dentro del rango. Cuando en la última serie hagas 2 o más por encima de ese número, en 2 sesiones seguidas, con buena técnica y sin llegar al fallo, sube la carga entre 2,5 y 10 % (menos en el tren superior).');
+  assert.equal(T.progresion(), 'Elige un número de repeticiones dentro del rango. Cuando en la última serie hagas 2 o más por encima de ese número, en 2 sesiones seguidas, con buena técnica y sin llegar al fallo, sube la carga entre 2,5 y 10 % (menos en el tren superior). En cada ejercicio, la app usa el número más alto que permite hacerlo sin salir del rango.');
   assert.equal(T.descarga(), 'Cada 4-6 semanas, o antes si baja tu rendimiento o acumulas mucha fatiga, puedes hacer una semana con la mitad de las series y el mismo peso. Es una recomendación, no una obligación.');
 });
 

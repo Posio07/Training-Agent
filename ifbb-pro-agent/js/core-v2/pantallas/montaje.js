@@ -4,7 +4,7 @@
  *
  * `ctx`: { almacen: el estado de `core-v2/almacen.js` (`{ profiles, activeId }`), guardar(almacen), ahora() → 'AAAA-MM-DD', id() → texto,
  *          aviso(texto), reloj() → ms, sesionActivaId() → id de la sesión en curso o null, confirmar(mensaje) → booleano o promesa,
- *          pantallaBloqueo(raiz, perfil, salud), alIniciarSesion(indice, perfil, minutos), vista: la pantalla a mostrar ('perfil' | 'plan' |
+ *          pantallaBloqueo(raiz, perfil, salud), alIniciarSesion(indice, perfil, minutos), alCambiarDatos(perfil, datosAnteriores), vista: la pantalla a mostrar ('perfil' | 'plan' |
  *          'progreso'), editandoId: el perfil que abre el formulario, navegar(vista, id): quién manda en la navegación }.
  * `vista` y `navegar` existen porque la app tiene su propia barra de pestañas: con `navegar`, cambiar de pantalla desde acá (guardar el perfil,
  * cancelar) se delega en el anfitrión, que cambia de pestaña y vuelve a montar con la `vista` que corresponde. Sin `navegar`, la navegación es
@@ -13,9 +13,9 @@
  * (síntomas, o condición más sedentarismo, sin autorización médica; o lesiones sin autorización profesional), el plan no se muestra y se llama a
  * esta función. El almacenamiento lo pone quien monta. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../knowledge.js'), require('../../engine.js'), require('../plan.js'), require('../almacen.js'), require('../aviso.js'), require('./perfil.js'), require('./entreno.js'), require('./progreso.js'), require('./comun.js'));
-  else root.CORE_V2_MONTAJE = factory(root.KNOWLEDGE, root.ENGINE, root.CORE_V2_PLAN, root.CORE_V2_ALMACEN, root.CORE_V2_AVISO, root.CORE_V2_PERFIL, root.CORE_V2_ENTRENO, root.CORE_V2_PROGRESO, root.CORE_V2_COMUN);
-})(typeof self !== 'undefined' ? self : this, function (K, ENGINE, PLAN, ALMACEN, AVISO, PERFIL, ENTRENO, PROGRESO, COMUN) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../knowledge.js'), require('../../engine.js'), require('../plan.js'), require('../almacen.js'), require('../aviso.js'), require('./perfil.js'), require('./entreno.js'), require('./progreso.js'), require('./comun.js'), require('./sesion.js'), require('../descarga.js'));
+  else root.CORE_V2_MONTAJE = factory(root.KNOWLEDGE, root.ENGINE, root.CORE_V2_PLAN, root.CORE_V2_ALMACEN, root.CORE_V2_AVISO, root.CORE_V2_PERFIL, root.CORE_V2_ENTRENO, root.CORE_V2_PROGRESO, root.CORE_V2_COMUN, root.CORE_V2_SESION_PANTALLA, root.CORE_V2_DESCARGA);
+})(typeof self !== 'undefined' ? self : this, function (K, ENGINE, PLAN, ALMACEN, AVISO, PERFIL, ENTRENO, PROGRESO, COMUN, SESION_PANTALLA, DESCARGA) {
   'use strict';
   const { esc } = COMUN;
 
@@ -73,8 +73,10 @@
         let mensaje = 'Perfil guardado';
         if (editando) {
           // El plan guardado solo se regenera si cambió algo de lo que lo define (paso 3.1).
+          const antes = editando.data;
           const regenerado = ALMACEN.actualizarDatos(editando, r.datos, { planId: ctx.id(), ahora: ctx.ahora() });
           if (regenerado && editando.planGuardado.cambioPorLesion) mensaje = 'Perfil guardado. Tu plan cambió por la lesión: revísalo en Entreno.';
+          if (ctx.alCambiarDatos) ctx.alCambiarDatos(editando, antes); // DEC-056: el ajuste de la dieta
           alm.activeId = editando.id;
         } else {
           const p = ALMACEN.crearPerfil(r.datos, { id: ctx.id(), planId: ctx.id(), ahora: ctx.ahora() });
@@ -98,12 +100,17 @@
       // no traer `health` (por ejemplo, uno importado) y el tamizaje lo necesita armado.
       const salud = ENGINE.computeHealthScreen(ENGINE.normalizeProfile(p.data));
       if (salud.blocked) { raiz.innerHTML = ''; ctx.pantallaBloqueo(raiz, p, salud); return; }
-      raiz.innerHTML = `<div id="entreno">${ENTRENO.htmlEntreno({ datos: p.data, workouts: p.workouts, guardado: p.planGuardado, siguiente: ctx.siguiente ? ctx.siguiente(p) : 0 })}</div>`;
+      raiz.innerHTML = `<div id="entreno">${ENTRENO.htmlEntreno({ datos: p.data, workouts: p.workouts, guardado: p.planGuardado, avisoDescarga: DESCARGA.avisoDeDescarga(p, ctx.ahora()), sugerencias: p.planGuardado.plan.sesiones.map((s, i) => SESION_PANTALLA.sugerenciasDelDia(p, i, ctx.ahora())), siguiente: ctx.siguiente ? ctx.siguiente(p) : 0 })}</div>`;
       const regenerar = () => { p.planGuardado = PLAN.regenerar(p.data, { id: ctx.id(), ahora: ctx.ahora() }); p.updatedAt = ctx.ahora(); guardar(); ctx.aviso('Plan regenerado'); renderPlan(); };
       raiz.querySelectorAll('[data-regenerar], [data-aplicar-version]').forEach(b => b.onclick = regenerar);
       // DEC-046: "Ahora no" calla la pregunta hasta la próxima versión del generador; "Entendido" cierra el aviso del cambio por lesión.
       raiz.querySelectorAll('[data-ahora-no]').forEach(b => b.onclick = () => { p.planGuardado.ahoraNo = PLAN.VERSION_MOTOR; guardar(); renderPlan(); });
       raiz.querySelectorAll('[data-entendido]').forEach(b => b.onclick = () => { delete p.planGuardado.cambioPorLesion; guardar(); renderPlan(); });
+      // DEC-057: descarga. Los botones solo anotan la fecha; el plan no cambia.
+      raiz.querySelectorAll('[data-descarga]').forEach(b => b.onclick = () => {
+        ({ empezar: DESCARGA.empezar, 'ahora-no': DESCARGA.ahoraNo, deshacer: DESCARGA.deshacer })[b.dataset.descarga](p, ctx.ahora());
+        p.updatedAt = ctx.ahora(); guardar(); renderPlan();
+      });
       raiz.querySelectorAll('[data-salida]').forEach(b => b.onclick = () => {
         const aviso = AVISO.avisoPendiente(AVISO.construirAviso(p.planGuardado.plan), p.data, p.planGuardado);
         const salida = aviso.salidas.find(s => s.id === b.dataset.salida);

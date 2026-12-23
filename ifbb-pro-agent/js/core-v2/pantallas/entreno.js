@@ -3,13 +3,13 @@
  * `htmlTraining`), que el corte borró. Resumen, dieta, medidas y suplementos NO se tocan: siguen en `app.js` junto a esta pestaña.
  *
  * Todo son funciones puras que devuelven HTML; los eventos los conecta `montaje.js` con los atributos `data-*`:
- *   data-regenerar · data-aplicar-version · data-ahora-no · data-entendido · data-salida="mas-tiempo|mas-dias|aceptar" · data-toggle-day · data-start-session. */
+ *   data-descarga="empezar|ahora-no|deshacer" · data-regenerar · data-aplicar-version · data-ahora-no · data-entendido · data-salida="mas-tiempo|mas-dias|aceptar" · data-toggle-day · data-start-session. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../knowledge.js'), require('../registro.js'), require('../catalogo.js'), require('../plan.js'), require('../aviso.js'), require('../textos.js'), require('../cardio.js'), require('./comun.js'), require('../sesion.js'));
-  else root.CORE_V2_ENTRENO = factory(root.KNOWLEDGE, root.CORE_V2_REGISTRO, root.CORE_V2_CATALOGO, root.CORE_V2_PLAN, root.CORE_V2_AVISO, root.CORE_V2_TEXTOS, root.CORE_V2_CARDIO, root.CORE_V2_COMUN, root.CORE_V2_SESION);
-})(typeof self !== 'undefined' ? self : this, function (K, REGISTRO, CATALOGO, PLAN, AVISO, TEXTOS, CARDIO, COMUN, SESION) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../knowledge.js'), require('../registro.js'), require('../catalogo.js'), require('../plan.js'), require('../aviso.js'), require('../textos.js'), require('../cardio.js'), require('./comun.js'), require('../sesion.js'), require('../descarga.js'));
+  else root.CORE_V2_ENTRENO = factory(root.KNOWLEDGE, root.CORE_V2_REGISTRO, root.CORE_V2_CATALOGO, root.CORE_V2_PLAN, root.CORE_V2_AVISO, root.CORE_V2_TEXTOS, root.CORE_V2_CARDIO, root.CORE_V2_COMUN, root.CORE_V2_SESION, root.CORE_V2_DESCARGA);
+})(typeof self !== 'undefined' ? self : this, function (K, REGISTRO, CATALOGO, PLAN, AVISO, TEXTOS, CARDIO, COMUN, SESION, DESCARGA) {
   'use strict';
-  const { esc, n1, icon } = COMUN;
+  const { esc, n1, icon, htmlSugerencia } = COMUN;
   const cite = ids => (Array.isArray(ids) ? ids : [ids]).map(id => `<span class="cite" title="${esc(K.SOURCES[id] ? K.SOURCES[id].short : id)}">${esc(id)}</span>`).join('');
   const rango = r => `${r[0]}-${r[1]}`;
   const etiquetaGrupo = g => K.MUSCLE_LABELS[g] || g || 'Funcional';
@@ -45,7 +45,7 @@
   }
 
   // `pideMasTiempo`: el aviso único propone alargar este día ("Más tiempo en esos días"); ahí no se dice que sobra tiempo.
-  function htmlSesion(s, i, esSiguiente, aceptada, pideMasTiempo, cambios) {
+  function htmlSesion(s, i, esSiguiente, aceptada, pideMasTiempo, cambios, sugerencias) {
     const conteo = { top: 0, compound: 0, isolation: 0 };
     s.ejercicios.forEach(e => {
       const resto = e.topSet ? e.series - 1 : e.series;
@@ -82,7 +82,7 @@
       </button>
       <div class="session-body" id="day-body-${i}" ${esSiguiente ? '' : 'inert'}>
         <div class="session-body-inner">
-          <div class="ex-list">${s.ejercicios.map((e, j) => htmlEjercicio(e) + htmlCambio(cambios.find(c => c.indice === j))).join('')}</div>
+          <div class="ex-list">${s.ejercicios.map((e, j) => htmlEjercicio(e) + htmlCambio(cambios.find(c => c.indice === j)) + htmlSugerencia((sugerencias || [])[j], true)).join('')}</div>
           <button class="btn btn-primary btn-lg btn-block session-start" data-start-session="${i}">Empezar sesión</button>
           <div class="session-short">
             <label class="session-short-label" for="hoy-min-${i}">hoy tengo (min)</label>
@@ -121,7 +121,20 @@
     return out;
   }
 
-  // La pestaña. `ctx`: { datos (perfil), guardado (plan guardado), siguiente (índice del día que sigue, por defecto 0) }.
+  // DEC-057: el aviso de descarga. Recomienda; el plan y las series no cambian solos.
+  const fecha = iso => { const d = new Date(iso + 'T00:00:00'); return isNaN(d) ? iso : d.toLocaleDateString('es', { day: 'numeric', month: 'short' }); };
+  function htmlDescarga(a) {
+    if (!a) return '';
+    if (a.tipo === 'en-descarga') return `<div class="card card-aviso" id="aviso-descarga"><h3>Semana de descarga hasta el ${esc(fecha(a.hasta))}</h3><p>Haz ${esc(TEXTOS.pautaDescarga())}. Termina la sesión aunque queden series sin marcar.</p><div class="btn-row"><button class="btn" data-descarga="deshacer">Cancelar la descarga</button></div></div>`;
+    const titulo = a.tipo === 'rendimiento' ? 'Tu rendimiento bajó' : a.firme ? 'Te toca una descarga' : 'Ya puedes hacer una descarga';
+    const porque = a.tipo === 'rendimiento'
+      ? `En ${a.bajaron} de los ${a.comparados} ejercicios de esta semana levantaste menos que la vez anterior. Si también te sientes cansado, puedes adelantar la descarga.`
+      : `Llevas ${a.semanas} semanas seguidas entrenando.`;
+    return `<div class="card card-aviso" id="aviso-descarga"><h3>${titulo}</h3><p>${esc(porque)}</p><p class="help">Es ${esc(TEXTOS.pautaDescarga())}. Es una recomendación: si te sientes bien, sigue. ${cite(TEXTOS.fuentesDeTextos({}, 'descarga'))}</p><div class="btn-row"><button class="btn btn-primary" data-descarga="empezar">Empezarla hoy</button><button class="btn" data-descarga="ahora-no">Ahora no</button></div></div>`;
+  }
+
+  // La pestaña. `ctx`: { datos (perfil), guardado (plan guardado), siguiente (índice del día que sigue, por defecto 0),
+  // sugerencias (DEC-054, opcional): por día y por ejercicio; avisoDescarga (DEC-057, opcional) }.
   function htmlEntreno(ctx) {
     const g = ctx.guardado, plan = g.plan, datos = ctx.datos;
     const estado = PLAN.estadoDelPlan(g, datos);
@@ -143,9 +156,10 @@
       ${preguntar ? `<div class="card card-aviso"><h3>¿Quieres regenerar tu plan?</h3><p>Tu plan tiene ejercicios que ahora se evitan por tu lesión: ${enLista(excluidos)}.</p><p class="help">Si lo regeneras, tus series registradas no se borran; la rutina puede cambiar y se pierden las sesiones que aceptaste con faltantes. Si respondes "Ahora no", al entrenar solo se cambian esos ejercicios.</p><div class="btn-row"><button class="btn btn-primary" data-aplicar-version>Regenerar</button><button class="btn" data-ahora-no>Ahora no</button></div></div>` : ''}
       ${estado.versionNueva && !preguntar ? `<div class="card card-aviso"><p>Hay una versión nueva del generador. Tu plan sigue como está hasta que decidas aplicarla.</p><div class="btn-row"><button class="btn btn-primary" data-aplicar-version>Aplicar la versión nueva</button></div></div>` : ''}
       ${htmlAviso(aviso)}
+      ${htmlDescarga(ctx.avisoDescarga)}
       ${avisos.length ? `<div class="card"><h3>Avisos del plan</h3><ul>${avisos.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
       <h2 class="plan-title">Entrenamiento · ${plan.sesiones.length} días por semana</h2>
-      ${plan.sesiones.map((s, i) => htmlSesion(s, i, i === siguiente, PLAN.aceptacionVigente(g, datos, i), pidenMasTiempo.has(i), cambios[i])).join('')}
+      ${plan.sesiones.map((s, i) => htmlSesion(s, i, i === siguiente, PLAN.aceptacionVigente(g, datos, i), pidenMasTiempo.has(i), cambios[i], (ctx.sugerencias || [])[i])).join('')}
       <div class="card">
         <p class="muted">Plan generado el ${esc(g.creadoEn)} (generador ${esc(g.versionMotor)}). No cambia solo: se regenera cuando cambias el tiempo, los días, el objetivo, el nivel, la división, los rezagados, los prioritarios, las lesiones, el remo con barra o la bandera de salud, o cuando lo pides.</p>
         <ul>

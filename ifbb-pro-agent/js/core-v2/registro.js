@@ -150,6 +150,7 @@
     e('DESCARGA_INTERVALO_SEMANAS', [4, 6], 'semanas', 'DEC-033', 'E4', 'Práctica habitual, no efecto demostrado: Bell et al. 2023, Sports Med Open 9(1):87, PMID 37730925, p. 2 (4 a 6 semanas; consenso Delphi de entrenadores que no votó un intervalo); Rogerson et al. 2024, Sports Med Open 10(1):26, PMID 38499934 (encuesta: media de 5,6 semanas); Bell et al. 2025, Strength Cond J, doi 10.1519/SSC.0000000000000910, tabla 3 (4 a 8 semanas)', { paso: 'fuera', estado: 'implementada', fuentes: ['BELL_2023', 'BELL_2025', 'ROGERSON_2024'], origen: 'engine.js (texto de descarga)' }),
     e('DESCARGA_REDUCCION_VOLUMEN_PORCENTAJE', 50, '% del volumen', 'DEC-033', 'E4', 'Bell et al. 2025, Strength Cond J, doi 10.1519/SSC.0000000000000910, tabla 3 (40 a 60 % menos volumen con necesidad de recuperación moderada)', { paso: 'fuera', estado: 'implementada', fuentes: ['BELL_2025'], origen: 'engine.js (texto de descarga)', nota: 'Opinión experta para atletas de fuerza y físico: no define «moderada» ni explica de dónde sale el porcentaje.' }),
     e('DESCARGA_DURACION_SEMANAS', 1, 'semanas', 'DEC-033', MANUAL, NSCA_5 + ', p. 1599 (práctica aceptada, no efecto demostrado)', { paso: 'fuera', estado: 'implementada', fuentes: ['NSCA_5'], origen: 'engine.js (texto de descarga)' }),
+    e('AVISO_DESCARGA_EJERCICIOS_MIN', 3, 'ejercicios comparados', 'DEC-057', 'E4', CRITERIO_PROPIO + '. Las fuentes piden mirar el rendimiento (Bell et al. 2025, Strength Cond J, doi 10.1519/SSC.0000000000000910, pp. 7-9), sin decir en cuántos ejercicios', { paso: 'fuera', estado: 'implementada', tipo: 'aviso', origen: 'DEC-057', nota: 'Con menos ejercicios comparados no se avisa por rendimiento. El aviso pide además que baje la mayoría, también criterio propio.' }),
 
   ];
 
@@ -172,6 +173,7 @@
       general_w: { up: [], down: [] },
     }, 'grupos', 'DEC-001', 'ajuste', { paso: 4, estado: 'implementada', origen: 'engine.js (EMPHASIS_MAP)', nota: 'Tabla de datos (grupos con énfasis ×1,25 y reducido ×0,5 por división), copiada tal cual del motor viejo.' }),
     p('SEGUNDOS_EJECUCION_SERIE', 45, 's', 'DEC-024', 'calculo', { paso: 1, estado: 'implementada', origen: 'VALIDATOR_RULES.setExecutionSeconds', nota: 'Transición más ejecución por serie. Supuesto fijo: se calibrará con los tiempos reales del modo sesión.' }),
+    p('DIAS_SEMANA', 7, 'días', 'DEC-057', 'calculo', { paso: 'fuera', estado: 'implementada', origen: 'DEC-057 (conversión de semanas a días)' }),
     p('FACTOR_UNILATERAL', 2, '×', 'DEC-007', 'calculo', { paso: 1, estado: 'implementada', origen: 'engine.js (unilateralFactor)', nota: 'Los unilaterales cuentan ambos lados.' }),
     p('PESO_SIN_RELACION', 0, 'series', 'DEC-014', 'calculo', { paso: 5, estado: 'implementada', origen: 'VALIDATOR_RULES.noRelationWeight', nota: 'Relación ninguna o a_verificar cuenta 0.' }),
     // DEC-037 punto 5 y DEC-039: el relleno ordena por la evidencia de la relación del ejercicio con el músculo de su grupo (mejor primero).

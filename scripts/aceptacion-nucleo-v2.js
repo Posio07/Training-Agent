@@ -232,11 +232,12 @@ function evaluar(filas, ctx) {
 // Las 16 exportaciones declaradas en B-057 se borraron en el corte: la lista queda vacía y el criterio no vuelve a tolerar ninguna.
 const DECLARADAS_PARA_BORRAR = [];
 const SOLO_TESTS_QUE_SE_QUEDAN = [ // prueban comportamiento real: se conservan
-  'aviso.js: `bloqueMinimoMin`', 'catalogo.js: `PATRONES`', 'dolor.js: `clasificarBackoff`', 'dolor.js: `aplicarLectura`', 'dolor.js: `zonasMarcadas`', 'pantallas/entreno.js: `avisosDelPlan`', 'pantallas/progreso.js: `variantesRegistradas`',
+  'aviso.js: `bloqueMinimoMin`', 'catalogo.js: `PATRONES`', 'dolor.js: `clasificarBackoff`', 'dolor.js: `aplicarLectura`', 'pantallas/entreno.js: `avisosDelPlan`', 'pantallas/progreso.js: `variantesRegistradas`',
   'pantallas/progreso.js: `puntosDeFuerza`', 'pantallas/progreso.js: `htmlFuerza`', 'pantallas/progreso.js: `htmlHistorial`', 'pantallas/sesion.js: `htmlVariantes`', 'pantallas/sesion.js: `prepararSesion`', 'pantallas/sesion.js: `tipoDeSerie`',
   'pantallas/sesion.js: `htmlSerie`', 'pantallas/sesion.js: `htmlEjercicioSesion`', 'pantallas/sesion.js: `htmlResumen`', 'plan.js: `CAMPOS`', 'registro.js: `REGLAS`', 'registro.js: `PARAMETROS`', 'sesion.js: `ultimaVariante`',
   // Quedan solo en los tests desde el corte (antes las usaban la página de prueba y la vista previa del reparto, borradas): todas prueban comportamiento real.
-  'almacen.js: `CLAVE`', 'catalogo.js: `variantesDePatron`', 'pantallas/sesion.js: `platesForWeight`', 'pantallas/sesion.js: `parseRestSeconds`',
+  'almacen.js: `CLAVE`', 'catalogo.js: `variantesDePatron`', 'pantallas/sesion.js: `parseRestSeconds`',
+  'progresion.js: `siguientePeso`', // DEC-054: el margen del salto de carga
   'reparto.js: `compararDecision`', 'reparto.js: `SPLITS`', 'reparto.js: `TIPOS`', 'reparto.js: `MUSCULOS`', 'reparto.js: `GRUPOS_MAYORES`', 'reparto.js: `pesosDe`',
   // `sesion.js: progreso` también es solo de los tests, pero esta lectura no lo ve: busca el nombre suelto y la palabra
   // "progreso" aparece en prosa en app.js. Se declara igual para que la lista diga la verdad.

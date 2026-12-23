@@ -37,7 +37,7 @@ Base analizada: `main` en 388bde6, `ifbb-pro-agent/js/core-v2/registro.js` (83 r
 | FACTOR_PISO_MANTENIMIENTO | 0,5 | igual | SPIERING 1456 (33-66 % menos volumen) |
 | SERIES_MIN_POR_EJERCICIO | 2 | igual; E1 como mínimo por ejercicio | ACSM 865 |
 | SERIES_MIN_PATRON_PRINCIPAL | 4 | 3 | NSCA 1249 |
-| MAX_SERIES_POR_EJERCICIO | 5 | igual, sin excepciones (DEC-053, Propuesto) | NSCA 1250 (3-6); Amirthalingam 2017 (4-6) |
+| MAX_SERIES_POR_EJERCICIO | 5 | igual, sin excepciones (DEC-053) | NSCA 1250 (3-6); Amirthalingam 2017 (4-6) |
 | PESO_SERIE_INDIRECTA | 0,5 | igual | Pelland 2026, ya citado en el registro |
 | SUB_PATRONES_POR_MUSCULO | mapa | igual, E4; se presenta como equilibrio, no como exigencia de la evidencia | ACSM 866 (horizontal y vertical en el tren superior; en el mapa solo toca la espalda) |
 | ORDEN_POR_DEMANDA | sí | igual | NSCA 1218; KEOGH PDF 28; ACSM 855 |
