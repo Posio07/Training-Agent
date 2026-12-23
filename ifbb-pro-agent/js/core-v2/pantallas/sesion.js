@@ -402,7 +402,7 @@
   function htmlHojaSalir(sm, enDescarga) {
     const c = CIERRE.evaluar(sm, { enDescarga });
     return hoja('¿Paras aquí?', `<div class="sm-variantes"><button class="gran med" id="sm-pausa">Pausar y seguir después</button>${c.hechas ? `<button class="seg centro" id="sm-finish">${c.hechas < c.total ? 'Terminar aquí' : 'Terminar y guardar'}</button>` : ''}</div>
-      <p class="help">${c.hechas ? `${c.tipo === 'cima' ? '' : c.dolor ? 'Hoy anotaste dolor: parar es una buena decisión. ' : `Te ${plural(c.faltan, 'falta 1 serie', `faltan ${c.faltan} series`)} para la cima. `}Lo que hiciste se guarda, pero una sesión terminada no se puede reabrir.` : 'Todavía no registraste ninguna serie: no hay nada que guardar.'}</p>
+      <p class="help">${c.hechas ? `${c.tipo === 'cima' ? '' : c.dolor ? 'Hoy anotaste dolor: parar es una buena decisión. ' : `Te ${plural(c.faltan, 'falta 1 serie', `faltan ${c.faltan} series`)} para la cima. `}Lo que hiciste se guarda, pero una sesión terminada no se puede reabrir.` : 'Todavía no registraste ninguna serie: no hay nada que guardar.'}${!c.hechas && sm.huboDolor ? ' El dolor que anotaste sí queda guardado.' : ''}</p>
       <button class="liso" id="sm-descartar">${c.hechas ? 'Descartar la sesión' : 'Salir sin guardar'}</button>`);
   }
 
@@ -531,8 +531,9 @@
       const k = pendienteDe(sm, sm.exIndex);
       return [sm.exIndex, k < 0 ? sm.values[sm.exIndex].length - 1 : k];
     }
-    function anotarDolor(zona, dolor) {
-      const [i, k] = serieDelDolor(), ex = sm.exercises[i], v = sm.values[i][k];
+    // `serie`: la que se fijó al abrir la hoja, aunque el descanso venza mientras tanto.
+    function anotarDolor(serie, zona, dolor) {
+      const [i, k] = serie, ex = sm.exercises[i], v = sm.values[i][k];
       antesDelDolor = JSON.stringify({ serie: [i, k], painFlags: perfil.painFlags || {}, exercises: sm.exercises, values: sm.values, planSesion: sm.planSesion, huboDolor: !!sm.huboDolor, exIndex: sm.exIndex });
       perfil.painFlags = DOLOR.registrarDolor(perfil.painFlags || {}, { zona, dolor }, sm.sessionId, ctx.ahora());
       v.pain = dolor; ex.zonaDolor = zona;
@@ -548,6 +549,7 @@
       abierta = marcada ? { t: 'cuida', zona } : null; render();
       if (!marcada) ctx.aviso(dolor > 0 ? `Dolor ${dolor} de 10 anotado. En este ejercicio hoy no subas de peso.` : 'Anotado: sin dolor.');
     }
+    // Vuelve a como estaba antes de anotar. Por eso solo vale mientras no se toque nada más: registrar, corregir, borrar o ajustar un número lo cierran.
     function quitarDolor() {
       if (!antesDelDolor) return;
       const a = JSON.parse(antesDelDolor), [i, k] = a.serie; // la serie en la que se anotó, aunque el descanso ya haya terminado
@@ -618,14 +620,14 @@
       // A5 también al corregir el peso de un back-off.
       const t = tipoDeSerie(sm.exercises[ex], sm.values[ex], set, parseFloat(sm.values[ex][set].weight) || 0);
       if (t.aviso) { ctx.aviso(t.aviso); sm.exercises[ex].sets[set].setType = 'normal'; }
-      soltarPrellenado(); persistir(); SS.syncRow(sm, perfil.workouts = perfil.workouts || [], ex, set, ctx.ahora());
+      antesDelDolor = null; soltarPrellenado(); persistir(); SS.syncRow(sm, perfil.workouts = perfil.workouts || [], ex, set, ctx.ahora());
       perfil.updatedAt = ctx.ahora(); ctx.guardar(); abierta = null; render(); return r;
     }
     function borrarSerie(ex, set) {
       const r = SS.deleteActiveSet(sm, ex, set);
       if (!r.ok) { ctx.aviso(r.error); return; }
       if (sm.rest && sm.rest.serie && sm.rest.serie.join() === `${ex},${set}`) SS.clearRest(sm);
-      sm.exIndex = ex; soltarPrellenado(); persistir(); SS.removeRow(perfil.workouts = perfil.workouts || [], r.key);
+      sm.exIndex = ex; antesDelDolor = null; soltarPrellenado(); persistir(); SS.removeRow(perfil.workouts = perfil.workouts || [], r.key);
       perfil.updatedAt = ctx.ahora(); ctx.guardar(); abierta = null; render();
     }
 
@@ -672,7 +674,7 @@
     function htmlHoja() {
       if (!abierta) return '';
       const unit = perfil.data.plateUnit || 'kg', i = sm.exIndex, ultima = SESION.ultimaVez(perfil.workouts || [], sm.exercises[i].exerciseId, sm.sessionId);
-      return { detalle: () => htmlHojaDetalle(sm, perfil, opcionesDe(i), ultima, ctx.ahora()), dolor: () => { const [a, b] = serieDelDolor(); return htmlHojaDolor(abierta.zona, `Se anota en ${sm.exercises[a].name}, ${SET_ETIQUETA(sm.exercises[a], b).toLowerCase()}.`, !!antesDelDolor); }, cuida: () => htmlHojaCuida(sm, abierta.zona), editar: () => htmlHojaEditar(sm, abierta, unit), salir: () => htmlHojaSalir(sm, enDescarga()) }[abierta.t]();
+      return { detalle: () => htmlHojaDetalle(sm, perfil, opcionesDe(i), ultima, ctx.ahora()), dolor: () => { const [a, b] = abierta.serie; return htmlHojaDolor(abierta.zona, `Se anota en ${sm.exercises[a].name}, ${SET_ETIQUETA(sm.exercises[a], b).toLowerCase()}.`, !!antesDelDolor); }, cuida: () => htmlHojaCuida(sm, abierta.zona), editar: () => htmlHojaEditar(sm, abierta, unit), salir: () => htmlHojaSalir(sm, enDescarga()) }[abierta.t]();
     }
     function abrir(h) { abierta = h; if (!h && porPintar) render(); else pintarHoja(); }
     function pintarHoja() {
@@ -729,7 +731,7 @@
       const i = sm.exIndex, k = pendienteDe(sm, i);
       if (k < 0) return;
       const v = sm.values[i][k];
-      v[tipo === 'reps' ? 'repsPropias' : 'pesoPropio'] = true;
+      v[tipo === 'reps' ? 'repsPropias' : 'pesoPropio'] = true; antesDelDolor = null;
       if (tipo === 'reps') v.reps = String(Math.max(1, Math.min(999, (parseInt(v.reps, 10) || 0) + dir)));
       else v.weight = String(siguienteAjuste(sm.exercises[i].exerciseId, v.weight, dir, equipoDe(perfil)));
       persistir(); refrescarMando(tipo);
@@ -737,7 +739,7 @@
     function conectar() {
       const r = raiz(), en = (sel, f) => { const e = r.querySelector(sel); if (e) e.onclick = f; };
       en('#sm-close', () => abrir({ t: 'salir' }));
-      en('#sm-duele', () => abrir({ t: 'dolor', zona: sm.exercises[sm.exIndex].zonaDolor || null }));
+      en('#sm-duele', () => { const serie = serieDelDolor(); abrir({ t: 'dolor', serie, zona: sm.exercises[serie[0]].zonaDolor || null }); });
       en('[data-sm-ver-variantes]', () => abrir({ t: 'detalle' }));
       en('#sm-detalle', () => abrir({ t: 'detalle' }));
       en('#sm-mas', () => abrir({ t: 'detalle' }));
@@ -751,7 +753,7 @@
       r.querySelectorAll('[data-sm-done]').forEach(b => b.onclick = () => registrarSerie(Number(b.dataset.smDone)));
       const escribir = (campo, clave, tipo) => {
         const k = pendienteDe(sm, sm.exIndex), v = sm.values[sm.exIndex][k], x = lee(campo.value);
-        v[clave] = x == null ? '' : String(clave === 'reps' ? Math.round(x) : x); v[clave === 'reps' ? 'repsPropias' : 'pesoPropio'] = true;
+        v[clave] = x == null ? '' : String(clave === 'reps' ? Math.round(x) : x); v[clave === 'reps' ? 'repsPropias' : 'pesoPropio'] = true; antesDelDolor = null;
         persistir(); refrescarMando(tipo, true);
       };
       r.querySelectorAll('.mando input').forEach(c => {
@@ -778,8 +780,8 @@
       c.querySelector('[data-sm-velo]').onclick = e => { if (e.target === e.currentTarget) cerrarHoja(); };
       c.querySelectorAll('[data-sm-variante]').forEach(b => b.onclick = () => cambiarVariante(sm.exIndex, b.dataset.smVariante));
       c.querySelectorAll('[data-sm-ir]').forEach(b => b.onclick = () => { sm.exIndex = Number(b.dataset.smIr); if (sm.rest) sm.rest.nuevo = true; abierta = null; persistir(); render(); });
-      c.querySelectorAll('[data-sm-zona]').forEach(b => b.onclick = () => abrir({ t: 'dolor', zona: b.dataset.smZona }));
-      c.querySelectorAll('[data-sm-dolor]').forEach(b => b.onclick = () => anotarDolor(abierta.zona, Number(b.dataset.smDolor)));
+      c.querySelectorAll('[data-sm-zona]').forEach(b => b.onclick = () => abrir({ t: 'dolor', serie: abierta.serie, zona: b.dataset.smZona }));
+      c.querySelectorAll('[data-sm-dolor]').forEach(b => b.onclick = () => anotarDolor(abierta.serie, abierta.zona, Number(b.dataset.smDolor)));
       en('[data-sm-quitar-dolor]', quitarDolor);
       en('[data-sm-parar]', () => abrir({ t: 'salir' })); // DEC-042: terminar siempre dice antes cuánto falta y que no se reabre
       en('#sm-pausa', () => { cerrar(); ctx.alSalir && ctx.alSalir(); });

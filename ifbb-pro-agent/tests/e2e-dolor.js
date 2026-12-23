@@ -43,8 +43,22 @@ const SESION = require('../js/core-v2/pantallas/sesion.js');
   assert.equal(await page.inputValue('.set-editor [name=weight]'), '62.5'); await page.click('.set-editor [type=submit]');
   await page.waitForSelector('.hoja', { state: 'detached' }); assert.equal((await sesion()).values[0][1].weight, 62.5);
 
+  // 3b. Después de corregir una serie ya no se ofrece deshacer el dolor: volvería atrás la corrección.
+  await C.anotarDolor(page, 'lumbar', 3); await page.click('#sm-mas'); await page.click('[data-sm-cerrar-hoja]');
+  await page.click('[data-sm-edit="1"]'); await page.fill('.set-editor [name=weight]', '61'); await page.click('.set-editor [type=submit]'); await page.waitForSelector('.hoja', { state: 'detached' });
+  await page.click('#sm-duele'); assert.equal(await page.locator('[data-sm-quitar-dolor]').count(), 0); await page.click('[data-sm-cerrar-hoja]');
+  // 3c. Con la hoja del dolor abierta, el descanso vence: se anota en la serie que la hoja dice.
+  await page.click('[data-sm-done="2"]'); await page.click('#sm-duele'); assert.match(await page.textContent('.hoja'), /back-off 2/); await vencer();
+  await page.click('[data-sm-zona="rodilla"]'); assert.match(await page.textContent('.hoja'), /back-off 2/); await page.click('[data-sm-dolor="2"]');
+  s = await sesion(); assert.equal(s.values[0][2].pain, 2); assert.equal((await guardado()).workouts.find(w => w.setKey === s.sessionId + ':0:2').pain, 2);
+
   // 4. Una subida corregida a la baja no se cuenta al cerrar, y «Parar por hoy» avisa antes de terminar (DEC-042).
   await page.click('[data-sm-edit="0"]'); await page.fill('.set-editor [name=weight]', '90'); await page.click('.set-editor [type=submit]'); await page.waitForSelector('.hoja', { state: 'detached' });
+  await C.salir(page, 'sm-finish');
+  assert.equal(await page.getAttribute('.sm-fin', 'data-cierre'), 'dolor');
+  await page.click('#sm-back-to-plan'); await page.click(`[data-toggle-day="${dia}"]`); await page.click(`[data-start-session="${dia}"]`);
+  await page.fill('[data-sm-weight="0"]', '110'); await page.click('[data-sm-done="0"]'); assert.ok((await sesion()).subidas[0], 'subió de peso');
+  await page.click('[data-sm-edit="0"]'); await page.fill('.set-editor [name=weight]', '80'); await page.click('.set-editor [type=submit]'); await page.waitForSelector('.hoja', { state: 'detached' });
   await C.salir(page, 'sm-finish');
   assert.equal(await page.getAttribute('.sm-fin', 'data-cierre'), 'campamento'); assert.doesNotMatch(await page.textContent('.sm-fin'), /Hoy subiste de peso/, 'la subida se corrigió');
   await page.click('#sm-back-to-plan'); await page.click(`[data-toggle-day="${dia}"]`); await page.click(`[data-start-session="${dia}"]`); await page.click('[data-sm-done="0"]');
