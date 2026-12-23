@@ -33,8 +33,6 @@ node --test ifbb-pro-agent/tests/*.test.js
 # Recorrido completo en Chromium móvil (requiere playwright instalado globalmente)
 NODE_PATH=$(npm root -g) node ifbb-pro-agent/tests/e2e.js
 
-# Regenerar los PNG del icono a partir de icons/icon.svg
-NODE_PATH=$(npm root -g) node ifbb-pro-agent/tests/render-icons.js
 
 # Servir en local
 npx http-server ifbb-pro-agent -p 8080

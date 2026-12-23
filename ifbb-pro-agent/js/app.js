@@ -18,6 +18,7 @@
   const SS = window.SESSION_STORE;
   const CIERRE = window.CORE_V2_CIERRE;
   const ESCENAS = window.CUMBRE_ESCENAS;
+  const GUIA = window.CORE_V2_GUIA;
   const $ = sel => document.querySelector(sel);
   const view = $('#view');
 
@@ -84,32 +85,46 @@
   // Cuatro pestañas (DEC-058): Entreno (plan), Progreso, Dieta y Perfil. El formulario de datos y las fuentes se abren desde Perfil.
   const PESTANA_DE = { data: 'profiles' };
   document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => go(b.dataset.tab)));
+  // El ícono de la pestaña a la que llegas da una vuelta: 16 cuadros dibujados antes en Blender.
+  function girar(b) {
+    const i = b.querySelector('.i3'), t0 = performance.now(), paso = t => { const u = Math.max(0, Math.min(1, (t - t0) / 620)), k = Math.round((1 - (1 - u) ** 3) * 16) % 16; i.style.backgroundPosition = `${((k % 4) * 100) / 3}% ${(Math.floor(k / 4) * 100) / 3}%`; if (u < 1) requestAnimationFrame(paso); };
+    if (!prefersReducedMotion()) requestAnimationFrame(paso);
+  }
+  let llegaTimer;
+  function llega() { view.classList.remove('llega'); void view.offsetWidth; view.classList.add('llega'); clearTimeout(llegaTimer); llegaTimer = setTimeout(() => view.classList.remove('llega'), 400); }
   function go(tab) {
     ui.tab = tab;
     const apply = () => {
       const actual = PESTANA_DE[tab] || tab;
-      document.querySelectorAll('.tab').forEach(b => { const a = b.dataset.tab === actual; b.classList.toggle('active', a); if (a) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+      document.querySelectorAll('.tab').forEach(b => { const a = b.dataset.tab === actual; if (a && !b.classList.contains('active')) girar(b); b.classList.toggle('active', a); if (a) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
       render();
       window.scrollTo({ top: 0 });
     };
     // Fundido corto entre pestañas con la View Transitions API; si el
     // navegador no la soporta (o el usuario pide menos movimiento), el
     // cambio es instantáneo, sin fallback animado propio.
-    if (document.startViewTransition && !prefersReducedMotion()) {
+    // Con 3D no hace falta: la cámara vuela y las tarjetas suben (`llega`).
+    if (ESCENAS.tresD()) { apply(); llega(); } else if (document.startViewTransition && !prefersReducedMotion()) {
       // Si la transición se aborta (recarga, pestaña oculta) la promesa se rechaza: se ignora, el cambio igual se aplica.
       const vt = document.startViewTransition(apply);
       [vt.ready, vt.finished, vt.updateCallbackDone].forEach(pr => pr && pr.catch && pr.catch(() => {}));
     } else apply();
   }
 
+  // El mundo 3D es el del día que sigue (DEC-059): así la cámara vuela entre las pestañas de un mismo perfil.
+  function mundoDe(p) {
+    const dias = p.planGuardado.plan.sesiones, sem = semanaDe(p), i = SS.siguienteDia(p.workouts || [], p.sessions || [], dias.map(x => x.nombre)), d = dias[i];
+    return { clave: `${p.id}|${p.planGuardado.id}`, dia: i, semana: sem.numero, tramos: d.ejercicios.map(e => e.series), hechas: Math.round((sem.dias[i] || 0) * d.series) };
+  }
   function render() {
+    const p = active(); if (p) ESCENAS.fijarMundo(mundoDe(p));
     ({ profiles: renderProfiles, data: renderData, plan: renderPlan, progress: renderProgress, diet: renderDiet })[ui.tab]();
     ESCENAS.animar();
   }
 
   // Sin perfil, cada pestaña muestra el campamento y el botón para crear el primero.
   function sinPerfil(titulo, texto) {
-    view.innerHTML = `${ESCENAS.cielo({ alto: 420, semana: 1, x: 190, escala: 0.95, comp: { mov: 'duerme', cara: 'duerme', asa: 0 }, alt: 'Tu compañero duerme en el campamento' })}
+    view.innerHTML = `${ESCENAS.cielo({ alto: 420, semana: 1, x: 190, escala: 0.95, tres: { lugar: 'carpa', x: 190, escala: 0.9, libre: 30 }, comp: { mov: 'duerme', cara: 'duerme', asa: 0 }, alt: 'Tu compañero duerme en el campamento' })}
       <div class="lienzo"><h2 class="tit">${titulo}</h2><p>${texto}</p><button class="gran" id="btn-new">Crear mi perfil</button></div>`;
     $('#btn-new').onclick = () => { ui.editingId = null; go('data'); };
   }
@@ -139,13 +154,13 @@
     const importar = '<button class="btn" id="btn-import">Importar copia</button><input type="file" id="file-import" accept="application/json" hidden>';
     const pie = `<button id="btn-install" class="seg ancho" ${deferredPrompt ? '' : 'hidden'}>Instalar la app en este teléfono</button>`;
     if (!p) {
-      view.innerHTML = `${ESCENAS.cielo({ alto: 420, semana: 1, x: 190, escala: 0.95, comp: { mov: 'duerme', cara: 'duerme', asa: 0 }, alt: 'Tu compañero duerme en el campamento' })}
+      view.innerHTML = `${ESCENAS.cielo({ alto: 420, semana: 1, x: 190, escala: 0.95, tres: { lugar: 'carpa', x: 190, escala: 0.9, libre: 30 }, comp: { mov: 'duerme', cara: 'duerme', asa: 0 }, alt: 'Tu compañero duerme en el campamento' })}
         <div class="lienzo"><h2 class="tit">Todavía no hay montaña</h2><p>Crea tu perfil y te armo la primera subida. Todo se guarda solo en este teléfono.</p>
         <button class="gran" id="btn-new">Crear mi perfil</button><div class="btn-row">${importar}</div>${pie}</div>
         <div class="card plegables">${htmlFuentes()}</div>`;
     } else {
       const sem = semanaDe(p).numero, div = KNOWLEDGE.DIVISIONS[p.data.division], hs = plan.health;
-      view.innerHTML = `${ESCENAS.cielo({ alto: 236, semana: sem, comp: { mov: 'saluda', cara: 'neutro', asa: Math.min(1, sem / 10) }, alt: 'Tu compañero saluda en el mirador', texto: `<h2 class="tit" id="active-profile-label">${esc(p.data.name)}</h2><p class="fuerte">${FASE[p.data.goal] || ''}, semana ${sem}<br>${esc(div ? div.label : '')}</p>` })}
+      view.innerHTML = `${ESCENAS.cielo({ alto: 236, semana: sem, tres: { lugar: 'carpa', alto: 290 }, comp: { mov: 'saluda', cara: 'neutro', asa: Math.min(1, sem / 10) }, alt: 'Tu compañero saluda en el mirador', texto: `<h2 class="tit" id="active-profile-label">${esc(p.data.name)}</h2><p class="fuerte corto">${FASE[p.data.goal] || ''}, semana ${sem}<br>${esc(div ? div.label : '')}</p>` })}
       <div class="lienzo"><button class="gran med" id="btn-edit">Editar mis datos</button></div>
       ${hs.anyCondition ? `<p class="nota lienzo">${esc(hs.disclaimer)}</p>` : ''}
       ${avisosDeSalud(plan)}
@@ -160,6 +175,7 @@
           <div class="btn-row btn-row-2"><button class="btn" id="btn-export">Exportar copia</button>${importar}</div>
           ${hs.blocked ? '' : '<div class="btn-row"><button class="btn" id="btn-share">Compartir un resumen del plan</button></div>'}
           <div class="btn-row"><button class="btn btn-danger" id="btn-del">Eliminar este perfil</button></div></details>
+        ${GUIA.htmlLista()}
         ${htmlFuentes()}
       </div>
       <div class="lienzo">${pie}<p class="nota">${esc(plan.disclaimer)}</p><p class="nota">Training Agent · datos guardados solo en este dispositivo.</p></div>`;
@@ -170,6 +186,7 @@
     $('#file-import').onchange = importJson;
     $('#btn-install').onclick = instalar;
     if (!p) return;
+    GUIA.conectarLista();
     view.querySelectorAll('.profile-item').forEach(el => {
       el.querySelector('[data-act="open"]').onclick = () => { state.activeId = el.dataset.id; save(); go('plan'); };
     });
@@ -312,7 +329,7 @@
           <p class="muted">¿Un profesional te autorizó a entrenar con esta lesión? Se guarda con la fecha de hoy.</p>
           <button class="btn btn-primary" data-injury-clearance="${esc(z)}">Sí, un profesional me autorizó</button>
         </div>`).join('')}` : '';
-    return `${ESCENAS.cielo({ alto: 230, semana: 1, x: 195, escala: 0.9, comp: { mov: 'cuida', cara: 'cuida' }, alt: 'Tu compañero descansa: el plan está en pausa' })}
+    return `${ESCENAS.cielo({ alto: 230, semana: 1, x: 195, escala: 0.9, tres: { lugar: 'mirador', altura: 0.12, libre: 0 }, comp: { mov: 'cuida', cara: 'cuida' }, alt: 'Tu compañero descansa: el plan está en pausa' })}
       <div class="card card-aviso">
         <h2>Plan en pausa</h2>
         ${screeningPart}
@@ -385,9 +402,13 @@
     const total = n.protein * 4 + n.carbs * 4 + n.fat * 9;
     const pct = v => Math.round(v / total * 100);
     const contra = Math.round(n.delta) === 0 ? 'kcal, lo mismo que gastas' : `kcal, ${n0(Math.abs(n.delta))} ${n.delta < 0 ? 'menos' : 'más'} de lo que gastas`;
+    const hoy = `<h2 class="tit">Hoy comes</h2><p class="cifra lomo-cifra" id="kcal-dia">${n0(n.calories)}</p><p class="fuerte">${contra}</p>`, comp = { mov: 'agua', cara: 'orgullo', asa: 0.3 };
+    // Con 3D, la cocina del campamento: tres frascos llenos hasta la parte de las calorías que pone cada uno.
+    const cabeza = ESCENAS.tresD()
+      ? ESCENAS.cielo({ alto: 352, semana, comp, texto: hoy, tres: { lugar: 'cocina', libre: 162, frascos: [n.protein * 4, n.carbs * 4, n.fat * 9].map(v => v / total) }, alt: `Tres frascos con la parte de tus calorías: proteína ${pct(n.protein * 4)} %, carbohidratos ${pct(n.carbs * 4)} %, grasa ${pct(n.fat * 9)} %` })
+      : `<div class="lomo lomo-dieta"><div>${hoy}</div><svg viewBox="-100 -215 200 225" aria-hidden="true">${ESCENAS.companero(Object.assign({ sem: semana }, comp))}</svg></div>`;
     return `
-      <div class="lomo lomo-dieta"><div><h2 class="tit">Hoy comes</h2><p class="cifra lomo-cifra" id="kcal-dia">${n0(n.calories)}</p><p class="fuerte">${contra}</p></div>
-        <svg viewBox="-100 -215 200 225" aria-hidden="true">${ESCENAS.companero({ mov: 'agua', cara: 'orgullo', asa: 0.3, sem: semana })}</svg></div>
+      ${cabeza}
       <div class="card">
         <div class="macro-bar" aria-hidden="true"><span class="p" style="width:${pct(n.protein * 4)}%"></span><span class="c" style="width:${pct(n.carbs * 4)}%"></span><span class="f" style="width:${pct(n.fat * 9)}%"></span></div>
         <div class="macros"><div><b class="cifra">${n.protein} g</b><span><i class="p"></i>Proteína</span><small>${pct(n.protein * 4)} % · ${n1(n.proteinPerKg)} g/kg</small></div><div><b class="cifra">${n.carbs} g</b><span><i class="c"></i>Carbohidratos</span><small>${pct(n.carbs * 4)} % · ${n1(n.carbsPerKg)} g/kg</small></div><div><b class="cifra">${n.fat} g</b><span><i class="f"></i>Grasa</span><small>${pct(n.fat * 9)} %, rango 15-30 %</small></div></div>
@@ -687,4 +708,6 @@
   if (active()) ui.tab = 'plan';
   go(ui.tab);
   sesion.ofrecerReanudar(); // DEC-015
+  setTimeout(() => { const p = active(); if (p) ESCENAS.calentar(mundoDe(p), p.planGuardado.plan.sesiones.map(s => s.ejercicios.map(e => e.series))); }, 1500);
+  GUIA.descargarConWifi(); // DEC-059
 })();

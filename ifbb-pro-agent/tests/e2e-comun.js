@@ -15,7 +15,7 @@ const CLAVE = ALMACEN.CLAVE;
 const CLAVE_VIEJA = 'ifbb-agent:v1'; // la de la app anterior al corte: queda ignorada (DEC-032, B-046)
 const MIME = {
   '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
-  '.png': 'image/png', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json', '.json': 'application/json',
+  '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json', '.json': 'application/json',
 };
 
 // Servidor estático de la app, en un puerto libre. Devuelve { base, cerrar }.
@@ -32,18 +32,23 @@ async function servir() {
   return { base: `http://localhost:${server.address().port}/`, cerrar: () => server.close() };
 }
 
+const ARGUMENTOS_3D = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+const con3D = () => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, o) { return g.call(this, t, Object.assign({}, o, { failIfMajorPerformanceCaveat: false })); }; const e = WebGL2RenderingContext.prototype.getExtension; WebGL2RenderingContext.prototype.getExtension = function (n) { return n === 'WEBGL_debug_renderer_info' ? null : e.call(this, n); }; };
+
 /* Abre la app en Chromium móvil. `opciones`: { seed: estado a sembrar, reloj: true para poder desplazar Date.now,
- * descargas: true para aceptar descargas, abrir: false para no navegar todavía }.
+ * descargas: true para aceptar descargas, abrir: false para no navegar todavía, tresD: true para ver el mundo 3D (DEC-059): sin chip gráfico la app
+ * usa el dibujo plano, que es lo que ven las demás pruebas }.
  * Devuelve { browser, ctx, page, errores, base, cerrar }. `errores` junta los errores de consola y de página. */
 async function abrir(opciones) {
   const o = opciones || {};
   const { base, cerrar } = await servir();
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(o.tresD ? { args: ARGUMENTOS_3D } : {});
   const ctx = await browser.newContext(Object.assign({}, devices['Pixel 7'], o.descargas ? { acceptDownloads: true } : {}));
   // Reloj desplazable para simular tiempo transcurrido con la pantalla bloqueada (sin ticks de por medio).
   if (o.reloj) await ctx.addInitScript(() => { const real = Date.now.bind(Date); window.__off = 0; Date.now = () => real() + window.__off; });
   // La clave del almacenamiento, también del lado de la página, para que las pruebas puedan leerla sin repetir el literal.
   await ctx.addInitScript(k => { window.__CLAVE = k; }, CLAVE);
+  if (o.tresD) await ctx.addInitScript(con3D);
   const page = await ctx.newPage();
   const errores = [];
   page.on('pageerror', e => errores.push('pageerror: ' + e.message));
@@ -78,4 +83,4 @@ const anotarDolor = async (page, zona, n) => {
 // Pasa al ejercicio de un índice, desde la hoja de detalle.
 const irAEjercicio = async (page, i) => { await page.click('#sm-mas'); await page.click(`[data-sm-ir="${i}"]`); await page.waitForSelector('.hoja', { state: 'detached' }); };
 
-module.exports = { salir, anotarDolor, irAEjercicio, servir, abrir, estado, perfil, leer, leerSesion, CLAVE, CLAVE_VIEJA, RAIZ };
+module.exports = { ARGUMENTOS_3D, con3D, salir, anotarDolor, irAEjercicio, servir, abrir, estado, perfil, leer, leerSesion, CLAVE, CLAVE_VIEJA, RAIZ };

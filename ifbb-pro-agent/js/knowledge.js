@@ -217,6 +217,25 @@
       title: 'NSCA. Essentials of Strength Training and Conditioning, 5.ª ed. (Haff y colaboradores, eds.). Se leyó por secciones. Es un manual para atletas, no un estudio.',
       type: 'Manual de referencia',
     },
+    NSCA_TECNICA_3: {
+      id: 'NSCA_TECNICA_3',
+      short: 'NSCA, Exercise Technique Manual for Resistance Training (3.ª ed.)',
+      title: 'NSCA. Exercise Technique Manual for Resistance Training, 3.ª ed. Human Kinetics. Se leyeron las fichas de los ejercicios citados en las guías. Es un manual, no un estudio.',
+      type: 'Manual de referencia',
+    },
+    DELAVIER_3: {
+      id: 'DELAVIER_3',
+      short: 'Delavier, Strength Training Anatomy (3.ª ed.)',
+      title: 'Delavier F. Strength Training Anatomy, 3.ª ed. Human Kinetics, 2010. Se leyeron las páginas de los ejercicios citados en las guías. Es un libro ilustrado de técnica, no un estudio.',
+      type: 'Manual de referencia',
+    },
+    ACE_EJERCICIOS: {
+      id: 'ACE_EJERCICIOS',
+      short: 'ACE: biblioteca de ejercicios',
+      title: 'American Council on Exercise. Exercise Library. Se leyeron las fichas de los ejercicios citados en las guías. Es material de un organismo certificador, no un estudio.',
+      url: 'https://www.acefitness.org/resources/everyone/exercise-library/',
+      type: 'Organismo certificador (NCCA)',
+    },
     BELL_2023: {
       id: 'BELL_2023',
       short: 'Bell et al. 2023 (Sports Med Open, consenso sobre descarga)',

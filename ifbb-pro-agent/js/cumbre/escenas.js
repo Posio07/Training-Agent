@@ -2,11 +2,11 @@
  * los golpes al subir de peso y el bucle que anima al compañero.
  *
  * Es solo dibujo. Reglas que cumple: los golpes duran menos de un segundo y no tapan ni bloquean ningún botón; con "menos movimiento" en el teléfono
- * todo queda quieto; lo que no está a la vista no se anima. */
+ * todo queda quieto; lo que no está a la vista no se anima. Si el teléfono puede, el paisaje es el mundo 3D de `lugares.js` (DEC-059); si no, este dibujo plano. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./companero.js'), require('./montana.js'));
-  else root.CUMBRE_ESCENAS = factory(root.CUMBRE_COMPANERO, root.CUMBRE_MONTANA);
-})(typeof self !== 'undefined' ? self : this, function (COMP, MONTE) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./companero.js'), require('./montana.js'), require('./lugares.js'));
+  else root.CUMBRE_ESCENAS = factory(root.CUMBRE_COMPANERO, root.CUMBRE_MONTANA, root.CUMBRE_LUGARES);
+})(typeof self !== 'undefined' ? self : this, function (COMP, MONTE, LUGARES) {
   'use strict';
   const { mix, f1, TINTA, companero, posa, ponCara, movDe, MOV } = COMP;
   const TAU = Math.PI * 2;
@@ -18,8 +18,13 @@
   /* ---------- El cielo de una pantalla (HTML) ---------- */
   // `o`: { alto, semana, dia, tramos (series por ejercicio), hechas, comp: { mov, cara, asa }, escala, cimaY, desvio, sinBandera, texto (HTML ya escapado), alt, clase }.
   // Con `tramos`, la montaña del día con el compañero en su lugar; sin `tramos`, el compañero en una repisa.
-  function cielo(o) {
-    const h = o.hora || hora(), H = o.alto, comp = Object.assign({ mov: 'quieto', cara: 'neutro', asa: 0.1, sem: o.semana }, o.comp);
+  // `tres`: lo que cambia si hay 3D: { lugar, alto, libre, x, escala, … } (ver `lugares.js`). Con `tramos` siempre hay montaña.
+  const cielos = new Map();
+  let cuenta = 0;
+  const conCompanero = o => Object.assign({ mov: 'quieto', cara: 'neutro', asa: 0.1, sem: o.semana }, o.comp);
+  function paisaje(o) {
+    const h = o.hora || hora(), t = Object.assign({ lugar: 'mapa', libre: 124 }, o.tres), tresD = LUGARES.vivo(), H = (tresD && t.alto) || o.alto, comp = conCompanero(o);
+    if (tresD) return { H, svg: LUGARES.html(Object.assign({ semana: o.semana, dia: o.dia, tramos: o.tramos, hechas: o.hechas, cimaY: o.cimaY || 58, alt: o.alt }, t, { alto: H, hora: h, comp }), esc) };
     let dentro;
     if (o.tramos) {
       const semilla = (o.dia || 0) * 3 + o.semana * 5, k = o.escala || 0.31;
@@ -31,7 +36,23 @@
     } else {
       dentro = MONTE.fondo(390, H, h, o.semana, 0, 'cielo-c', 118) + MONTE.repisa(390, H, o.semana, h) + `<g transform="translate(${o.x || 285} ${H - 23}) scale(${o.escala || 0.74})">${companero(comp)}</g>`;
     }
-    return `<div class="cielo${o.clase ? ' ' + o.clase : ''}" style="height:${H}px"><svg class="mundo" viewBox="0 0 390 ${H}" preserveAspectRatio="xMidYMax slice" role="img" aria-label="${esc(o.alt)}">${dentro}</svg>${o.antes || ''}<div class="tx" style="color:${colorTexto(h)}">${o.texto || ''}</div></div>`;
+    return { H, svg: `<svg class="mundo" viewBox="0 0 390 ${H}" preserveAspectRatio="xMidYMax slice" role="img" aria-label="${esc(o.alt)}">${dentro}</svg>` };
+  }
+  function cielo(o) {
+    const { H, svg } = paisaje(o);
+    cielos.set(++cuenta, o); if (cielos.size > 6) cielos.delete(cielos.keys().next().value);
+    return `<div class="cielo${o.clase ? ' ' + o.clase : ''}" data-cielo="${cuenta}" style="height:${H}px">${svg}${o.antes || ''}<div class="tx" style="color:${colorTexto(o.hora)}">${o.texto || ''}</div></div>`;
+  }
+  // El teléfono soltó el 3D (o lo recuperó): cada paisaje se cambia en su lugar, sin tocar lo demás de la pantalla.
+  function rehacer() {
+    document.querySelectorAll('[data-cielo]').forEach(c => {
+      const o = cielos.get(Number(c.dataset.cielo));
+      if (!o) return;
+      c.querySelectorAll('.cap, .mundo').forEach(x => x.remove());
+      c.insertAdjacentHTML('afterbegin', paisaje(o).svg);
+    });
+    if (escena && escena.caja.isConnected) { escena.caja.querySelectorAll('.cap').forEach(x => x.remove()); pintar(escena.caja, escena.s); }
+    animar();
   }
 
   // Una punta por día del plan: llena si llegó a la cima, llena hasta donde llegó si quedó a medias. `nueva`: la parte recién ganada, que se marca.
@@ -63,7 +84,7 @@
 
   /* ---------- La escena de la sesión (DOM) ---------- */
   // `s`: { semana, dia, tramos, listos: [ejercicio completo o no], hechas, total, variante: { id, patron, nombre, discos }, dolor, pesado, descanso: null | { suceso } }.
-  let viaje = null;
+  let viaje = null, escena = null; // `escena`: lo último que se pintó
   const SUBIDOR_X = 286;
   // Diez formas de descansar: cambian con cada serie y con lo que pasó.
   const GESTOS = [['respira', 'cansa'], ['agua', 'neutro'], ['sentado', 'seco'], ['toalla', 'orgullo'], ['estira', 'foco'], ['mira', 'neutro'], ['brazos', 'seco']];
@@ -80,26 +101,51 @@
 
   // `caja`: el elemento .escena. `camina`: si acaba de registrar una serie, el compañero sube el tramo (0,7 s, sin bloquear nada).
   function pintar(caja, s, camina) {
-    viaje = null;
-    const H = medidas(caja), h = hora(), q = s.total ? s.hechas / s.total : 0;
+    viaje = null; escena = { caja, s };
+    const H = medidas(caja), h = hora(), q = s.total ? s.hechas / s.total : 0, tresD = LUGARES.vivo();
     let v = caja.querySelector('svg.mundo');
     if (!v) { v = caja.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'svg'); v.setAttribute('class', 'mundo'); v.setAttribute('role', 'img'); caja.prepend(v); }
     v.setAttribute('viewBox', `0 0 390 ${f1(H)}`); v.setAttribute('preserveAspectRatio', 'xMidYMax slice');
     if (!s.descanso) {
       const m = movDe(s.variante.id, s.variante.patron), k = Math.min(1.05, (H - 22) / (ALTOS.includes(m) ? 248 : 222));
       v.setAttribute('aria-label', `Tu compañero hace ${s.variante.nombre}`);
-      v.innerHTML = MONTE.fondo(390, H, h, s.semana, mix(-H * 0.1, H * 0.16, q), 'ses-c') + MONTE.repisa(390, H, s.semana, h)
+      if (tresD) LUGARES.serie(caja, s, H, h);
+      v.innerHTML = (tresD ? '' : MONTE.fondo(390, H, h, s.semana, mix(-H * 0.1, H * 0.16, q), 'ses-c')) + MONTE.repisa(390, H, s.semana, h)
         + `<g transform="translate(195 ${f1(H - 24)}) scale(${f1(k * 100) / 100})">${companero({ mov: m, cara: s.dolor ? 'seco' : 'foco', auto: !s.dolor, pesado: s.pesado && !s.dolor, asa: q, sem: s.semana, discos: s.variante.discos && s.variante.discos.length ? s.variante.discos : undefined })}</g>`;
     } else {
-      const tr = mundo(s), k = escalaDescanso(H), p = tr.pts[s.hechas], [mov, cara] = gesto(s);
+      const k = escalaDescanso(H), [mov, cara] = gesto(s), comp = { mov, cara, asa: q, sem: s.semana }, sube = camina && s.hechas > 0 && !quieto();
       v.setAttribute('aria-label', `Descanso en la montaña, ${s.hechas} de ${s.total} series`);
-      v.innerHTML = MONTE.fondo(390, H, h, s.semana, mix(-H * 0.05, H * 0.2, q), 'ses-c')
-        + `<g class="cam">${MONTE.cuerpoMonte(tr, s.semana, h, 'ses-m')}${MONTE.detalles(tr, s.semana, h)}${MONTE.nubesMonte(tr, s.semana)}${MONTE.camino(tr, s.hechas, 13, s.listos)}${MONTE.banderita(tr.cx, tr.cy, 1.3, 0, h === 'noche' ? '#fff8ee' : undefined)}<g class="subidor">${companero({ mov, cara, asa: q, sem: s.semana })}</g></g>`;
-      coloca(v, k, p, 1, H);
-      if (camina && s.hechas > 0 && !quieto()) subirTramo(caja, v, s, tr, k, H, q, mov, cara);
+      if (tresD) {
+        LUGARES.descanso(caja, v, s, H, h, SUBIDOR_X, H - 22, k, comp);
+        if (sube) subirTramo3D(caja, v, s, h, k, H, comp);
+      } else {
+        const tr = mundo(s), p = tr.pts[s.hechas];
+        v.innerHTML = MONTE.fondo(390, H, h, s.semana, mix(-H * 0.05, H * 0.2, q), 'ses-c')
+          + `<g class="cam">${MONTE.cuerpoMonte(tr, s.semana, h, 'ses-m')}${MONTE.detalles(tr, s.semana, h)}${MONTE.nubesMonte(tr, s.semana)}${MONTE.camino(tr, s.hechas, 13, s.listos)}${MONTE.banderita(tr.cx, tr.cy, 1.3, 0, h === 'noche' ? '#fff8ee' : undefined)}<g class="subidor">${companero(comp)}</g></g>`;
+        coloca(v, k, p, 1, H);
+        if (sube) subirTramo(caja, v, s, tr, k, H, q, mov, cara);
+      }
     }
     cuadro(performance.now(), true);
-    animar();
+    correr();
+  }
+  // La misma subida en 3D: el compañero camina en su sitio y es la cámara la que avanza por la ladera.
+  function subirTramo3D(caja, v, s, h, k, H, comp) {
+    const y = H - 22, sub = v.querySelector('.subidor'), globo = caja.querySelector('.globo'), dir = LUGARES.subir(v, s, H, h, s.hechas - 1, SUBIDOR_X, y, k), t0 = performance.now(), id = (viaje = {});
+    const pon = (d, c) => { sub.innerHTML = companero(c); sub.setAttribute('transform', `translate(${SUBIDOR_X} ${f1(y + 3)}) scale(${f1(k * d * 100) / 100} ${f1(k * 100) / 100})`); };
+    pon(dir, Object.assign({}, comp, { mov: 'camina', cara: s.dolor ? 'cuida' : 'foco' }));
+    if (globo) globo.style.visibility = 'hidden';
+    let cuadros = 0;
+    const paso = t => {
+      if (viaje !== id || !v.isConnected) return;
+      const u = Math.max(0, Math.min(1, (t - t0) / 780)), z = u < 0.5 ? 2 * u * u : 1 - (2 - 2 * u) ** 2 / 2;
+      cuadros++; LUGARES.subir(v, s, H, h, s.hechas - 1 + z, SUBIDOR_X, y, k);
+      if (u < 1) { requestAnimationFrame(paso); return; }
+      viaje = null; LUGARES.mide((performance.now() - t0) / cuadros); pon(1, comp);
+      if (globo) { globo.style.visibility = ''; globo.classList.add('entra'); }
+      cuadro(performance.now(), true);
+    };
+    requestAnimationFrame(paso);
   }
   function subirTramo(caja, v, s, tr, k, H, q, mov, cara) {
     const a = tr.pts[s.hechas - 1], b = tr.pts[s.hechas], dir = b[0] < a[0] ? -1 : 1, sub = v.querySelector('.subidor'), globo = caja.querySelector('.globo');
@@ -188,7 +234,8 @@
     });
   }
   // Arranca el bucle si hace falta. Se detiene solo cuando no hay ningún compañero en la página o el teléfono pide menos movimiento.
-  function animar() {
+  function animar() { LUGARES.montar(); correr(); }
+  function correr() {
     cuadro(performance.now(), true);
     if (corriendo || quieto()) return;
     corriendo = true;
@@ -200,5 +247,7 @@
     requestAnimationFrame(paso);
   }
 
-  return { hora, colorTexto, cielo, puntas, cresta, pintar, golpe, chispas, rayosDeCima, animar, companero };
+  if (typeof document !== 'undefined') LUGARES.conectar(correr, rehacer);
+
+  return { hora, tresD: LUGARES.vivo, fijarMundo: LUGARES.fijarMundo, calentar: LUGARES.calentar, colorTexto, cielo, puntas, cresta, pintar, golpe, chispas, rayosDeCima, animar, companero };
 });

@@ -117,7 +117,6 @@
   --ancho-dialogo: 360px;
   --columna-min: 140px;     /* ancho mínimo de una cifra del resumen antes de pasar a otra columna */
   --alto-grafico: 160px;
-  --lado-imagen: 140px;     /* la imagen del ejercicio en la sesión */
   --txt-grafico: 12px;      /* texto de los ejes, en unidades del SVG */
 
   /* ---------- Capas ---------- */
