@@ -100,7 +100,7 @@
           </select>
           <label>Días de entrenamiento por semana *</label>
           <select name="daysPerWeek">${Array.from({ length: DIAS_MAX - DIAS_MIN + 1 }, (_, i) => DIAS_MIN + i).map(n => `<option value="${n}" ${Number(d.daysPerWeek) === n ? 'selected' : ''}>${n} días</option>`).join('')}</select>
-          <p class="help">Orientación según tu experiencia: principiante ${rangoDias('novice')}, intermedio ${rangoDias('intermediate')} y avanzado ${rangoDias('advanced')} días. Tú decides: con menos días, sesiones más completas.</p>
+          <p class="help">Orientación según tu experiencia: principiante ${rangoDias('novice')}, intermedio ${rangoDias('intermediate')} y avanzado ${rangoDias('advanced')} días. Tú decides: con menos días, sesiones más completas. Con 2, deja al menos un día de descanso entre ellos.</p>
           <label>Grupos musculares rezagados (opcional)</label>
           <p class="help">Reciben un 25 % más de series que el resto, por encima incluso del recorte que les tocaría por tu división.</p>
           <div class="check-grid">${Object.entries(K.MUSCLE_LABELS).map(([id, label]) => `<label class="check"><input type="checkbox" name="laggingMuscles" value="${id}" ${(d.laggingMuscles || []).includes(id) ? 'checked' : ''}> ${esc(label)}</label>`).join('')}</div>

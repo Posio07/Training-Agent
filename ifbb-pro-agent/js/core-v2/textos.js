@@ -15,7 +15,7 @@
   const semanas = n => (n === 1 ? 'una semana' : `${n} semanas`);
 
   function intensidad() {
-    return `Ejercicios principales en ${rango(valor('INTENSIDAD_REPETICIONES_PRINCIPAL'))} repeticiones y el resto en ${rango(valor('INTENSIDAD_REPETICIONES_ASISTENCIA'))}, con cerca del ${rango(valor('INTENSIDAD_PORCENTAJE_1RM'))} % de tu máximo (1RM) y ${rango(valor('INTENSIDAD_RIR'))} repeticiones en reserva (RIR). Si el ejercicio lleva top set, esa primera serie va con ${valor('TOP_SET_PORCENTAJE_1RM')} % o más.`;
+    return `Ejercicios principales en ${rango(valor('INTENSIDAD_REPETICIONES_PRINCIPAL'))} repeticiones y el resto en ${rango(valor('INTENSIDAD_REPETICIONES_ASISTENCIA'))}, con cerca del ${rango(valor('INTENSIDAD_PORCENTAJE_1RM'))} % de tu máximo (1RM) y ${rango(valor('INTENSIDAD_RIR'))} repeticiones en reserva (RIR). Si el ejercicio lleva top set, esa primera serie va cerca del ${valor('TOP_SET_PORCENTAJE_1RM')} %.`;
   }
 
   function progresion() {

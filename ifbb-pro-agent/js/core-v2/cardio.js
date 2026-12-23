@@ -15,7 +15,8 @@
   // Qué dice el tamizaje para el cardio: 'condicion' (declaró algo), 'sin-dato' (no marcó ejercicio regular) o 'apto'.
   function estadoDeSalud(perfil) {
     const h = (perfil && perfil.health) || {}, t = h.screening || {};
-    if (t.cvMetabolicRenal || t.symptoms || (h.diabetes && h.diabetes.type && h.diabetes.type !== 'none')) return 'condicion';
+    const d = h.diabetes || {};
+    if (t.cvMetabolicRenal || t.symptoms || d.medication || (d.type && d.type !== 'none')) return 'condicion';
     return t.regularExercise ? 'apto' : 'sin-dato';
   }
 

@@ -68,7 +68,7 @@ Cada día del split tiene un tipo, y el tipo define los patrones obligatorios y 
 
 - El top set va siempre al patrón principal del tipo, nunca al primer ejercicio de la lista.
 - **El top set existe en todas las fases** (DEC-049, Propuesto; antes, solo en definición por DEC-002 y DEC-008), en un solo día por semana para cada patrón. Va con 4-6 repeticiones, RIR 1-2 y 85 % o más; los back-offs son series normales con menos peso (DEC-048, Propuesto). Descansos de 180 y 150 s.
-- A3 queda expresada aquí: en splits con dos días de pierna, uno es con sentadilla y otro con bisagra, separados por 48 h o más. Sin calendario, se garantiza el **orden de las sesiones** (los dos días de pierna no son consecutivos en el split) y no el reloj; no se agrega un campo de días de la semana. DEC-049 (Propuesto) quita la regla aparte del registro: el tipo de sesión ya la cumple y un test lo comprueba.
+- A3 queda expresada aquí: en splits con dos días de pierna, uno es con sentadilla y otro con bisagra, separados por 48 h o más. Sin calendario, se garantiza el **orden de las sesiones** (los dos días de pierna no son consecutivos en el split) y no el reloj; no se agrega un campo de días de la semana. DEC-049 (Propuesto) quita la regla aparte del registro: la sentadilla y la bisagra solo entran en los días cuyo tipo las pide. Con 2 días (DEC-051) los dos días sí son consecutivos en el split.
 - **Tres días (cuerpo completo ×3):** sentadilla el día 1, bisagra el día 3 y pierna sin lumbar alta (prensa, zancada o flexión de rodilla) el día 2.
 - **Splits por defecto:** 4 días, torso, pierna con sentadilla, torso, pierna con bisagra; 5 días, torso, pierna con sentadilla, empuje, tirón, pierna con bisagra; 6 días, empuje, tirón, pierna con sentadilla, empuje, tirón, pierna con bisagra.
 - La rutina corta no fija un número de ejercicios: es la misma sesión generada con el tiempo del día. Los patrones obligatorios del tipo entran primero y, si no caben, se avisa.
@@ -175,7 +175,7 @@ Mientras tanto, la rutina corta no se usa y el día de tirón se ajusta a mano.
 
 ## Criterios de aceptación
 
-El núcleo está listo para el corte cuando, en el barrido de 360 planes:
+El núcleo está listo para el corte cuando, en el barrido de 450 planes (90 perfiles × 2 a 6 días):
 
 - [ ] Ninguna sesión supera su capacidad en minutos sin la aceptación explícita del usuario.
 - [ ] Todo día de tirón tiene tirón vertical y horizontal, y su top set es un tirón.

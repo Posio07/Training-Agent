@@ -101,7 +101,7 @@ test('DEC-050: la intensidad sube a 72-82 % solo con ejercicio regular y sin con
   assert.match(apto.tipo, /72-82 %/); assert.equal(apto.aviso, null);
   assert.match(apto.tipo, /conversar/, 'manda el ritmo de conversación');
   const con = extra => ({ screening: Object.assign({ regularExercise: true }, extra) });
-  [con({ cvMetabolicRenal: true }), con({ symptoms: true }), { screening: { regularExercise: true }, diabetes: { type: 'type2' } }].forEach(h => {
+  [con({ cvMetabolicRenal: true }), con({ symptoms: true }), { screening: { regularExercise: true }, diabetes: { type: 'type2' } }, { screening: { regularExercise: true }, diabetes: { type: 'none', medication: true } }].forEach(h => {
     const x = c(h);
     assert.match(x.tipo, /60-70 %/, JSON.stringify(h)); assert.match(x.aviso, /consulta a un médico antes de subir/, JSON.stringify(h));
   });

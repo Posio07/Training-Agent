@@ -13,7 +13,7 @@
  *   estar heredadas: la vista previa del reparto no debe mezclar efectos de datos con efectos de diseño); no se inventó ningún dato.
  * Las filas heredadas se materializan en los CSV de data/ en un PR aparte (B-059).
  *
- * Los rangos de repeticiones son datos del catálogo, no reglas del registro. Pendientes de B-059: el campo
+ * Los rangos de repeticiones salen del registro (DEC-048). Pendientes de B-059: el campo
  * `cue` del curl femoral (cita de Maeo 2021, hoy solo `preferida: true`) y `defaultOnly` del remo con apoyo
  * de pecho (DEC-022, hoy lo cubre `habilitaPor` del remo con barra).
  *
@@ -124,8 +124,8 @@
     v('biceps.curl_ez', 'Curl con barra Z', 'curl_biceps', A, ASISTENCIA, 'biceps.curl_barbell'),
     v('biceps.curl_incline', 'Curl inclinado con mancuernas', 'curl_biceps', A, ASISTENCIA),
     // Tríceps
-    v('triceps.close_grip_press', 'Press cerrado', 'press_triceps', M, PRINCIPAL, 'triceps.close_grip_or_dips'),
-    v('triceps.dips', 'Fondos de tríceps', 'press_triceps', M, PRINCIPAL, 'triceps.close_grip_or_dips'),
+    v('triceps.close_grip_press', 'Press cerrado', 'press_triceps', M, ASISTENCIA, 'triceps.close_grip_or_dips'),
+    v('triceps.dips', 'Fondos de tríceps', 'press_triceps', M, ASISTENCIA, 'triceps.close_grip_or_dips'),
     v('triceps.pushdown_cable', 'Extensión de tríceps en polea', 'extension_triceps', A, ASISTENCIA),
     // Abdomen
     v('abs.crunch_cable', 'Crunch en polea', 'flexion_abdominal', A, ASISTENCIA, 'abs.crunch_or_wheel'),

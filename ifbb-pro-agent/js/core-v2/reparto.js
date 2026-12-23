@@ -164,6 +164,8 @@
     const lados = v => (v.unilateral ? valor('FACTOR_UNILATERAL') : 1);
     const descanso = v => (v.tipo === 'multiarticular' ? valor('DESCANSO_MULTIARTICULAR_S') : valor('DESCANSO_AISLAMIENTO_S'));
     const segSerie = v => cat.segundosPorSerie(v.id);
+    // A3 (DEC-022, DEC-049): la sentadilla y la bisagra solo entran en los días cuyo tipo las pide, así nunca comparten sesión.
+    const fueraDeSuDia = (ses, patron) => (patron === 'sentadilla' || patron === 'bisagra') && !ses.spec.obligatorios.includes(patron);
     // El top set (en todas las fases, DEC-049) descansa más que una serie normal.
     const extraTopSet = v => lados(v) * (valor('DESCANSO_TOP_SET_S') - valor('DESCANSO_MULTIARTICULAR_S'));
 
@@ -263,7 +265,7 @@
         if (mejorOpcion) return;
         sesiones.forEach(ses => {
           if (!ses.spec.grupos.includes(m)) return;
-          candidatas.filter(v => cat.grupoDe(v.id) === m && !ses.patrones.has(v.patron) && !bloqueaA2(ses, v)).forEach(v => {
+          candidatas.filter(v => cat.grupoDe(v.id) === m && !ses.patrones.has(v.patron) && !fueraDeSuDia(ses, v.patron) && !bloqueaA2(ses, v)).forEach(v => {
             const w = pesos[v.id], seg = minDirecto * segSerie(v);
             if (pasaLumbarMedia(ses, v, minDirecto)) return; // tope de lumbar media (DEC-040)
             if (ses.seg + seg > ses.capacidadSeg + EPS) return;
@@ -314,10 +316,10 @@
       if (util <= EPS && !sinNecesidad) return { ok: false, motivo: 'sin necesidad' };
       return { ok: true, util, seg, porSegundo: util / seg, excedeR1 };
     }
-    // ¿Puede la variante entrar como ejercicio nuevo en la sesión? Patrón libre, grupo compatible y A2.
+    // ¿Puede la variante entrar como ejercicio nuevo en la sesión? Patrón libre, A3, grupo compatible y A2.
     function puedeEntrar(ses, v) {
       const g = cat.grupoDe(v.id);
-      if (ses.patrones.has(v.patron)) return false;
+      if (ses.patrones.has(v.patron) || fueraDeSuDia(ses, v.patron)) return false;
       if (!ses.spec.grupos.includes(g)) return false;
       if (bloqueaA2(ses, v)) return false; // A2
       return true;
@@ -397,7 +399,7 @@
     }
 
     // Paso 5 (cierre) · tope de series por ejercicio y sesión (DEC-031; el excedente en dos pasos, DEC-037 punto 4). El excedente pasa, en orden, (a) a otra
-    // variante del mismo patrón y, si no hay o no cabe, (b) a otro ejercicio del MISMO músculo que entre en la sesión (tiempo, R1, A2 y grupos de la
+    // variante del mismo patrón y, si no hay o no cabe, (b) a otro ejercicio del MISMO músculo que entre en la sesión (tiempo, R1, A2, A3 y grupos de la
     // sesión). Mover series a otro día del split queda fuera (cambia el reparto semanal). Si no hay destino, el excedente se queda y el aviso lo dice:
     // el volumen no se recorta. Dentro de cada paso el orden es el de decisión del relleno: evidencia primero; en (a) sigue la variedad entre días
     // (menos usada) y la preferida, y en ambos el menor tiempo y la menor demanda lumbar. Es el único caso en que una sesión lleva dos variantes del
@@ -411,7 +413,7 @@
           if (ex.series <= TOPE) return;
           const g = cat.grupoDe(ex.v.id);
           const mismoPatron = candidatas.filter(v => v.patron === ex.v.patron && v.id !== ex.v.id && cat.grupoDe(v.id) === g && !ses.ejercicios.some(e => e.v.id === v.id)
-            && !bloqueaA2(ses, v))
+            && !fueraDeSuDia(ses, v.patron) && !bloqueaA2(ses, v))
             .sort((a, b) => (claveTope(a).evidencia - claveTope(b).evidencia) || (uso[a.id] || 0) - (uso[b.id] || 0) || (b.preferida ? 1 : 0) - (a.preferida ? 1 : 0) || comparar(claveTope(a), claveTope(b)));
           const otroEjercicio = candidatas.filter(v => v.patron !== ex.v.patron && cat.grupoDe(v.id) === g && puedeEntrar(ses, v))
             .sort((a, b) => comparar(claveTope(a), claveTope(b)));
@@ -435,7 +437,7 @@
             if (lumbarAlta(v.id)) ses.nLumbarAlta++;
             uso[v.id] = (uso[v.id] || 0) + 1;
           }
-          if (ex.series > TOPE) avisos.topeExcedido.push({ sesion: ses.nombre, varianteId: ex.v.id, series: ex.series, motivo: 'no hay otra variante del patrón ni otro ejercicio del músculo que quepa (tiempo, R1 o A2)' });
+          if (ex.series > TOPE) avisos.topeExcedido.push({ sesion: ses.nombre, varianteId: ex.v.id, series: ex.series, motivo: 'no hay otra variante del patrón ni otro ejercicio del músculo que quepa (tiempo, R1, A2 o A3)' });
         });
       });
     }
@@ -524,5 +526,5 @@
     return { version: 'core-v2-paso2', catalogo: cat.nombre || 'nuevo', perfil, sesiones: salida, semanal, avisoUnico, avisos };
   }
 
-  return { SPLITS, TIPOS: T, MUSCULOS, GRUPOS_MAYORES, GRUPOS_CHICOS, normalizarPerfil, demandas, pesosDe, compararDecision, generarPlan };
+  return { SPLITS, TIPOS: T, MUSCULOS, GRUPOS_MAYORES, normalizarPerfil, demandas, pesosDe, compararDecision, generarPlan };
 });

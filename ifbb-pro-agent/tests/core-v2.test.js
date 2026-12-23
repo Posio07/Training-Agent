@@ -62,9 +62,23 @@ test('registro: los ids de fuente existen en KNOWLEDGE.SOURCES', () => {
   R.REGLAS.forEach(r => r.fuentes.forEach(f => assert.ok(K.SOURCES[f], `${r.id}: fuente ${f} no existe`)));
 });
 
-test('B-039: las etiquetas viejas de volumen no vuelven, y HELMS_TRAIN respalda la intensidad, no el volumen', () => {
-  R.REGLAS.forEach(r => assert.ok(!r.fuentes.includes('SCHOENFELD_VOL'), `${r.id}: SCHOENFELD_VOL`));
-  R.REGLAS.filter(r => r.fuentes.includes('HELMS_TRAIN')).forEach(r => assert.ok(/^INTENSIDAD_/.test(r.id), `${r.id} no debería citar HELMS_TRAIN`));
+test('B-039: ninguna regla cita SCHOENFELD_VOL ni HELMS_TRAIN', () => {
+  R.REGLAS.forEach(r => ['SCHOENFELD_VOL', 'HELMS_TRAIN'].forEach(f => assert.ok(!r.fuentes.includes(f), `${r.id}: ${f}`)));
+});
+
+test('DEC-048: 6-12 repeticiones solo en los básicos pesados; todo lo demás, 8-15, salvo el vacuum y el paseo del granjero', () => {
+  const con = (a, b) => C.VARIANTES.filter(v => v.reps[0] === a && v.reps[1] === b).map(v => v.id);
+  assert.deepEqual(con(6, 12), ['chest.bench_press_barbell', 'back.pull_up', 'back.lat_pulldown', 'back.row_barbell', 'back.row_pendlay', 'shoulders.press_overhead_barbell', 'shoulders.press_overhead_db',
+    'shoulders.press_overhead_db_seated', 'quads.squat_back', 'quads.squat_hack', 'hamstrings.rdl', 'glutes.hip_thrust']);
+  assert.deepEqual([con(5, 8), con(20, 40)], [['abs.vacuum'], ['functional.farmer_carry']]);
+  assert.equal(con(6, 12).length + con(8, 15).length + 2, C.VARIANTES.length);
+});
+
+test('A3: la sentadilla y la bisagra no comparten sesión aunque el usuario ponga el hack como prioritario (2 a 6 días)', () => {
+  PERFILES_BARRIDO.forEach(p => [2, 3, 4, 5, 6].forEach(d => REP.generarPlan(Object.assign({}, p, { daysPerWeek: d, prioritarios: ['quads.squat_hack'] })).sesiones.forEach(x => {
+    const pats = x.ejercicios.map(e => e.patron);
+    assert.ok(!(pats.includes('sentadilla') && pats.includes('bisagra')), `${p.level}/${p.division} ${d} días ${x.nombre}`);
+  })));
 });
 
 /* ---------- Catálogo ---------- */
