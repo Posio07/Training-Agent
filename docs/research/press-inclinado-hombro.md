@@ -81,7 +81,7 @@ No sabemos qué calculan los porcentajes de la tabla 8. No deben leerse como rie
 
 El inclinado sigue marcado hombro `alta` y la celda sigue `a_verificar`: Fees habla de barra e inestabilidad y Durall admite mancuernas con cuidado, así que no la respaldan lo suficiente para cambiarla. No se propone mover ninguna relación músculo-ejercicio ni fijar un ángulo. El seguimiento del dolor (B-019, etapa 5) permitiría actuar sobre lo que la persona sienta.
 
-Confianza: **baja** sobre el inclinado; **media** en no excluir las aperturas (tampoco hay datos a favor de excluirlas).
+Confianza: **baja** sobre el inclinado; **media** en no excluir las aperturas: no hay datos de lesiones ni de dolor que lo justifiquen, aunque sí la opinión de Durall y la carga que midió Schütz.
 
 ## PDF que habría que conseguir
 
