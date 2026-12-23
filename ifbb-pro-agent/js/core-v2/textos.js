@@ -22,10 +22,15 @@
     return `Elige un número de repeticiones dentro del rango. Cuando en la última serie hagas ${valor('PROGRESION_REPETICIONES_EXTRA')} o más por encima de ese número, en ${valor('PROGRESION_SESIONES_SEGUIDAS')} sesiones seguidas, con buena técnica y sin llegar al fallo, sube la carga entre ${valor('PROGRESION_CARGA').map(coma).join(' y ')} % (menos en el tren superior). En cada ejercicio, la app usa el número más alto que permite hacerlo sin salir del rango.`;
   }
 
+  // Qué es la descarga, en una frase: la usan el texto del plan y el aviso (DEC-057).
+  function pautaDescarga() {
+    const p = valor('DESCARGA_REDUCCION_VOLUMEN_PORCENTAJE');
+    return `${semanas(valor('DESCARGA_DURACION_SEMANAS'))} con ${p === 50 ? 'la mitad de las series' : `${p} % menos de series`} y el mismo peso`;
+  }
+
   // DEC-048: la descarga se recomienda, no se ordena; se puede adelantar por fatiga o bajo rendimiento, sin un número de sesiones.
   function descarga() {
-    const p = valor('DESCARGA_REDUCCION_VOLUMEN_PORCENTAJE');
-    return `Cada ${rango(valor('DESCARGA_INTERVALO_SEMANAS'))} semanas, o antes si baja tu rendimiento o acumulas mucha fatiga, puedes hacer ${semanas(valor('DESCARGA_DURACION_SEMANAS'))} con ${p === 50 ? 'la mitad de las series' : `${p} % menos de series`} y el mismo peso. Es una recomendación, no una obligación.`;
+    return `Cada ${rango(valor('DESCARGA_INTERVALO_SEMANAS'))} semanas, o antes si baja tu rendimiento o acumulas mucha fatiga, puedes hacer ${pautaDescarga()}. Es una recomendación, no una obligación.`;
   }
 
   const IDS_POR_TEXTO = {
@@ -41,5 +46,5 @@
     return [...ids].sort();
   }
 
-  return { intensidad, progresion, descarga, fuentesDeTextos };
+  return { intensidad, progresion, descarga, pautaDescarga, fuentesDeTextos };
 });

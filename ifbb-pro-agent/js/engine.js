@@ -487,11 +487,11 @@
 
   // Copia del perfil lista para exportar: sin `health` (tamizaje, diabetes,
   // lesiones y fechas de autorización por zona), sin `painFlags` y sin el
-  // dolor registrado en cada serie (`workouts[].pain`). Tampoco lleva `ajusteDieta` (DEC-056) ni `planGuardado` (core-v2): el plan trae las lesiones declaradas
+  // dolor registrado en cada serie (`workouts[].pain`). Tampoco lleva `ajusteDieta` (DEC-056), `descarga` (DEC-057) ni `planGuardado` (core-v2): el plan trae las lesiones declaradas
   // (`perfil.zonas`), que son salud; al importar se regenera. No muta el original.
   function exportProfile(profile) {
     const out = {};
-    Object.keys(profile).forEach(k => { if (k !== 'painFlags' && k !== 'planGuardado' && k !== 'ajusteDieta') out[k] = profile[k]; });
+    Object.keys(profile).forEach(k => { if (k !== 'painFlags' && k !== 'planGuardado' && k !== 'ajusteDieta' && k !== 'descarga') out[k] = profile[k]; });
     out.data = stripHealthFields(profile.data || {});
     if (Array.isArray(profile.workouts)) out.workouts = profile.workouts.map(w => { const c = Object.assign({}, w); delete c.pain; return c; });
     return JSON.parse(JSON.stringify(out));

@@ -8,9 +8,9 @@
  * El top set y las demás series se miran por separado, porque llevan pesos distintos.
  * Con dolor nunca se sugiere subir. Este módulo LEE las banderas de dolor.js, no las cambia. Funciones puras: no guardan ni exportan nada. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('../engine.js'), require('./registro.js'), require('./catalogo.js'), require('./dolor.js'));
-  else root.CORE_V2_PROGRESION = factory(root.ENGINE, root.CORE_V2_REGISTRO, root.CORE_V2_CATALOGO, root.CORE_V2_DOLOR);
-})(typeof self !== 'undefined' ? self : this, function (ENGINE, REGISTRO, CATALOGO, DOLOR) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('../engine.js'), require('./registro.js'), require('./catalogo.js'), require('./dolor.js'), require('./descarga.js'));
+  else root.CORE_V2_PROGRESION = factory(root.ENGINE, root.CORE_V2_REGISTRO, root.CORE_V2_CATALOGO, root.CORE_V2_DOLOR, root.CORE_V2_DESCARGA);
+})(typeof self !== 'undefined' ? self : this, function (ENGINE, REGISTRO, CATALOGO, DOLOR, DESCARGA) {
   'use strict';
 
   const valor = id => REGISTRO.valor(id);
@@ -89,7 +89,8 @@
 
   // `ej`: un ejercicio de SESION.ejerciciosParaSesion (id de la variante y series de hoy). `perfil`: { data, workouts, painFlags }.
   // Devuelve { estado, bloques: [{ bloque: 'top' | 'trabajo', estado, peso, titulo, texto }] }, con `estado` 'sube' | 'repite' | 'sin_datos'.
-  function sugerir(ej, perfil, sesionActualId) {
+  // `hoy`: para saber si está en su semana de descarga (DEC-057), en la que el peso no sube.
+  function sugerir(ej, perfil, sesionActualId, hoy) {
     const v = CATALOGO.variantePorId(ej.exerciseId);
     const equipo = ENGINE.normalizeProfile(perfil.data || {}), unidad = equipo.plateUnit; // la barra y los discos, con sus valores por defecto
     const extra = valor('PROGRESION_REPETICIONES_EXTRA'), seguidas = valor('PROGRESION_SESIONES_SEGUIDAS');
@@ -107,6 +108,7 @@
       if (!(peso > 0) && !v.pesoCorporal) return r('sin_datos', null, 'Sin datos todavía', 'La última vez no anotaste el peso.');
       const repite = texto => r('repite', peso, !(peso > 0) ? 'Repite' : parejo ? `Repite ${num(peso)} ${unidad}` : 'Repite los pesos de la última vez', texto);
       if (dolor) return repite(dolor);
+      if (hoy && DESCARGA.descargaActiva(perfil, hoy)) return repite('Estás en semana de descarga: mismo peso y menos series.');
       if (conDolor.has(sesionActualId)) return repite('Hoy anotaste dolor en este ejercicio.');
       if (conDolor.has(ultima.filas[0].sessionId)) return repite('La última vez anotaste dolor en este ejercicio.');
       // El vacuum y el paseo del granjero no cuentan repeticiones como los demás (DEC-048): la regla no les aplica.

@@ -39,10 +39,10 @@ test('DEC-045: el mínimo por ejercicio es E1 con el ACSM; la descarga cita sus 
 test('DEC-043: ajustes y cálculos están fuera de las reglas y sin nivel; las 12 reglas quitadas ya no existen', () => {
   const clases = {
     ajuste: ['ENFASIS_POR_DIVISION', 'MAX_EJERCICIOS_PRIORITARIOS', 'TIEMPO_DISPONIBLE_POR_DEFECTO_MIN'],
-    calculo: ['DIVISOR_1RM_EPLEY', 'FACTOR_UNILATERAL', 'ORDEN_EVIDENCIA', 'PESO_SIN_RELACION', 'SEGUNDOS_EJECUCION_SERIE'],
+    calculo: ['DIAS_SEMANA', 'DIVISOR_1RM_EPLEY', 'FACTOR_UNILATERAL', 'ORDEN_EVIDENCIA', 'PESO_SIN_RELACION', 'SEGUNDOS_EJECUCION_SERIE'],
   };
   Object.entries(clases).forEach(([clase, ids]) => assert.deepEqual(R.PARAMETROS.filter(x => x.clase === clase).map(x => x.id).sort(), ids));
-  assert.equal(R.PARAMETROS.length, 8);
+  assert.equal(R.PARAMETROS.length, 9);
   R.PARAMETROS.forEach(x => {
     assert.ok(!R.REGLAS.some(r => r.id === x.id), `${x.id}: está en las dos listas`);
     assert.equal(x.nivel, undefined, `${x.id}: un ajuste o cálculo no lleva nivel`);
@@ -56,7 +56,7 @@ test('DEC-043: ajustes y cálculos están fuera de las reglas y sin nivel; las 1
     'BACKOFF_REDUCCION_PORCENTAJE', 'PROGRESION_DOBLE', 'PROGRESION_CARGA_TREN_INFERIOR', 'DESCARGA_CAIDAS_DE_RENDIMIENTO_SESIONES', 'SEPARACION_SENTADILLA_BISAGRA',
     'MAX_DIAS_GRUPO_CHICO', 'TOP_SET_SOLO_EN_DEFINICION', 'UMBRAL_CUOTA_SUB_PATRON', 'CARDIO_SALUD_MINUTOS', 'CARDIO_DEFINICION_SESIONES', 'CARDIO_MANTENIMIENTO_SESIONES',
     'DIAS_POR_SEMANA_POR_DEFECTO'].forEach(id => assert.throws(() => R.regla(id), /inexistente/, id));
-  assert.equal(R.REGLAS.length, 52); // 65 tras DEC-047; DEC-048 a DEC-051 quitan 25 y agregan 12
+  assert.equal(R.REGLAS.length, 53); // DEC-057 agrega una; 65 tras DEC-047; DEC-048 a DEC-051 quitan 25 y agregan 12
 });
 
 test('DEC-043: el mínimo de grupo chico y el énfasis reducido salen del factor de mantenimiento; el paseo del granjero, del mínimo por ejercicio', () => {

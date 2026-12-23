@@ -146,7 +146,7 @@
     return guardada.ejercicios.map((e, i) => {
       if (omitidos.has(i)) return null;
       const ej = listos.shift();
-      return Object.assign(PROGRESION.sugerir(ej, perfil), { variante: ej.exerciseId === e.varianteId ? null : ej.name });
+      return Object.assign(PROGRESION.sugerir(ej, perfil, null, hoy), { variante: ej.exerciseId === e.varianteId ? null : ej.name });
     });
   }
 
@@ -217,12 +217,12 @@
     return `<details class="card"><summary>Cambiar la variante</summary><div class="btn-row sm-variantes">${opciones.map(o => `<button class="btn${o.planificada ? ' active' : ''}" data-sm-variante="${esc(o.varianteId)}">${esc(o.nombre)}${o.ultimaUsada ? ' · la última vez' : ''}</button>`).join('')}</div></details>`;
   }
 
-  function htmlEjercicioSesion(sm, perfil, ctxEd, opcionesVariante, ultima) {
+  function htmlEjercicioSesion(sm, perfil, ctxEd, opcionesVariante, ultima, hoy) {
     const ex = sm.exercises[sm.exIndex], vals = sm.values[sm.exIndex], unit = perfil.data.plateUnit || 'kg';
     const hechas = vals.some(v => v.done);
     // DEC-046: un ejercicio omitido conserva su lugar, sin nada para registrar.
     if (!ex.sets.length) return `<h2 class="sm-exname">${esc(ex.name)}</h2><div class="alert warn">${esc(ex.avisoLesion)}</div>`;
-    const sugerencia = PROGRESION.sugerir(ex, perfil, sm.sessionId); // DEC-054
+    const sugerencia = PROGRESION.sugerir(ex, perfil, sm.sessionId, hoy); // DEC-054
     const tecnica = SESION.indicacionTecnica(ex.exerciseId, perfil.data); // DEC-047: sale de la variante puesta, también si entró como sustituta
     return `
       <h2 class="sm-exname">${esc(ex.name)}</h2>
@@ -440,7 +440,7 @@
         <div class="session-mode-body">
           ${(!('wakeLock' in nav) || !bloqueoSoportado) ? '<p class="help" id="sm-wakelock-note">Tu navegador no puede mantener la pantalla encendida. Desactiva el bloqueo automático mientras entrenas.</p>' : ''}
           ${(sm.avisos || []).map(a => `<div class="alert warn">${esc(a.texto)}</div>`).join('')}
-          ${htmlEjercicioSesion(sm, perfil, editando, opcionesDe(sm.exIndex), ultima)}
+          ${htmlEjercicioSesion(sm, perfil, editando, opcionesDe(sm.exIndex), ultima, ctx.ahora())}
         </div>
         <div class="session-mode-foot"><button class="btn btn-icon" id="sm-prev" ${sm.exIndex === 0 ? 'disabled' : ''} aria-label="Ejercicio anterior">‹</button>
           <button class="btn btn-primary" id="sm-next">${sm.exIndex === sm.exercises.length - 1 ? 'Finalizar ejercicios' : 'Siguiente ejercicio'}</button>
