@@ -158,6 +158,8 @@ Diseño en `docs/specs/seguimiento-dolor.md`, pendiente de aprobación. Sin cód
 Preguntar por el dolor a la mañana siguiente y comparar semana con semana. Quitar DOLOR_VENTANA_DIAS, DOLOR_SESIONES_LIMPIAS_DESMARCAR y MAX_HOMBRO_ALTO_POR_SESION. Cambia el modelo de datos: primero el diseño, después el código. El dato no sale del dispositivo (DEC-009). Que el dolor baje no prueba que el tejido sanó (NSCA 1652): el texto no debe decir "recuperado". Se mantiene la recomendación de consultar a un profesional.
 
 ### Fase 7. Quitar ×0,85 en definición
+Implementada, DEC-052 (Propuesto). Medición actualizada en el DEC.
+
 Quitar FACTOR_NECESIDAD_DEFINICION en un PR propio, fácil de revertir. Emanuel lo prueba dos semanas en su plan. Medido junto con la fase 4: 35511 series, 192 planes con aviso, 510 músculos sin cubrir.
 
 ### Fase 8. Días por nivel

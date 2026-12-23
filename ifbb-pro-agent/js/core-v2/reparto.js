@@ -72,19 +72,18 @@
   }
 
   /* ---------- Paso 4 · necesidad semanal y demandas mínimas ---------- */
-  // La necesidad se mide en series fraccionadas por semana. Los modificadores (definición, énfasis, rezagados) se
+  // La necesidad se mide en series fraccionadas por semana. Los modificadores (énfasis, rezagados; la definición ya no recorta, DEC-052) se
   // aplican UNA sola vez, acá, y nunca como pesos dentro de la cobertura marginal.
   function demandas(perfil) {
     const base = valor('NECESIDAD_SEMANAL_POR_NIVEL')[perfil.level];
-    const defin = perfil.goal === 'cut' ? valor('FACTOR_NECESIDAD_DEFINICION') : 1;
     const enf = valor('ENFASIS_POR_DIVISION')[perfil.division];
     const out = {};
     MUSCULOS.forEach(m => {
       const lag = perfil.laggingMuscles.includes(m);
       let n;
-      if (lag) n = Math.round(base * defin * valor('FACTOR_NECESIDAD_ENFASIS')); // DEC-001: el rezagado anula el énfasis de la división
+      if (lag) n = Math.round(base * valor('FACTOR_NECESIDAD_ENFASIS')); // DEC-001: el rezagado anula el énfasis de la división
       else {
-        let x = base * defin;
+        let x = base;
         if (GRUPOS_CHICOS.includes(m)) x *= valor('FACTOR_NECESIDAD_GRUPO_CHICO');
         if (enf.up.includes(m)) x *= valor('FACTOR_NECESIDAD_ENFASIS');
         if (enf.down.includes(m)) x *= valor('FACTOR_PISO_MANTENIMIENTO');

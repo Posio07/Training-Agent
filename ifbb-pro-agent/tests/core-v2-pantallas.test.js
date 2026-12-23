@@ -155,7 +155,7 @@ test('Entreno: no dice que sobra tiempo en los días que el aviso propone alarga
   const sobra = dia => (dia.match(/sobran? \d+ min/) || [null])[0];
   const dias = (d, g) => E.htmlEntreno({ datos: d, guardado: g }).split(DIA).slice(1);
   // Dos días con minutos libres: uno que el aviso incluye en "Más tiempo en esos días" y otro que no.
-  const d = { sex: 'M', level: 'intermediate', daysPerWeek: 4, division: 'general_m', goal: 'cut', laggingMuscles: ['quads', 'hamstrings', 'glutes'], tiempoDisponibleMin: 60 };
+  const d = { sex: 'M', level: 'intermediate', daysPerWeek: 4, division: 'general_m', goal: 'cut', laggingMuscles: ['quads', 'hamstrings', 'glutes'], tiempoDisponibleMin: 75 };
   const g = guardado(d), salida = AVISO.construirAviso(g.plan).salidas.find(x => x.id === 'mas-tiempo');
   const libres = g.plan.sesiones.map(s => s.capacidadMin - s.minutos);
   assert.ok(salida.disponible && salida.sesiones.some(i => libres[i] > 0), 'el aviso propone alargar un día que tiene minutos libres');

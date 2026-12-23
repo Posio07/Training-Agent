@@ -7,7 +7,7 @@ const R = require('../js/core-v2/registro.js');
 const REP = require('../js/core-v2/reparto.js');
 const SS = require('../js/sessionStore.js');
 
-const perfil = () => ({ sex: 'M', level: 'intermediate', daysPerWeek: 5, division: 'physique_m', goal: 'cut', laggingMuscles: ['quads'] });
+const perfil = () => ({ sex: 'M', level: 'novice', daysPerWeek: 5, division: 'physique_m', goal: 'cut', laggingMuscles: ['quads'] });
 const plan = () => REP.generarPlan(perfil());
 const fila = (exerciseId, date, sessionId, setType, n, weight, reps, savedAt) => ({ exerciseId, date, sessionId, setType, setNumber: n, weight, reps, savedAt: savedAt || 0 });
 // Una sesión con un solo ejercicio de tirón vertical: el día de tirón puede llevar dos por el traspaso del tope de 5 series (DEC-031), y entonces la otra variante ya está en la sesión.

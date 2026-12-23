@@ -40,8 +40,8 @@ test('registro: E1 a E3 llevan fuente real; "criterio de diseño" solo en E4', (
   // La etiqueta M (manual de referencia) es NSCA y nada más (DEC-043).
   R.REGLAS.filter(r => r.nivel === 'M').forEach(r => assert.match(r.fuente, /^NSCA,/, `${r.id}: M sin NSCA`));
   // La necesidad y el factor de definición conservan el texto que pidió Emanuel (2026-11-07).
-  ['NECESIDAD_SEMANAL_POR_NIVEL', 'FACTOR_NECESIDAD_DEFINICION'].forEach(id => assert.equal(R.regla(id).fuente, 'rango general consistente con la literatura; valores puntuales sin respaldo, criterio de diseño E4', id));
-  ['NECESIDAD_SEMANAL_POR_NIVEL', 'FACTOR_NECESIDAD_DEFINICION', 'FACTOR_NECESIDAD_ENFASIS'].forEach(id => assert.deepEqual(R.regla(id).fuentes, [], `${id}: no debe citar SCHOENFELD_VOL ni HELMS_TRAIN`));
+  ['NECESIDAD_SEMANAL_POR_NIVEL'].forEach(id => assert.equal(R.regla(id).fuente, 'rango general consistente con la literatura; valores puntuales sin respaldo, criterio de diseño E4', id));
+  ['NECESIDAD_SEMANAL_POR_NIVEL', 'FACTOR_NECESIDAD_ENFASIS'].forEach(id => assert.deepEqual(R.regla(id).fuentes, [], `${id}: no debe citar SCHOENFELD_VOL ni HELMS_TRAIN`));
 });
 
 test('registro: el estado coincide con el uso real (implementada = la lee código de core-v2)', () => {
@@ -128,7 +128,7 @@ test('catálogo: la duración de una serie sale del registro (150/75 s + 45 s; u
 test('registro: los números de la especificación aprobada están tal cual (docs/specs/registro-simplificado.md)', () => {
   const aprobados = {
     NECESIDAD_SEMANAL_POR_NIVEL: { advanced: 18, intermediate: 14, novice: 10 },
-    FACTOR_NECESIDAD_DEFINICION: 0.85, FACTOR_NECESIDAD_ENFASIS: 1.25, FACTOR_NECESIDAD_GRUPO_CHICO: 0.6,
+    FACTOR_NECESIDAD_ENFASIS: 1.25, FACTOR_NECESIDAD_GRUPO_CHICO: 0.6,
     TOPE_SEMANAL_SERIES: 20, MAX_SERIES_FRACCIONADAS_MUSCULO_SESION: 11, MAX_EJERCICIOS_PRIORITARIOS: 3,
     DESCANSO_MULTIARTICULAR_S: 150, DESCANSO_AISLAMIENTO_S: 75, DESCANSO_TOP_SET_S: 180, FACTOR_UNILATERAL: 2,
     TOP_SET_REPETICIONES: [4, 6], TOP_SET_RIR: [1, 2], SERIES_MIN_PATRON_PRINCIPAL: 3, TOP_SET_PORCENTAJE_1RM: 85, TOP_SET_DIAS_POR_PATRON: 1,
@@ -292,22 +292,27 @@ const barrido = [];
 [3, 4, 5, 6].forEach(d => PERFILES_BARRIDO.forEach(p => barrido.push({ d, p, plan: REP.generarPlan(Object.assign({}, p, { daysPerWeek: d })) })));
 const emanuelRef = { sex: 'M', level: 'intermediate', daysPerWeek: 5, division: 'physique_m', goal: 'cut', laggingMuscles: ['quads', 'hamstrings', 'glutes'] };
 
-test('paso 4: la necesidad aplica 0,85 y 1,25 una sola vez, sin mínimo de 4 (perfil de Emanuel)', () => {
+test('paso 4: la necesidad aplica 1,25 una sola vez, sin mínimo de 4 (perfil de Emanuel)', () => {
   const d = REP.demandas(REP.normalizarPerfil(emanuelRef));
-  // intermedio 14 × 0,85 = 11,9 → 12; énfasis de physique_m (hombros, espalda, abdomen) ×1,25; rezagados ×1,25 con el 0,85 y sin énfasis.
-  assert.equal(d.chest.necesidad, 12);
-  assert.equal(d.shoulders.necesidad, 15);
-  assert.equal(d.back.necesidad, 15);
-  assert.equal(d.quads.necesidad, 15);
-  assert.equal(d.calves.necesidad, 7); // grupo chico ×0,6
-  assert.equal(d.abs.necesidad, 9); // grupo chico ×0,6 y énfasis ×1,25
+  // intermedio 14; énfasis de physique_m (hombros, espalda, abdomen) ×1,25; rezagados ×1,25 y sin énfasis.
+  assert.equal(d.chest.necesidad, 14);
+  assert.equal(d.shoulders.necesidad, 18);
+  assert.equal(d.back.necesidad, 18);
+  assert.equal(d.quads.necesidad, 18);
+  assert.equal(d.calves.necesidad, 8); // grupo chico ×0,6
+  assert.equal(d.abs.necesidad, 11); // grupo chico ×0,6 y énfasis ×1,25
   assert.equal(d.chest.piso, 10);
   assert.equal(d.quads.piso, 10, 'un rezagado anula la reducción de la división y usa el piso completo (DEC-017)');
 });
 
+test('DEC-052: la definición no recorta series: pide lo mismo que volumen y mantenimiento', () => {
+  const pide = goal => REP.demandas(REP.normalizarPerfil(Object.assign({}, emanuelRef, { goal })));
+  assert.deepEqual(pide('cut'), pide('bulk')); assert.deepEqual(pide('cut'), pide('maintain'));
+});
+
 test('paso 4: sin mínimo de 4 series, y el piso de mantenimiento de un grupo reducido y no rezagado es la mitad', () => {
   const d = REP.demandas(REP.normalizarPerfil({ sex: 'F', level: 'novice', daysPerWeek: 4, division: 'bikini_w', goal: 'cut' }));
-  assert.equal(d.biceps.necesidad, 3, '10 × 0,85 × 0,6 × 0,5 = 2,55 → 3: ya no se sube a 4');
+  assert.equal(d.biceps.necesidad, 3, '10 × 0,6 × 0,5 = 3: ya no se sube a 4');
   assert.equal(d.quads.piso, R.valor('PISO_SEMANAL_GRUPO') * R.valor('FACTOR_PISO_MANTENIMIENTO'));
   assert.equal(d.biceps.piso, 5);
   assert.ok(d.quads.objetivo >= d.quads.piso);

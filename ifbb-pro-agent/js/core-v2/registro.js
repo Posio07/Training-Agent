@@ -34,7 +34,6 @@
   // Etiqueta de un manual de referencia (DEC-043): no es un estudio. Vale menos que E1, E2 y E3, y más que E4.
   const MANUAL = 'M';
 
-  const DEFINICION = { goal: 'cut' };
 
   // e(): una entrada del registro. `estado` arranca en 'pendiente'; las que lee catalogo.js se marcan abajo.
   const e = (id, valor, unidad, dec, nivel, fuente, props) => Object.assign({
@@ -67,7 +66,6 @@
 
     /* ---- Paso 4 · necesidad semanal y demandas mínimas ---- */
     e('NECESIDAD_SEMANAL_POR_NIVEL', { advanced: 18, intermediate: 14, novice: 10 }, 'series por semana', 'DEC-026', 'E4', SIN_RESPALDO_PUNTUAL, { paso: 4, estado: 'implementada', origen: 'engine.js (volumen base 18/14/10)', nota: 'Contexto: ACSM 2026 (PMID 41843416), pp. 856 y 865, según docs/specs/registro-simplificado.md. No fija estos tres valores; el 14 es punto medio entre 10 y 18.' }),
-    e('FACTOR_NECESIDAD_DEFINICION', 0.85, '×', 'DEC-001', 'E4', SIN_RESPALDO_PUNTUAL, { paso: 4, estado: 'implementada', cuando: DEFINICION, origen: 'engine.js (×0,85)', nota: 'Se aplica una sola vez, sobre la necesidad.' }),
     e('FACTOR_NECESIDAD_ENFASIS', 1.25, '×', 'DEC-001', 'E4', CRITERIO_PROPIO, { paso: 4, estado: 'implementada', origen: 'engine.js (×1,25 énfasis y rezagados)', nota: 'Rezagados y énfasis de la división; se aplica una sola vez, sobre la necesidad.' }),
     e('FACTOR_NECESIDAD_GRUPO_CHICO', 0.6, '×', 'DEC-026', 'E4', CRITERIO_PROPIO, { paso: 4, estado: 'implementada', origen: 'engine.js (×0,6 grupos chicos)', nota: 'Aprobado el 2026-11-07 como criterio de diseño.' }),
     e('TOPE_SEMANAL_SERIES', 20, 'series por semana', 'DEC-049', 'E4', ACSM_2026_TEXTO + ', p. 865: el beneficio se aplana hacia 18-20 series por semana. La fuente no lo fija como tope', { paso: 4, estado: 'implementada', origen: 'engine.js (tope de 20 para rezagados)', nota: 'Tope de la necesidad semanal de todos los músculos (antes, solo de los rezagados).' }),

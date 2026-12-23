@@ -7,7 +7,7 @@ const PLAN = require('../js/core-v2/plan.js');
 const DOLOR = require('../js/core-v2/dolor.js');
 const SS = require('../js/sessionStore.js');
 
-const datos = { sex: 'F', level: 'intermediate', daysPerWeek: 4, division: 'bikini_w', goal: 'cut', tiempoDisponibleMin: 90 };
+const datos = { sex: 'F', level: 'novice', daysPerWeek: 4, division: 'bikini_w', goal: 'cut', tiempoDisponibleMin: 90 };
 const perfil = (o) => Object.assign({ id: 'p1', data: datos, planGuardado: PLAN.crearPlan(datos, { id: 'a', ahora: '2026-11-09' }), workouts: [], painFlags: {} }, o);
 const hoy = '2026-11-09';
 const DIA_SENTADILLA = 1;
