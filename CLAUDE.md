@@ -16,6 +16,7 @@ node --test ifbb-pro-agent/tests/*.test.js            # tests unitarios (lo mism
 node ifbb-pro-agent/tests/e2e.js                      # recorrido general en Chromium, sobre la app real
 node ifbb-pro-agent/tests/e2e-recorrido.js            # recorrido de punta a punta del núcleo (prueba de aceptación)
 node ifbb-pro-agent/tests/e2e-pantallas.js            # pantallas de perfil y plan
+node ifbb-pro-agent/tests/e2e-excluidos.js             # plan guardado con un ejercicio excluido por lesión y aviso al declararla (DEC-046)
 node ifbb-pro-agent/tests/e2e-sesion.js               # pantalla de sesión (variantes, A5, A6, reanudar)
 node ifbb-pro-agent/tests/e2e-progreso.js             # progreso por variante e historial de sesiones
 node ifbb-pro-agent/tests/e2e-aceptacion.js           # aceptación del aviso único y sus tres salidas

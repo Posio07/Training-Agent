@@ -248,6 +248,7 @@ const SOLO_TESTS_QUE_SE_QUEDAN = [ // prueban comportamiento real: se conservan
   // `sesion.js: progreso` también es solo de los tests, pero esta lectura no lo ve: busca el nombre suelto y la palabra
   // "progreso" aparece en prosa en app.js. Se declara igual para que la lista diga la verdad.
   'sesion.js: `progreso`',
+  'pantallas/sesion.js: `corregirSesionEnCurso`', // DEC-046: la usa `reanudar` por dentro; los tests la prueban sin navegador
 ];
 // Números escritos en el código de core-v2 fuera del registro (se ignoran 0, 1, 2, -1, los índices y los que están en comentarios o cadenas) y funciones exportadas
 // que nadie usa. Es una lectura aproximada: lista candidatos para que una persona los revise.

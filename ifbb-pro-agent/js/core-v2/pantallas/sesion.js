@@ -117,9 +117,12 @@
   //    suaves que se proponen (siempre con confirmación, nunca se cambia solo).
   function prepararSesion(perfil, indiceDia, opciones) {
     const o = opciones || {};
-    const base = o.minutos ? SESION.sesionConTiempo(perfil.data, indiceDia, o.minutos) : perfil.planGuardado.plan.sesiones[indiceDia];
-    if (!base) throw new Error('Sesión inexistente: ' + indiceDia);
+    // `o.sesion`: la sesión que ya está en curso (al cambiar de variante). No se rearma desde el plan guardado ni se vuelve a sustituir: cada
+    // ejercicio conserva su lugar, y las claves de las series van por posición (DEC-046).
+    const guardada = o.sesion ? o.sesion : o.minutos ? SESION.sesionConTiempo(perfil.data, indiceDia, o.minutos) : perfil.planGuardado.plan.sesiones[indiceDia];
+    if (!guardada) throw new Error('Sesión inexistente: ' + indiceDia);
     const workouts = perfil.workouts || [], banderas = perfil.painFlags || {};
+    const { planSesion: base, cambios } = o.sesion ? { planSesion: o.sesion, cambios: [] } : SESION.sustituirExcluidos(guardada, perfil.data, workouts); // DEC-046
     const elecciones = Object.assign({}, o.elecciones);
     base.ejercicios.forEach((e, i) => { if (!elecciones[i]) { const v = SESION.varianteInicial(base, i, perfil.data, workouts); if (v !== e.varianteId) elecciones[i] = v; } });
     // El dolor (A6) y el tope de hombro (A4) se evalúan sobre las variantes ELEGIDAS, no sobre las del plan.
@@ -131,13 +134,48 @@
     const ejercicios = SESION.ejerciciosParaSesion(planSesion, elecciones).map((e, i) => {
       const r = restricciones.find(x => x.indice === i);
       return Object.assign(e, {
+        reemplazaA: base.ejercicios[i].reemplazaA || null,
         muscleLabel: K.MUSCLE_LABELS[e.muscle] || 'Funcional', zonaDolor: r ? r.zona : null, // sin zona: se elige al registrar un dolor (no se supone una)
         restriccion: r ? { zona: r.zona, texto: r.texto, sustituciones: r.sustituciones } : null,
         painAdvice: r && DOLOR.recomendarProfesional(banderas[r.zona], o.hoy).recomendar ? { zona: r.zona, sesiones: DOLOR.recomendarProfesional(banderas[r.zona], o.hoy).sesiones } : null,
       });
     });
-    const avisos = [].concat(base.avisos || [], [DOLOR.avisoTopeHombro(elegidas, banderas)].filter(Boolean));
-    return { planSesion, ejercicios, avisos, restricciones, elecciones };
+    const omitidos = cambios.filter(c => !c.a).map(c => ({ regla: 'lesion', texto: `"${c.de}" no se hace hoy: se evita por tu lesión y no hay otra variante para cambiarlo.` }));
+    const avisos = [].concat(omitidos, base.avisos || [], [DOLOR.avisoTopeHombro(elegidas, banderas)].filter(Boolean));
+    return { planSesion, sesionBase: base, ejercicios, avisos, restricciones, elecciones };
+  }
+
+  /* DEC-046: una sesión en curso puede traer un ejercicio que hoy se evita por lesión. Sin series registradas en él, se cambia; si no hay
+   * variante, queda sin series (no se quita: las claves de las series van por posición); con series registradas, solo se avisa.
+   * Modifica `rec`. */
+  function corregirSesionEnCurso(rec, perfil, hoy) {
+    // Lo que la sesión tiene puesto en cada lugar (puede no ser la variante del plan). Manda la lista de ejercicios de la sesión.
+    const puesta = Object.assign({}, rec.planSesion, { ejercicios: rec.exercises.map((ex, i) => Object.assign({}, rec.planSesion.ejercicios[i], { varianteId: ex.exerciseId, nombre: ex.name, patron: ex.pattern, series: ex.sets.length })) });
+    const banderas = perfil.painFlags || {};
+    SESION.sustituirExcluidos(puesta, perfil.data, perfil.workouts || []).cambios.forEach(c => {
+      const i = c.indice, ex = rec.exercises[i];
+      if (!ex.sets.length) return; // ya quedó sin series en una reanudación anterior
+      if (rec.values[i].some(v => v.done)) { ex.avisoLesion = `"${ex.name}" ahora se evita por tu lesión. Ya registraste series: te recomendamos no hacer más.`; return; }
+      const fijar = e => [rec.planSesion, rec.sesionBase].forEach(x => { if (x) x.ejercicios[i] = e; });
+      if (rec.elecciones) delete rec.elecciones[i];
+      if (!c.aId) {
+        ex.avisoLesion = `"${ex.name}" no se hace hoy: se evita por tu lesión y no hay otra variante para cambiarlo.`; ex.sets = []; rec.values[i] = [];
+        fijar(Object.assign({}, puesta.ejercicios[i], { topSet: null, omitido: true }));
+        return;
+      }
+      const v = CATALOGO.variantePorId(c.aId);
+      const elegido = Object.assign({}, puesta.ejercicios[i], { varianteId: v.id, nombre: v.nombre, tipo: v.tipo, grupo: CATALOGO.grupoDe(v.id), topSet: null, reemplazaA: c.de });
+      fijar(elegido);
+      const r = DOLOR.restriccionesPorDolor(rec.planSesion, banderas, perfil.data).find(x => x.indice === i);
+      const armado = SESION.ejerciciosParaSesion({ ejercicios: [elegido] })[0];
+      const profesional = r && DOLOR.recomendarProfesional(banderas[r.zona], hoy);
+      rec.exercises[i] = Object.assign(armado, {
+        reemplazaA: c.de, muscleLabel: K.MUSCLE_LABELS[armado.muscle] || 'Funcional', zonaDolor: r ? r.zona : null,
+        restriccion: r ? { zona: r.zona, texto: r.texto, sustituciones: r.sustituciones } : null,
+        painAdvice: profesional && profesional.recomendar ? { zona: r.zona, sesiones: profesional.sesiones } : null,
+      });
+      rec.values[i] = armado.sets.map(() => ({ weight: '', reps: '', done: false, pain: '', doneAt: null }));
+    });
   }
 
   // A5: al registrar un back-off, si pesa más de lo permitido frente al top set ya registrado del mismo ejercicio, se guarda como serie de trabajo.
@@ -177,9 +215,13 @@
   function htmlEjercicioSesion(sm, perfil, ctxEd, opcionesVariante, ultima) {
     const ex = sm.exercises[sm.exIndex], vals = sm.values[sm.exIndex], unit = perfil.data.plateUnit || 'kg';
     const hechas = vals.some(v => v.done);
+    // DEC-046: un ejercicio omitido conserva su lugar, sin nada para registrar.
+    if (!ex.sets.length) return `<h2 class="sm-exname">${esc(ex.name)}</h2><div class="alert warn">${esc(ex.avisoLesion)}</div>`;
     return `
       <h2 class="sm-exname">${esc(ex.name)}</h2>
       <div class="sm-exmeta">${esc(ex.muscleLabel)} ${sm.short ? `· ~${ex.durationMin} min` : ''}</div>
+      ${ex.avisoLesion ? `<div class="alert warn">${esc(ex.avisoLesion)}</div>` : ''}
+      ${ex.reemplazaA ? `<div class="alert warn">Cambiamos "${esc(ex.reemplazaA)}" por este ejercicio por tu lesión. Tu plan guardado no cambió.</div>` : ''}
       ${ex.cambiadaDe ? `<div class="alert info">Elegiste esta variante en lugar de "${esc(ex.cambiadaDe)}".</div>` : ''}
       ${ex.restriccion ? `<div class="alert warn">${esc(ex.restriccion.texto)} <span class="ev-tag">E4 · heurística</span> Sin top set ni subida de carga mientras siga marcado.</div>` : ''}
       ${ex.painAdvice ? `<div class="alert danger">Registraste dolor por encima del umbral en ${esc(ZONAS_ETIQUETA[ex.painAdvice.zona])} en ${ex.painAdvice.sesiones} sesiones distintas de las últimas 4 semanas. Te recomendamos consultar a un profesional antes de seguir cargando este movimiento. <span class="ev-tag">E4 · heurística</span></div>` : ''}
@@ -291,7 +333,7 @@
       const ev = SESION.evaluarCambio(sm.planSesion, i, varianteId, perfil.data);
       if (!ev.permitido) { ctx.aviso(ev.avisos[0].texto); return; }
       if (ev.avisos.length && !(await ctx.confirmar(ev.avisos.map(a => a.texto).join(' ') + ' ¿Cambiar igual?', { confirmLabel: 'Cambiar', cancelLabel: 'Dejar como está' }))) return;
-      const prep = prepararSesion(perfil, sm.dayIndex, { minutos: sm.short ? sm.minutos : 0, hoy: ctx.ahora(), elecciones: Object.assign({}, sm.elecciones, { [i]: varianteId }) });
+      const prep = prepararSesion(perfil, sm.dayIndex, { sesion: sm.sesionBase || sm.planSesion, hoy: ctx.ahora(), elecciones: Object.assign({}, sm.elecciones, { [i]: varianteId }) });
       sm.elecciones = prep.elecciones; sm.planSesion = prep.planSesion;
       sm.exercises[i] = prep.ejercicios[i];
       sm.values[i] = sm.exercises[i].sets.map(() => ({ weight: '', reps: '', done: false, pain: '', doneAt: null }));
@@ -421,10 +463,10 @@
     function iniciar(p, indiceDia, minutos) {
       if (SS.loadActive(ctx.storage)) { ctx.aviso('Tienes una sesión en curso: reanúdala o descártala primero.'); ofrecerReanudar(); return; }
       const prep = prepararSesion(p, indiceDia, { minutos: minutos || 0, hoy: ctx.ahora() });
-      if (!prep.ejercicios.length) { ctx.aviso('Con ese tiempo no entra ningún ejercicio.'); return; }
+      if (!prep.ejercicios.length) { ctx.aviso(minutos ? 'Con ese tiempo no entra ningún ejercicio.' : 'Esta sesión no tiene ejercicios que puedas hacer con tu lesión. Regenera el plan.'); return; }
       perfil = p;
       sm = SS.newSession({ profileId: p.id, sessionId: ctx.id(), dayIndex: indiceDia, dayName: prep.planSesion.nombre, short: !!minutos, exercises: prep.ejercicios, now: ctx.reloj() });
-      sm.planSesion = prep.planSesion; sm.elecciones = prep.elecciones; sm.avisos = prep.avisos; sm.minutos = minutos || 0;
+      sm.planSesion = prep.planSesion; sm.sesionBase = prep.sesionBase; sm.elecciones = prep.elecciones; sm.avisos = prep.avisos; sm.minutos = minutos || 0;
       persistir(); pedirBloqueo(); render();
     }
     // La sesión guardada que se puede reanudar, con su perfil; descarta la que ya no sirve.
@@ -443,7 +485,7 @@
       const { rec, p } = x, ov = doc.getElementById('resume-prompt'); if (ov) ov.remove();
       perfil = p;
       if (SS.reconcile(rec, p.workouts = p.workouts || [], ctx.ahora())) { p.updatedAt = ctx.ahora(); ctx.guardar(); }
-      sm = rec; persistir(); pedirBloqueo(); render();
+      sm = rec; corregirSesionEnCurso(sm, p, ctx.ahora()); persistir(); pedirBloqueo(); render();
       if (sm.rest) { if (SS.restRemaining(sm, ctx.reloj()) > 0) mostrarDescanso(); else { SS.clearRest(sm); persistir(); } }
     }
     function ofrecerReanudar() {
@@ -467,5 +509,5 @@
     return { iniciar, ofrecerReanudar, reanudar, hayEnCurso: idPerfil => { const r = SS.loadActive(ctx.storage); return !!r && r.profileId === idPerfil; }, estado: () => sm };
   }
 
-  return { crearSesion, htmlVariantes, prepararSesion, tipoDeSerie, htmlSerie, htmlEjercicioSesion, htmlResumen, platesForWeight, parseRestSeconds };
+  return { crearSesion, htmlVariantes, prepararSesion, corregirSesionEnCurso, tipoDeSerie, htmlSerie, htmlEjercicioSesion, htmlResumen, platesForWeight, parseRestSeconds };
 });

@@ -50,6 +50,8 @@ Un ejercicio prioritario no convierte la rutina en calistenia: solo garantiza su
 
 Una **versión nueva del motor no regenera el plan sola**: la app avisa que hay una versión nueva y el usuario decide cuándo aplicarla. La aceptación de una sesión (paso 7) se guarda en este plan y caduca al regenerarlo.
 
+DEC-046 (Aceptado): si el plan guardado trae un ejercicio que hoy se evita por lesión, la sesión cambia solo ese y la app pregunta si regenerar. El plan guardado suma `ahoraNo` y `cambioPorLesion`.
+
 ## Tipos de sesión
 
 Cada día del split tiene un tipo, y el tipo define los patrones obligatorios y dónde va el top set. Esto reemplaza la rotación por el catálogo, que es la causa común del día de tirón con press militar y de la rutina corta de un ejercicio.

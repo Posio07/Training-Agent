@@ -35,7 +35,7 @@
     const cat = catalogo || CATALOGO;
     const ej = planSesion.ejercicios[indice];
     if (!ej) throw new Error('Ejercicio inexistente: ' + indice);
-    const enSesion = new Set(planSesion.ejercicios.map(e => e.varianteId));
+    const enSesion = new Set(planSesion.ejercicios.filter(e => !e.omitido).map(e => e.varianteId));
     const ultima = ultimaVariante(workouts, ej.patron, cat);
     return cat.VARIANTES.filter(v => v.patron === ej.patron && habilitada(v, perfil, cat) && (v.id === ej.varianteId || !enSesion.has(v.id)))
       .map(v => ({ varianteId: v.id, nombre: v.nombre, planificada: v.id === ej.varianteId, ultimaUsada: v.id === ultima }));
@@ -61,6 +61,28 @@
     return (ultima || opciones.find(o => o.planificada) || { varianteId: planSesion.ejercicios[indice].varianteId }).varianteId;
   }
 
+  /* DEC-046: un plan guardado puede traer ejercicios que el perfil hoy tiene excluidos por lesión (la app cambió sus reglas y el plan no se
+   * regeneró). Al entrenar se cambia SOLO ese ejercicio, sin tocar el plan guardado: entra otra variante habilitada del mismo patrón que no
+   * esté ya en la sesión (la última usada o, si no, la primera del catálogo), con las mismas series y sin top set; si no hay ninguna, se omite.
+   * Devuelve { planSesion, cambios: [{ indice, de, aId, a }] }, con `indice` sobre la sesión recibida y `a` null si se omite. */
+  function sustituirExcluidos(planSesion, perfil, workouts, catalogo) {
+    const cat = catalogo || CATALOGO;
+    const zonas = REPARTO.normalizarPerfil(perfil || {}).zonas;
+    const enSesion = new Set(planSesion.ejercicios.map(e => e.varianteId));
+    const ejercicios = [], cambios = [];
+    planSesion.ejercicios.forEach((e, indice) => {
+      if (!cat.excluidaPorLesion(e.varianteId, zonas)) { ejercicios.push(e); return; }
+      const opciones = cat.VARIANTES.filter(v => v.patron === e.patron && habilitada(v, perfil, cat) && !enSesion.has(v.id));
+      const ultima = ultimaVariante(workouts, e.patron, cat);
+      const v = opciones.find(x => x.id === ultima) || opciones[0];
+      cambios.push({ indice, de: e.nombre, aId: v ? v.id : null, a: v ? v.nombre : null });
+      if (!v) return;
+      enSesion.add(v.id);
+      ejercicios.push(Object.assign({}, e, { varianteId: v.id, nombre: v.nombre, tipo: v.tipo, grupo: cat.grupoDe(v.id), topSet: null, reemplazaA: e.nombre }));
+    });
+    return { planSesion: cambios.length ? Object.assign({}, planSesion, { ejercicios }) : planSesion, cambios };
+  }
+
   // ¿Qué pasa si el usuario cambia la variante? Nunca bloquea (el usuario decide): avisa. A2 (dos de lumbar alta, aviso) y el top set,
   // que solo va a variantes elegibles (DEC-008): el ejercicio lo pierde si la nueva no lo es.
   function evaluarCambio(planSesion, indice, varianteId, perfil, catalogo) {
@@ -70,7 +92,7 @@
     const opciones = variantesDelEjercicio(planSesion, indice, perfil, [], cat);
     const avisos = [];
     if (!opciones.some(o => o.varianteId === varianteId)) avisos.push({ regla: 'no-disponible', texto: 'Esa variante no está disponible para este perfil o ya está en la sesión.' });
-    const otrasAltas = planSesion.ejercicios.filter((e, i) => i !== indice && lumbarAlta(cat, e.varianteId)).length;
+    const otrasAltas = planSesion.ejercicios.filter((e, i) => i !== indice && !e.omitido && lumbarAlta(cat, e.varianteId)).length;
     if (lumbarAlta(cat, varianteId) && otrasAltas >= valor('MAX_LUMBAR_ALTA_POR_SESION')) avisos.push({ regla: 'A2', texto: 'Con esta variante la sesión tendría dos ejercicios de demanda lumbar alta.' });
     if (ej.topSet && !nueva.topSetElegible) avisos.push({ regla: 'top-set', texto: 'Esta variante no es elegible para el top set (DEC-008): el ejercicio pasa a series normales.' });
     return { permitido: avisos.every(a => a.regla !== 'no-disponible'), avisos };
@@ -142,5 +164,5 @@
     return Object.assign({}, sesion, { rutinaCorta: true, minutosFijados: m, faltantes, avisos: faltantes.map(x => ({ regla: 'obligatorio-sin-lugar', patron: x.patron, texto: `Con ${m} min no cabe el patrón ${x.patron}: ${x.motivo}.` })) });
   }
 
-  return { habilitada, variantesDelEjercicio, ultimaVariante, varianteInicial, evaluarCambio, ejerciciosParaSesion, ultimaVez, progreso, sesionConTiempo };
+  return { habilitada, sustituirExcluidos, variantesDelEjercicio, ultimaVariante, varianteInicial, evaluarCambio, ejerciciosParaSesion, ultimaVez, progreso, sesionConTiempo };
 });
