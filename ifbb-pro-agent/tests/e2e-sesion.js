@@ -42,21 +42,18 @@ const { abrir, leer, leerSesion } = require('./e2e-comun.js');
   await page.fill('[data-sm-weight="1"]', '100'); await page.fill('[data-sm-reps="1"]', '8'); await page.click('[data-sm-done="1"]');
   assert.match(await page.textContent('#toast'), /menos peso que el top set/);
   await page.waitForSelector('#sm-timer'); await page.click('#sm-timer-skip');
-  await hecha(2, 90, 8);
+  // 3. Dolor lumbar de 8 en la tercera serie: la zona queda marcada (A6) con la misma clave que el export ya excluye (painFlags).
+  await page.fill('[data-sm-weight="2"]', '90'); await page.fill('[data-sm-reps="2"]', '7'); await page.fill('[data-sm-pain="2"]', '8');
+  await page.click('[data-sm-done="2"]');
+  assert.match(await page.textContent('#toast'), /zona del dolor/);
+  assert.equal((await act()).values[0][2].done, false, 'sin zona no se registra un dolor');
+  await page.selectOption('[data-sm-zona]', 'lumbar');
+  await hecha(2, 90, 7, 8);
+  assert.equal((await perfil()).painFlags.lumbar.marcada, true);
   s = await act();
   assert.deepEqual(s.exercises[0].sets.map(x => x.setType), ['top', 'normal', 'backoff', 'backoff'], 'A5: el back-off de 100 queda como serie de trabajo; el de 90 vale');
   let p = await perfil();
   assert.deepEqual(p.workouts.map(w => [w.exerciseId, w.setType]).slice(0, 3), [['quads.squat_back', 'top'], ['quads.squat_back', 'normal'], ['quads.squat_back', 'backoff']]);
-
-  // 3. Dolor lumbar de 8 en la tercera serie: la zona queda marcada (A6) con la misma clave que el export ya excluye (painFlags).
-  await page.fill('[data-sm-weight="3"]', '90'); await page.fill('[data-sm-reps="3"]', '7'); await page.fill('[data-sm-pain="3"]', '8');
-  await page.click('[data-sm-done="3"]');
-  assert.match(await page.textContent('#toast'), /zona del dolor/);
-  assert.equal((await act()).values[0][3].done, false, 'sin zona no se registra un dolor');
-  await page.selectOption('[data-sm-zona]', 'lumbar');
-  await hecha(3, 90, 7, 8);
-  p = await perfil();
-  assert.equal(p.painFlags.lumbar.marcada, true);
 
   // 3b. Corregir una serie ya hecha con el editor: el historial se actualiza; un back-off corregido a un peso igual o mayor que el top set pasa a serie de trabajo (A5).
   await page.click('[data-sm-edit="0"]');
