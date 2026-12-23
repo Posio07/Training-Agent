@@ -30,6 +30,7 @@ node ifbb-pro-agent/tests/e2e-telefono.js             # uso en el teléfono: fec
 node ifbb-pro-agent/tests/e2e-dolor.js                # anotar dolor en plena sesión, deshacerlo y corregirlo (DEC-034 y DEC-058)
 node ifbb-pro-agent/tests/e2e-actualizacion.js        # publicar una versión sobre otra: página y código nunca se mezclan
 node ifbb-pro-agent/tests/e2e-guia.js                 # guías de ejercicios sin conexión y mundo 3D (DEC-059)
+node ifbb-pro-agent/tests/e2e-logros.js               # cuerpo 3D y medallas (DEC-060)
 node scripts/aceptacion-nucleo-v2.js [--escribir]     # prueba de aceptación del núcleo sobre el barrido de 450 planes
 node scripts/build-exercise-muscles.js [--check]      # regenera/comprueba el módulo de los CSV
 node scripts/build-perfil-articular.js [--check]      # perfil articular del catálogo

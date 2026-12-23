@@ -9,6 +9,7 @@ const { GUIAS, archivos } = require('../js/guias.js');
 const GUIA = require('../js/core-v2/pantallas/guia.js');
 const MUNDO = require('../js/cumbre/mundo.js');
 const ESCENAS = require('../js/cumbre/escenas.js');
+const LOGROS = require('../js/core-v2/pantallas/logros.js');
 const raiz = path.join(__dirname, '..'), leer = f => fs.readFileSync(path.join(raiz, f), 'utf8');
 
 test('cada variante del catálogo tiene su guía, y ninguna guía sobra', () => {
@@ -29,7 +30,8 @@ test('una guía con pasos cita de dónde salen; sin fuente leída no hay pasos y
 test('todos los dibujos existen, ninguno sobra y pesan lo que la app anuncia', () => {
   const l = archivos(); l.forEach(f => assert.ok(fs.existsSync(path.join(raiz, f)), f));
   assert.deepEqual(fs.readdirSync(path.join(raiz, 'guia')).map(f => 'guia/' + f).sort(), l.slice().sort());
-  const mb = l.reduce((a, f) => a + fs.statSync(path.join(raiz, f)).size, 0) / 1e6, dice = Number(leer('js/core-v2/pantallas/guia.js').match(/f \* ([\d.]+)\) \/ lleno/)[1]);
+  const medallas = LOGROS.archivosDeMedallas(); medallas.forEach(f => assert.ok(fs.existsSync(path.join(raiz, f)), f));
+  const mb = l.concat(medallas).reduce((a, f) => a + fs.statSync(path.join(raiz, f)).size, 0) / 1e6, dice = Number(leer('js/core-v2/pantallas/guia.js').match(/f \* ([\d.]+)\) \/ lleno/)[1]);
   assert.ok(Math.abs(mb - dice) < 0.5, `pesan ${mb} MB y la app dice ${dice}`);
 });
 
@@ -46,7 +48,8 @@ test('el movimiento arranca quieto, llega al final de la ida y vuelve; un paso e
 
 test('los dibujos se guardan aparte: actualizar la app no los borra, y los íconos de las pestañas van en la precarga', () => {
   const sw = leer('sw.js'), html = leer('index.html');
-  assert.ok(sw.includes(`const GUIAS = '${GUIA.GUARDADO}'`)); assert.ok(sw.includes('k !== CACHE_VERSION && k !== GUIAS')); assert.ok(!sw.includes("'./guia/"));
+  assert.ok(sw.includes(`const GUIAS = '${GUIA.GUARDADO}'`)); assert.ok(sw.includes('k !== CACHE_VERSION && k !== GUIAS')); assert.ok(!sw.includes("'./guia/") && !sw.includes("'./medallas/"));
+  const servida = new RegExp(sw.match(/\/(\S+)\/\.test\(url\.pathname\)/)[1]); archivos().concat(LOGROS.archivosDeMedallas()).forEach(f => assert.ok(servida.test('/Training-Agent/' + f), f)); assert.ok(!servida.test('/Training-Agent/iconos/medallas.webp') && !servida.test('/Training-Agent/js/app.js'));
   const iconos = [...html.matchAll(/url\((iconos\/[^)]+)\)/g)].map(m => m[1]);
   assert.equal(iconos.length, 4); iconos.forEach(f => { assert.ok(fs.existsSync(path.join(raiz, f)), f); assert.ok(sw.includes(`'./${f}'`), f); });
   [...sw.matchAll(/^ {2}'\.\/(.+)',$/gm)].map(m => m[1]).forEach(f => assert.ok(fs.existsSync(path.join(raiz, f)), `la precarga pide ${f} y no existe: la app no se instalaría`));

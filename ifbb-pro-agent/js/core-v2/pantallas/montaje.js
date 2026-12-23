@@ -90,7 +90,7 @@
     /* ---------- Progreso por variante (la sección de peso y medidas sigue en app.js) ---------- */
     function renderProgreso() {
       raiz.innerHTML = '<div id="progreso"></div>';
-      PROGRESO.montarProgreso(q('#progreso'), { perfil: activo, guardar, ahora: ctx.ahora, reloj: ctx.reloj, aviso: ctx.aviso, confirmar: ctx.confirmar, sesionActivaId: ctx.sesionActivaId || (() => null), cabeza: ctx.cabezaProgreso || (() => null) });
+      PROGRESO.montarProgreso(q('#progreso'), { perfil: activo, guardar, ahora: ctx.ahora, reloj: ctx.reloj, aviso: ctx.aviso, confirmar: ctx.confirmar, sesionActivaId: ctx.sesionActivaId || (() => null), enPausa: p => ENGINE.computeHealthScreen(ENGINE.normalizeProfile(p.data)).blocked, cabeza: ctx.cabezaProgreso || (() => null) });
     }
 
     /* ---------- Plan (pestaña Entreno) ---------- */

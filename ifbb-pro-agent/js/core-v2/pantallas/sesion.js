@@ -7,9 +7,9 @@
  *
  * Privacidad (DEC-009): las banderas de dolor se guardan en `perfil.painFlags` (por zona), la misma clave que el export ya excluye. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../knowledge.js'), require('../../engine.js'), require('../../sessionStore.js'), require('../registro.js'), require('../catalogo.js'), require('../sesion.js'), require('../dolor.js'), require('../progresion.js'), require('./comun.js'), require('./editor.js'), require('../descarga.js'), require('../cierre.js'), require('../../cumbre/escenas.js'), require('./guia.js'));
-  else root.CORE_V2_SESION_PANTALLA = factory(root.KNOWLEDGE, root.ENGINE, root.SESSION_STORE, root.CORE_V2_REGISTRO, root.CORE_V2_CATALOGO, root.CORE_V2_SESION, root.CORE_V2_DOLOR, root.CORE_V2_PROGRESION, root.CORE_V2_COMUN, root.CORE_V2_EDITOR, root.CORE_V2_DESCARGA, root.CORE_V2_CIERRE, root.CUMBRE_ESCENAS, root.CORE_V2_GUIA);
-})(typeof self !== 'undefined' ? self : this, function (K, ENGINE, SS, REGISTRO, CATALOGO, SESION, DOLOR, PROGRESION, COMUN, EDITOR, DESCARGA, CIERRE, ESCENAS, GUIA) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../knowledge.js'), require('../../engine.js'), require('../../sessionStore.js'), require('../registro.js'), require('../catalogo.js'), require('../sesion.js'), require('../dolor.js'), require('../progresion.js'), require('./comun.js'), require('./editor.js'), require('../descarga.js'), require('../cierre.js'), require('../../cumbre/escenas.js'), require('./guia.js'), require('./logros.js'));
+  else root.CORE_V2_SESION_PANTALLA = factory(root.KNOWLEDGE, root.ENGINE, root.SESSION_STORE, root.CORE_V2_REGISTRO, root.CORE_V2_CATALOGO, root.CORE_V2_SESION, root.CORE_V2_DOLOR, root.CORE_V2_PROGRESION, root.CORE_V2_COMUN, root.CORE_V2_EDITOR, root.CORE_V2_DESCARGA, root.CORE_V2_CIERRE, root.CUMBRE_ESCENAS, root.CORE_V2_GUIA, root.CORE_V2_LOGROS_PANTALLA);
+})(typeof self !== 'undefined' ? self : this, function (K, ENGINE, SS, REGISTRO, CATALOGO, SESION, DOLOR, PROGRESION, COMUN, EDITOR, DESCARGA, CIERRE, ESCENAS, GUIA, LOGROS) {
   'use strict';
   const { esc, icon, htmlSugerencia } = COMUN;
   const { setEditorHtml, wireSetEditor } = EDITOR;
@@ -365,7 +365,7 @@
   }
   // `serie`: a qué ejercicio y serie se le anota. `quitar`: si se puede deshacer lo último que anotó.
   function htmlHojaDolor(zona, serie, quitar) {
-    return hoja('¿Dónde te duele?', `<p class="help">${esc(serie)}</p><div class="zonas">${DOLOR.ZONAS.map(z => `<button data-sm-zona="${z}" aria-pressed="${zona === z}">${esc(ZONAS_TITULO[z])}</button>`).join('')}</div>
+    return hoja('¿Dónde te duele?', `<p class="help">${esc(serie)}</p>${LOGROS.htmlDondeDuele()}<div class="zonas">${DOLOR.ZONAS.map(z => `<button data-sm-zona="${z}" aria-pressed="${zona === z}">${esc(ZONAS_TITULO[z])}</button>`).join('')}</div>
       <p class="fuerte">${zona ? '¿Cuánto, de 0 a 10?' : 'Elige la zona y después el número, de 0 a 10.'}</p>
       <div class="nivel">${Array.from({ length: 11 }, (_, n) => `<button data-sm-dolor="${n}"${n > REGISTRO.valor('UMBRAL_DOLOR_BANDERA') ? ' class="alto"' : ''}${zona ? '' : ' disabled'}>${n}</button>`).join('')}</div>
       <p class="help">Si pasa de ${REGISTRO.valor('UMBRAL_DOLOR_BANDERA')}, marco la zona: los ejercicios que más la cargan quedan sin top set ni subidas de peso hasta que completes ${REGISTRO.valor('DOLOR_SESIONES_LIMPIAS_DESMARCAR')} sesiones seguidas sin pasarte. Si sientes dolor en el pecho, falta de aire o mareo, para y busca atención médica.</p>${quitar ? '<button class="liso" data-sm-quitar-dolor>Me equivoqué: quitar lo último que anoté</button>' : ''}`);
@@ -422,6 +422,7 @@
       : `${c.dolor ? `Fueron ${minutos} min y ya ${plural(c.hechas, 'quedó guardada', 'quedaron guardadas')}.` : `${cuenta} Ya ${plural(c.hechas, 'quedó guardada', 'quedaron guardadas')}.`} Esta semana llevas ${sem.entrenos} ${plural(sem.entrenos, 'entrenamiento', 'entrenamientos')}, ${sem.cimas} con cima.`;
     return `<div class="session-mode sm-fin" data-cierre="${esc(c.tipo)}"><div class="session-mode-body">${cabeza}
       <div class="fin-cuenta"><div><p class="cifra">${grande}</p>${ESCENAS.puntas(sem.dias, '#fff8ee', c.parte)}</div><p class="help">${chico}</p></div>
+      ${LOGROS.premiosDe(perfil, sm.sessionId)}
       ${subidas.length ? `<div class="card"><h3>Hoy subiste de peso</h3><ul class="fin-lista">${subidas.map(u => `<li><span>${esc(u.nombre)}</span><b class="cifra">${esc(num(u.de))} → ${esc(num(u.a))} ${esc(unit)}</b></li>`).join('')}</ul></div>` : ''}
       ${tops.length ? `<div class="card"><h3>Top sets del día</h3><ul class="fin-lista">${tops.map(fila).join('')}</ul></div>` : ''}
       ${c.dolor ? `<div class="card card-aviso"><h3>Hoy te cuidaste</h3><p>Anotaste dolor y no forzaste. La marca de una zona se quita sola después de ${REGISTRO.valor('DOLOR_SESIONES_LIMPIAS_DESMARCAR')} sesiones seguidas sin pasarte.</p></div>` : ''}
@@ -625,7 +626,7 @@
       perfil.sessions = perfil.sessions || []; perfil.workouts = perfil.workouts || [];
       SS.complete(sm, perfil.sessions, perfil.workouts, ctx.reloj(), ctx.ahora());
       const meta = perfil.sessions.find(s => s.sessionId === sm.sessionId);
-      meta.cima = c.tipo === 'cima';
+      meta.cima = c.tipo === 'cima'; meta.diasPlan = perfil.planGuardado.plan.sesiones.length; // DEC-060: para saber si la semana quedó completa aunque después cambie el plan
       perfil.updatedAt = ctx.ahora(); ctx.guardar(); SS.clearActive(ctx.storage);
       corregirSubidas(); sm.finished = true; sm.cierre = c; abierta = null; render();
       if (c.fiesta) { ESCENAS.chispas($('.sm-fin .cielo'), 90, 560); vibrar([40, 60, 40, 60, 120]); } else vibrar(18);
@@ -677,7 +678,7 @@
       if (!sm) return;
       if (sm.finished) {
         r.innerHTML = htmlResumen(sm, perfil, ctx.reloj(), sm.cierre, semanaDe(), enDescarga());
-        ESCENAS.animar();
+        ESCENAS.animar(); LOGROS.girar();
         $('#sm-back-to-plan').onclick = () => { cerrar(); ctx.alTerminar && ctx.alTerminar(); };
         return;
       }
@@ -765,6 +766,7 @@
       c.querySelector('[data-sm-velo]').onclick = e => { if (e.target === e.currentTarget) cerrarHoja(); };
       c.querySelectorAll('[data-sm-variante]').forEach(b => b.onclick = () => cambiarVariante(sm.exIndex, b.dataset.smVariante));
       c.querySelectorAll('[data-sm-ir]').forEach(b => b.onclick = () => { sm.exIndex = Number(b.dataset.smIr); if (sm.rest) sm.rest.nuevo = true; abierta = null; persistir(); render(); });
+      if (abierta.t === 'dolor') LOGROS.conectarDondeDuele(c, abierta.zona, zona => abrir({ t: 'dolor', serie: abierta.serie, zona }));
       c.querySelectorAll('[data-sm-zona]').forEach(b => b.onclick = () => abrir({ t: 'dolor', serie: abierta.serie, zona: b.dataset.smZona }));
       c.querySelectorAll('[data-sm-dolor]').forEach(b => b.onclick = () => anotarDolor(abierta.serie, abierta.zona, Number(b.dataset.smDolor)));
       en('[data-sm-quitar-dolor]', quitarDolor);

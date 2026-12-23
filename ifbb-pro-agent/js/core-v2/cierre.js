@@ -70,5 +70,5 @@
     });
   }
 
-  return { conDolor, doleHoy, evaluar, semana, ultimasSemanas, parteDe };
+  return { conDolor, doleHoy, evaluar, lunes, semana, ultimasSemanas, parteDe };
 });

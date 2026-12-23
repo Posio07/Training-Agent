@@ -1282,6 +1282,8 @@
     pon,
     mueve,
     ve,
+    // ¿Este teléfono puede con otro lienzo 3D? (el cuerpo)
+    apto: () => perdido || !!vivo(),
     // Algo falló al dibujar: el resto del uso va con el dibujo plano.
     apagar() {
       muerto = true;

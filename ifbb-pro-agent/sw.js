@@ -1,7 +1,7 @@
 /* Service worker: precarga todos los recursos para que la app funcione sin conexión.
  * Sube CACHE_VERSION en cada despliegue para invalidar la caché antigua, y con él los `?v=` de index.html. */
-const CACHE_VERSION = 'ifbb-agent-v46';
-// Los dibujos de las guías (DEC-059) se guardan aparte: pesan unos 10 MB y actualizar la app no obliga a bajarlos otra vez. El nombre es el de `pantallas/guia.js`.
+const CACHE_VERSION = 'ifbb-agent-v47';
+// Los dibujos de las guías (DEC-059) y las medallas grandes (DEC-060) se guardan aparte: pesan unos 10 MB y actualizar la app no obliga a bajarlos otra vez. El nombre es el de `pantallas/guia.js`.
 const GUIAS = 'cumbre-guias-1';
 const ASSETS = [
   './',
@@ -34,13 +34,17 @@ const ASSETS = [
   './js/core-v2/progresion.js',
   './js/core-v2/textos.js',
   './js/core-v2/cardio.js',
+  './js/logros.js',
   './js/cumbre/companero.js',
   './js/cumbre/montana.js',
   './js/cumbre/mundo.js',
+  './js/cumbre/cuerpoDatos.js',
+  './js/cumbre/cuerpo.js',
   './js/cumbre/lugares.js',
   './js/cumbre/escenas.js',
   './js/core-v2/pantallas/comun.js',
   './js/core-v2/pantallas/editor.js',
+  './js/core-v2/pantallas/logros.js',
   './js/core-v2/pantallas/guia.js',
   './js/core-v2/pantallas/perfil.js',
   './js/core-v2/pantallas/entreno.js',
@@ -53,6 +57,7 @@ const ASSETS = [
   './iconos/cima.webp',
   './iconos/olla.webp',
   './iconos/mochila.webp',
+  './iconos/medallas.webp',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
@@ -76,8 +81,8 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
-  // Un dibujo de guía no cambia: primero el guardado, y el que se baja queda guardado.
-  if (url.origin === self.location.origin && url.pathname.includes('/guia/')) {
+  // Un dibujo de guía o de medalla no cambia: primero el guardado, y el que se baja queda guardado.
+  if (url.origin === self.location.origin && /\/(guia|medallas)\//.test(url.pathname)) {
     event.respondWith(caches.open(GUIAS).then(async c => {
       const ya = await c.match(event.request);
       if (ya) return ya;
