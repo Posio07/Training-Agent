@@ -133,14 +133,16 @@
       if (!crece || quieto()) { final(); return; }
       const id = (vuelo = {}), t0 = performance.now();
       dibujar(0.15);
-      const paso = t => {
+      const paso = cuidado(t => {
         if (vuelo !== id || !v.isConnected) return;
         const u = Math.max(0, Math.min(1, (t - t0) / 420));
         if (u < 1) { dibujar(mix(0.15, 1, 1 - (1 - u) ** 3)); requestAnimationFrame(paso); } else { vuelo = null; final(); avisar(); }
-      };
+      });
       requestAnimationFrame(paso);
     },
   };
+  // Un cuadro que falla apaga el 3D y vuelve al dibujo plano.
+  const cuidado = f => t => { try { f(t); } catch (e) { console.warn('Cumbre: falló el 3D', e); M3.apagar(); M3.cambio(); } };
   let avisar = () => {}; // escenas.js: hay un compañero nuevo en la página
 
   /* ---------- El vuelo ---------- */
@@ -149,7 +151,7 @@
     const dir = c => { const d = c.mira.map((x, i) => x - c.ojo[i]), l = Math.hypot(...d); return d.map(x => x / l); };
     const da = dir(a), db = dir(b), largo = Math.hypot(...a.ojo.map((x, i) => x - b.ojo[i]));
     v.classList.add('volando');
-    const paso = t => {
+    const paso = cuidado(t => {
       if (vuelo !== id) return;
       if (!v.isConnected || !M3.L) { vuelo = null; return; }
       const u = Math.max(0, Math.min(1, (t - t0) / VUELO_MS)), z = u < 0.5 ? 4 * u ** 3 : 1 - (2 - 2 * u) ** 3 / 2, m = (p, q) => p.map((x, i) => mix(x, q[i], z));
@@ -158,7 +160,7 @@
       ojo[2] += Math.sin(Math.PI * z) * Math.min(0.55, largo * 0.12);
       M3.mueve({ ojo, mira: ojo.map((x, i) => x + d[i]), foco: mix(a.foco, b.foco, z), sh: m(a.sh, b.sh) });
       requestAnimationFrame(paso);
-    };
+    });
     paso(t0);
   }
 
@@ -195,5 +197,5 @@
     ancho = typeof innerWidth === 'number' ? innerWidth : 0;
   }
 
-  return { vivo: M3.vivo, mide: M3.mide, fijarMundo, calentar, html, montar, serie, descanso, subir, conectar, VUELO_MS };
+  return { vivo: M3.vivo, apagar: M3.apagar, mide: M3.mide, fijarMundo, calentar, html, montar, serie, descanso, subir, conectar, VUELO_MS };
 });

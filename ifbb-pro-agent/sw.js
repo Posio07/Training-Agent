@@ -82,7 +82,7 @@ self.addEventListener('fetch', event => {
       const ya = await c.match(event.request);
       if (ya) return ya;
       const res = await fetch(event.request);
-      if (res.ok) await c.put(event.request, res.clone());
+      if (res.ok) await c.put(event.request, res.clone()).catch(() => {}); // sin espacio para guardarlo, igual se ve
       return res;
     }));
     return;

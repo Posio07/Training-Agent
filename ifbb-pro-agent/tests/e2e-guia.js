@@ -35,6 +35,11 @@ const seed = { profiles: [C.perfil('p1', { name: 'Ana', daysPerWeek: 4 })] };
   assert.ok(await page.locator('.escena > canvas.m3').count());
   await page.fill('[data-sm-weight]', '20'); await page.click('[data-sm-done]');
   await page.waitForFunction(() => document.querySelector('.escena .subidor .comp') && document.querySelector('.escena canvas.m3'));
+  // Si el dibujo falla en plena sesión, queda plano y se sigue registrando con el reloj andando
+  await page.evaluate(() => { WebGL2RenderingContext.prototype.drawElements = () => { throw new Error('falla a propósito'); }; });
+  await page.waitForTimeout(900); await page.fill('[data-sm-weight]', '10'); await page.click('[data-sm-done]'); await page.waitForFunction(() => document.querySelectorAll('.sm-set.done').length === 2 && !document.querySelector('canvas.m3') && document.querySelector('.escena .subidor .comp'));
+  const reloj = await page.textContent('#sm-timer-num'); await page.waitForFunction(r => document.querySelector('#sm-timer-num').textContent !== r, reloj);
+  await page.click('#sm-close'); await page.click('#sm-finish'); await page.click('#sm-back-to-plan'); await page.waitForSelector('#cielo-dia .comp');
   assert.deepEqual(a.errores, []); await a.cerrar();
 
   // La guía, desde el plan y en plena sesión
@@ -54,13 +59,16 @@ const seed = { profiles: [C.perfil('p1', { name: 'Ana', daysPerWeek: 4 })] };
 
   // Guardar los dibujos: con datos no baja nada; con wifi, todo y solo; sin red siguen ahí
   const { base, cerrar } = await C.servir(), carpeta = fs.mkdtempSync(path.join(os.tmpdir(), 'guias-'));
-  const abrir = async tipo => {
+  const abrir = async (tipo, ahorro) => {
     const ctx = await chromium.launchPersistentContext(carpeta, { viewport: { width: 412, height: 900 } });
-    await ctx.addInitScript(([t, clave, s]) => { Object.defineProperty(navigator, 'connection', { value: Object.assign(new EventTarget(), { type: t, saveData: false }) }); if (!localStorage.getItem(clave)) localStorage.setItem(clave, s); }, [tipo, C.CLAVE, JSON.stringify(C.estado(seed))]);
+    await ctx.addInitScript(([t, clave, s, ah]) => { Object.defineProperty(navigator, 'connection', { value: Object.assign(new EventTarget(), { type: t, saveData: ah }) }); if (!localStorage.getItem(clave)) localStorage.setItem(clave, s); }, [tipo, C.CLAVE, JSON.stringify(C.estado(seed)), !!ahorro]);
     const p = await ctx.newPage(); await p.goto(base); await p.waitForSelector('.tab.active'); return { ctx, p };
   };
   const guardados = p => p.evaluate(async n => (await (await caches.open(n)).keys()).length, GUARDADO);
-  let b = await abrir('cellular'); await b.p.waitForTimeout(7500); assert.equal(await guardados(b.p), 0, 'con datos no se baja nada sin permiso'); await b.ctx.close();
+  let b = await abrir('cellular'); await b.p.waitForTimeout(7500); assert.equal(await guardados(b.p), 0, 'con datos no se baja nada sin permiso');
+  await b.p.locator('[data-guia]:visible').first().click(); await b.p.waitForFunction(() => /webp/.test(document.querySelector('.g-cuadro').style.backgroundImage)); await b.p.waitForTimeout(500);
+  assert.equal(await guardados(b.p), 2, 'abrir una guía guarda sus dos ángulos'); await b.ctx.close();
+  b = await abrir('wifi', true); await b.p.waitForTimeout(7500); assert.equal(await guardados(b.p), 2, 'con el ahorro de datos puesto tampoco'); await b.ctx.close();
   b = await abrir('wifi'); let n = 0; for (let i = 0; i < 80 && n < TOTAL; i++) { await b.p.waitForTimeout(500); n = await guardados(b.p); } assert.equal(n, TOTAL, 'con wifi se guardan todos'); await b.ctx.close();
   cerrar(); // sin red
   b = await abrir('none'); await b.p.locator('[data-guia]:visible').first().click();

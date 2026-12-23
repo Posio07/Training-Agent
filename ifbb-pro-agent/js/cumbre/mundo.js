@@ -1282,7 +1282,12 @@
     pon,
     mueve,
     ve,
-    listo: (d, s, h, t, v) => ult.has([d, s, h, t, v].join('|')),
+    // Algo falló al dibujar: el resto del uso va con el dibujo plano.
+    apagar() {
+      muerto = true;
+      L = null;
+      if (cv) cv.remove();
+    },
     get L() {
       return L;
     },

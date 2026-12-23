@@ -129,7 +129,7 @@
   }
 
   /* ---------- El plegable de Perfil ---------- */
-  const htmlLista = () => `<details id="d-guias"><summary>Guías de ejercicios (${Object.keys(GUIAS).length})</summary>${puede() ? '<div id="guias-estado" aria-live="polite"></div>' : ''}
+  const htmlLista = () => `<details id="d-guias"><summary>Guías de ejercicios (${Object.keys(GUIAS).length})</summary>${puede() ? '<div id="guias-estado" aria-live="polite"></div>' : ''}<p class="help">Son para consultar. Lo que te toca, y lo que se evita por una lesión, está en Entreno.</p>
     ${[...new Set(Object.keys(GUIAS).map(id => CATALOGO.grupoDe(id) || ''))].map(gr => `<p class="fuerte g-grupo">${esc(K.MUSCLE_LABELS[gr] || 'Funcionales')}</p><div class="g-lista">${Object.keys(GUIAS).filter(id => (CATALOGO.grupoDe(id) || '') === gr).map(id => `<button type="button" class="seg" data-guia="${esc(id)}">${esc(nombreDe(id))}${GUIAS[id].pasos ? '' : '<small>Pasos por escribir</small>'}</button>`).join('')}</div>`).join('')}</details>`;
   async function conectarLista() {
     const e = document.getElementById('guias-estado');

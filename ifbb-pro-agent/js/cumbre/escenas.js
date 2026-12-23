@@ -15,6 +15,16 @@
   const quieto = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const colorTexto = h => MONTE.CIELO[h || hora()].tx;
 
+  // Es solo dibujo: si falla, la sesión sigue. Primero se apaga el 3D y se pinta plano; si ni así, se deja sin dibujo.
+  function seguro(pinta) {
+    return (...a) => {
+      try { return pinta(...a); } catch (e) {
+        console.warn('Cumbre: falló el dibujo', e);
+        if (LUGARES.vivo()) { LUGARES.apagar(); try { rehacer(); } catch (e2) { /* sin dibujo */ } }
+      }
+    };
+  }
+
   /* ---------- El cielo de una pantalla (HTML) ---------- */
   // `o`: { alto, semana, dia, tramos (series por ejercicio), hechas, comp: { mov, cara, asa }, escala, cimaY, desvio, sinBandera, texto (HTML ya escapado), alt, clase }.
   // Con `tramos`, la montaña del día con el compañero en su lugar; sin `tramos`, el compañero en una repisa.
@@ -52,7 +62,7 @@
       c.insertAdjacentHTML('afterbegin', paisaje(o).svg);
     });
     if (escena && escena.caja.isConnected) { escena.caja.querySelectorAll('.cap').forEach(x => x.remove()); pintar(escena.caja, escena.s); }
-    animar();
+    LUGARES.montar(); correr();
   }
 
   // Una punta por día del plan: llena si llegó a la cima, llena hasta donde llegó si quedó a medias. `nueva`: la parte recién ganada, que se marca.
@@ -136,7 +146,7 @@
     pon(dir, Object.assign({}, comp, { mov: 'camina', cara: s.dolor ? 'cuida' : 'foco' }));
     if (globo) globo.style.visibility = 'hidden';
     let cuadros = 0;
-    const paso = t => {
+    const paso = seguro(t => {
       if (viaje !== id || !v.isConnected) return;
       const u = Math.max(0, Math.min(1, (t - t0) / 780)), z = u < 0.5 ? 2 * u * u : 1 - (2 - 2 * u) ** 2 / 2;
       cuadros++; LUGARES.subir(v, s, H, h, s.hechas - 1 + z, SUBIDOR_X, y, k);
@@ -144,7 +154,7 @@
       viaje = null; LUGARES.mide((performance.now() - t0) / cuadros); pon(1, comp);
       if (globo) { globo.style.visibility = ''; globo.classList.add('entra'); }
       cuadro(performance.now(), true);
-    };
+    });
     requestAnimationFrame(paso);
   }
   function subirTramo(caja, v, s, tr, k, H, q, mov, cara) {
@@ -234,7 +244,7 @@
     });
   }
   // Arranca el bucle si hace falta. Se detiene solo cuando no hay ningún compañero en la página o el teléfono pide menos movimiento.
-  function animar() { LUGARES.montar(); correr(); }
+  const animar = seguro(() => { LUGARES.montar(); correr(); });
   function correr() {
     cuadro(performance.now(), true);
     if (corriendo || quieto()) return;
@@ -247,7 +257,7 @@
     requestAnimationFrame(paso);
   }
 
-  if (typeof document !== 'undefined') LUGARES.conectar(correr, rehacer);
+  if (typeof document !== 'undefined') LUGARES.conectar(correr, seguro(rehacer));
 
-  return { hora, tresD: LUGARES.vivo, fijarMundo: LUGARES.fijarMundo, calentar: LUGARES.calentar, colorTexto, cielo, puntas, cresta, pintar, golpe, chispas, rayosDeCima, animar, companero };
+  return { hora, pintar: seguro(pintar), tresD: LUGARES.vivo, fijarMundo: LUGARES.fijarMundo, calentar: LUGARES.calentar, colorTexto, cielo, puntas, cresta, golpe, chispas, rayosDeCima, animar, companero };
 });
