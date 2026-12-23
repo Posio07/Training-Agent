@@ -24,7 +24,12 @@ test('lo que duele no cuenta como pendiente, y con dolor nunca hay fiesta ni lis
   const otro = sesion([3, 3], [1, 0]); otro.values[0][0].pain = 2;
   assert.equal(C.evaluar(otro).tipo, 'dolor'); assert.deepEqual(C.evaluar(otro).pendientes, []);
   const zona = sesion([3, 3], [0, 3]); zona.exercises[0].restriccion = { zona: 'lumbar' };
-  assert.equal(C.evaluar(zona).tipo, 'cima', 'una zona marcada tampoco obliga');
+  assert.equal(C.evaluar(zona).tipo, 'cima', 'una zona marcada tampoco obliga'); assert.equal(C.evaluar(zona).dolor, false); assert.equal(C.evaluar(zona).fiesta, false);
+  // Una zona marcada de otra sesión no dice que hoy dolió: a medias es campamento, con sus pendientes.
+  const antes = sesion([3, 3], [1, 0]); antes.exercises[0].restriccion = { zona: 'lumbar' };
+  assert.equal(C.evaluar(antes).tipo, 'campamento'); assert.deepEqual(C.evaluar(antes).pendientes, [{ nombre: 'E1', series: 3 }]);
+  const soloZona = sesion([3], [1]); soloZona.exercises[0].restriccion = { zona: 'lumbar' };
+  assert.equal(C.evaluar(soloZona).tipo, 'campamento'); assert.equal(C.evaluar(soloZona).faltan, 2);
   const cero = sesion([3, 3], [3, 2]); cero.values[0][0].pain = 0;
   assert.equal(C.evaluar(cero).dolor, false, 'un cero es sin dolor');
 });
@@ -57,4 +62,6 @@ test('la marca de cima manda sobre la cuenta de series, y no sale en el export p
   assert.equal(C.parteDe(S('2026-12-22', 0, 3, 6, { cima: true })), 1); assert.equal(C.parteDe(S('2026-12-22', 0, 3, 6)), 0.5);
   const exp = ENGINE.exportProfile({ data: { name: 'x' }, workouts: [], sessions: [S('2026-12-22', 0, 3, 6, { cima: true })] });
   assert.ok(!('cima' in exp.sessions[0])); assert.equal(exp.sessions[0].setsDone, 3);
+  const SS = require('../js/sessionStore.js'), filas = [0, 1].map(k => ({ setKey: 'a:' + k, sessionId: 'a' })), metas = [{ sessionId: 'a', setsDone: 2, setsTotal: 2, cima: true }];
+  SS.deleteRow(filas, metas, 'a:0', 1); assert.equal(C.parteDe(metas[0]), 0.5, 'borrar una serie en Progreso quita la cima');
 });

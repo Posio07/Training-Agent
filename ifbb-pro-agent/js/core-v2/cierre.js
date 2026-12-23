@@ -14,8 +14,10 @@
 
   const DIA_MS = 86400000, SEMANA = REGISTRO.valor('DIAS_SEMANA');
 
-  // ¿Este ejercicio de la sesión lleva dolor? Un dolor anotado hoy, o una zona marcada a la que le exige mucho (DEC-034).
-  const conDolor = (sm, i) => !!sm.exercises[i].restriccion || sm.exercises[i].dolorHoy > 0 || sm.values[i].some(v => Number(v.pain) > 0);
+  // ¿Anotó dolor hoy en este ejercicio?
+  const doleHoy = (sm, i) => sm.exercises[i].dolorHoy > 0 || sm.values[i].some(v => Number(v.pain) > 0);
+  // ¿Hay que cuidarse en este ejercicio? Por un dolor de hoy, o por una zona marcada de antes a la que le exige mucho (DEC-034).
+  const conDolor = (sm, i) => !!sm.exercises[i].restriccion || doleHoy(sm, i);
 
   // `sm`: la sesión (forma de sessionStore.newSession). `opciones`: { enDescarga }.
   // Devuelve { tipo, hechas, total, faltan, parte, dolor, fiesta, pendientes: [{ nombre, series }] }, con `tipo`:
@@ -23,18 +25,19 @@
   function evaluar(sm, opciones) {
     const cuenta = sm.exercises.map((e, i) => ({ nombre: e.name, series: sm.values[i].filter(v => !v.done).length, total: sm.values[i].length, dolor: conDolor(sm, i) }));
     const total = cuenta.reduce((a, c) => a + c.total, 0), hechas = total - cuenta.reduce((a, c) => a + c.series, 0);
-    const dolor = !!sm.huboDolor || cuenta.some(c => c.dolor);
+    const dolor = !!sm.huboDolor || sm.exercises.some((_, i) => doleHoy(sm, i)); // una zona marcada de otra sesión no dice que hoy dolió
     let faltan = cuenta.reduce((a, c) => a + (c.dolor ? 0 : c.series), 0);
     if (opciones && opciones.enDescarga) faltan = Math.min(faltan, Math.max(0, Math.ceil(total * (1 - REGISTRO.valor('DESCARGA_REDUCCION_VOLUMEN_PORCENTAJE') / 100)) - hechas));
     // Si todo lo que hay en la sesión duele, parar no es una cima: es cuidarse.
     const todoDuele = hechas < total && !cuenta.some(c => c.total && !c.dolor);
+    if (todoDuele && !dolor) faltan = total - hechas;
     const tipo = !hechas ? 'vacia' : !faltan && !todoDuele ? 'cima' : dolor ? 'dolor' : 'campamento';
     return {
       tipo, hechas, total, faltan, dolor,
       parte: tipo === 'cima' ? 1 : total ? hechas / total : 0,
-      fiesta: tipo === 'cima' && !dolor,
+      fiesta: tipo === 'cima' && !dolor && !cuenta.some(c => c.dolor && c.series),
       // Con dolor no se muestra una lista de lo que "falta".
-      pendientes: tipo === 'campamento' ? cuenta.filter(c => c.series && !c.dolor).map(c => ({ nombre: c.nombre, series: c.series })) : [],
+      pendientes: tipo === 'campamento' ? cuenta.filter(c => c.series && (todoDuele || !c.dolor)).map(c => ({ nombre: c.nombre, series: c.series })) : [],
     };
   }
 
@@ -67,5 +70,5 @@
     });
   }
 
-  return { conDolor, evaluar, semana, ultimasSemanas, parteDe };
+  return { conDolor, doleHoy, evaluar, semana, ultimasSemanas, parteDe };
 });

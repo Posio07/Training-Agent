@@ -132,6 +132,7 @@ details.card > summary h3 { margin: 0; line-height: 1.1; }
 /* Avisos de un ejercicio: el peligro, abierto; los demás, en un renglón que se abre. */
 .sm-aviso, .sm-avisos { margin: 0 var(--esp-5) 8px; border-radius: var(--radio-m); background: var(--hielo); color: var(--tinta); font-size: var(--txt-s); line-height: 1.3; }
 .sm-aviso { display: grid; grid-template-columns: auto 1fr; gap: 9px; padding: 10px 12px; }
+.sm-aviso .liso { color: inherit; padding: 0; }
 .sm-aviso .icon, .sm-avisos .icon { width: 1.25rem; height: 1.25rem; }
 .sm-aviso .ev-tag, .sm-avisos .ev-tag { color: var(--hielo-suave); border-color: #7fa9a6; }
 .sm-avisos > summary { min-height: var(--toque-min); padding: 6px 12px; }
@@ -241,4 +242,4 @@ button.franja { cursor: pointer; }
 @keyframes golpe-sale { 0%, 72% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes salta { 40% { transform: scale(1.12); } }
 /* Con un aviso puesto y poca altura, la escena es baja: la frase no compite con «Corregir». */
-@media (max-height: 760px) { .sm-avisos ~ .escena .globo, .sm-aviso ~ .escena .globo { display: none; } }
+@media (max-height: 760px) { .sm-aviso ~ .escena { flex-basis: 64px; min-height: 64px; } .sm-avisos ~ .escena .globo, .sm-aviso ~ .escena .globo { display: none; } }

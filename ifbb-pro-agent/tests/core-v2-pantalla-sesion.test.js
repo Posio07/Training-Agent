@@ -167,6 +167,8 @@ test('con dolor, la serie que toca nunca abre con más peso que la última vez',
   const p = perfil({ workouts: [vez(1, 100, 6), vez(3, 100, 6), vez(3, 80, 12, 'backoff')] }), sm = enSesion(p);
   sm.values[0][0].pain = 3;
   assert.equal(S.prellenar(sm, 0, 0, p, hoy).weight, '100');
+  const ultima = require('../js/core-v2/sesion.js').ultimaVez(p.workouts, 'quads.squat_back', 'nueva');
+  assert.doesNotMatch(S.htmlHojaDetalle(sm, p, [], ultima, hoy), /Sube a/, 'el detalle tampoco dice que subas'); assert.doesNotMatch(S.htmlEjercicioSesion(sm, p, ultima, hoy), /Sube a/);
   sm.values[0][1] = { weight: 95, reps: 8, done: true, pain: '' };
   assert.equal(S.prellenar(sm, 0, 2, p, hoy).weight, '80', 'aunque la serie anterior de hoy fue con más');
 });

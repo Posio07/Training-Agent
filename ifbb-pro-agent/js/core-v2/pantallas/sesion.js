@@ -231,6 +231,19 @@
   const lee = t => { const v = parseFloat(String(t).replace(',', '.')); return isFinite(v) ? Math.max(0, v) : null; };
   const rangoDe = st => (String(st.repsLabel).match(/\d+/g) || [0]).map(Number);
   const conDolorHoy = (sm, i) => CIERRE.conDolor(sm, i);
+  // La sugerencia de carga de un ejercicio de la sesión (DEC-054). `PROGRESION` solo ve el dolor de las series guardadas: el que se anota antes de hacer la serie, o una zona
+  // marcada, también quita la subida.
+  function sugerenciaDe(sm, i, perfil, hoy) {
+    const s = PROGRESION.sugerir(sm.exercises[i], perfil, sm.sessionId, hoy);
+    if (!conDolorHoy(sm, i) || !s.bloques.some(b => b.estado === 'sube')) return s;
+    const ultima = SESION.ultimaVez(perfil.workouts || [], sm.exercises[i].exerciseId, sm.sessionId), unit = perfil.data.plateUnit || 'kg';
+    const bloques = s.bloques.map(b => {
+      if (b.estado !== 'sube') return b;
+      const l = delBloque(ultima, { setType: b.bloque === 'top' ? 'top' : 'normal' }), peso = l.length ? l[l.length - 1].weight : null;
+      return { bloque: b.bloque, estado: 'repite', peso, titulo: peso ? `Repite ${num(peso)} ${unit}` : 'Repite', texto: 'Hoy anotaste dolor en este ejercicio.' };
+    });
+    return { estado: 'repite', bloques };
+  }
   const bloqueDe = (sugerencia, st) => sugerencia.bloques.find(b => (b.bloque === 'top') === (st.setType === 'top')) || sugerencia.bloques[0];
   const delBloque = (ultima, st) => (ultima ? ultima.sets.filter(x => (x.setType === 'top') === (st.setType === 'top')) : []);
 
@@ -245,7 +258,7 @@
       const p = previas[previas.length - 1], peso = Number(p.weight) || 0;
       return { weight: String(dolor && ultimo != null ? Math.min(peso, ultimo) : peso), reps: String(p.reps) };
     }
-    const b = bloqueDe(PROGRESION.sugerir(ex, perfil, sm.sessionId, hoy), st), sube = b.estado === 'sube' && !dolor;
+    const b = bloqueDe(sugerenciaDe(sm, i, perfil, hoy), st), sube = b.estado === 'sube' && !dolor;
     const peso = dolor ? ultimo : b.peso != null ? b.peso : ultimo;
     // Al subir de peso, el objetivo baja las repeticiones de más que pidió la regla (DEC-048).
     const reps = antes.length ? (sube ? Math.max(r[0], antes[0].reps - REGISTRO.valor('PROGRESION_REPETICIONES_EXTRA')) : antes[0].reps) : Math.round((r[0] + tope) / 2);
@@ -254,12 +267,14 @@
   const esPesoCorporal = id => { const v = CATALOGO.variantePorId(id); return !!(v && v.pesoCorporal); };
   // La primera serie sin registrar de un ejercicio, o -1.
   const pendienteDe = (sm, i) => sm.values[i].findIndex(v => !v.done);
-  // Deja escrita la serie que toca, si el usuario no la cambió.
+  // Deja escrita la serie que toca: cada número, solo si el usuario no lo cambió.
   function preparar(sm, perfil, hoy) {
     const k = pendienteDe(sm, sm.exIndex);
     if (k < 0) return;
     const v = sm.values[sm.exIndex][k];
-    if (!v.tocado) Object.assign(v, prellenar(sm, sm.exIndex, k, perfil, hoy));
+    const p = prellenar(sm, sm.exIndex, k, perfil, hoy);
+    if (!v.pesoPropio) v.weight = p.weight;
+    if (!v.repsPropias) v.reps = p.reps;
   }
 
   /* ---------- HTML ---------- */
@@ -279,14 +294,17 @@
     }).join('')}</div>`;
   }
 
-  // Avisos del ejercicio en un solo bloque. La indicación técnica y los de peligro se ven completos; los demás, a un toque.
+  // Avisos del ejercicio en un solo bloque. La indicación técnica, la lesión, el dolor marcado y los de peligro se ven completos; los demás, a un toque.
   function htmlAvisosEjercicio(sm, i, perfil) {
     const ex = sm.exercises[i], e4 = ' <span class="ev-tag">E4 · heurística</span>';
     const tecnica = SESION.indicacionTecnica(ex.exerciseId, perfil.data); // DEC-047: sale de la variante puesta, también si entró como sustituta
     const peligro = [], avisos = [];
     if (ex.painAdvice) peligro.push(`Registraste dolor por encima del umbral en ${esc(ZONAS_ETIQUETA[ex.painAdvice.zona])} en ${ex.painAdvice.sesiones} sesiones distintas de las últimas 4 semanas. Te recomendamos consultar a un profesional antes de seguir cargando este movimiento.${e4}`);
-    if (ex.avisoLesion) avisos.push(esc(ex.avisoLesion));
-    if (ex.restriccion) avisos.push(`${esc(ex.restriccion.texto)}${e4} Sin top set ni subida de carga mientras siga marcado.`);
+    if (ex.avisoLesion) peligro.push(esc(ex.avisoLesion));
+    // La restricción por dolor se lee completa, con sus variantes a un toque, hasta que empieza el ejercicio.
+    const libre = !sm.values[i].some(v => v.done), restriccion = ex.restriccion ? `${esc(ex.restriccion.texto)}${e4} Sin top set ni subida de carga mientras siga marcado.` : '';
+    if (restriccion && libre) peligro.push(`${restriccion}${ex.restriccion.sustituciones.length ? ' <button class="liso" data-sm-ver-variantes>Ver las más suaves</button>' : ''}`);
+    else if (restriccion) avisos.push(restriccion);
     if (ex.reemplazaA) avisos.push(`Cambiamos "${esc(ex.reemplazaA)}" por este ejercicio por tu lesión. Tu plan guardado no cambió.`);
     (sm.avisos || []).forEach(a => avisos.push(esc(a.texto)));
     return `${tecnica ? `<p class="sm-aviso sm-tecnica">${icon('mano')}<span>${esc(tecnica)}${e4}</span></p>` : ''}${peligro.map(t => `<p class="sm-aviso sm-aviso-peligro">${icon('alerta')}<span>${t}</span></p>`).join('')}${avisos.length ? `<details class="sm-avisos"${sm.avisosAbiertos ? ' open' : ''}><summary>${icon('alerta')}<span class="sm-aviso-corto">${avisos[0]}</span><b>${avisos.length === 1 ? 'Ver' : `Ver ${avisos.length}`}</b></summary>${avisos.map(t => `<p>${t}</p>`).join('')}</details>` : ''}`;
@@ -333,7 +351,7 @@
     const escena = `<div class="escena">${hecha && hecha.done ? `<button class="chip" data-sm-corregir="${u[0]},${u[1]}">${icon('check')}${esc(num(hecha.weight))} × ${esc(hecha.reps)} <u>Corregir</u></button>` : ''}${descanso && descanso.frase ? `<p class="globo">${esc(descanso.frase)}</p>` : ''}</div>`;
     const reloj = descanso ? `<div class="franja desc" id="sm-timer"><b class="cifra" id="sm-timer-num" role="timer" aria-label="Descanso">${fmtTimer(descanso.quedan || 0)}</b><button class="seg" id="sm-timer-plus30">+30 s</button><button class="seg" id="sm-timer-skip">Saltar</button></div>` : '';
     if (k < 0) return `${cabeza}${escena}${reloj || '<div class="franja"><span></span><span><b class="g">Ejercicio completo</b><small>Toca una serie si quieres corregirla.</small></span></div>'}`;
-    return `${cabeza}${escena}${reloj || htmlFranja(sm, i, k, PROGRESION.sugerir(ex, perfil, sm.sessionId, hoy), ultima, perfil.data.plateUnit || 'kg')}
+    return `${cabeza}${escena}${reloj || htmlFranja(sm, i, k, sugerenciaDe(sm, i, perfil, hoy), ultima, perfil.data.plateUnit || 'kg')}
       <div class="mandos">${htmlMando('peso', sm, i, k, perfil, ultima)}${htmlMando('reps', sm, i, k, perfil, ultima)}</div>`;
   }
 
@@ -349,7 +367,7 @@
 
   function htmlHojaDetalle(sm, perfil, opciones, ultima, hoy) {
     const i = sm.exIndex, ex = sm.exercises[i], unit = perfil.data.plateUnit || 'kg', hechas = sm.values[i].some(v => v.done);
-    const sugerencia = PROGRESION.sugerir(ex, perfil, sm.sessionId, hoy); // DEC-054
+    const sugerencia = sugerenciaDe(sm, i, perfil, hoy);
     return hoja(ex.name, `${htmlSugerencia(sugerencia)}
       ${porVerificar(ex.exerciseId) ? `<div>${evidencia}<p class="help">Falta una fuente revisada que confirme cuánto trabaja este músculo.</p></div>` : ''}
       ${ex.cambiadaDe ? `<p class="help">Elegiste esta variante en lugar de "${esc(ex.cambiadaDe)}".</p>` : ''}
@@ -361,11 +379,12 @@
       <div class="sm-variantes"><p class="fuerte">¿Máquina ocupada? Ve a otro ejercicio</p>${sm.exercises.map((e, j) => { const h = sm.values[j].filter(v => v.done).length; return `<button class="seg" data-sm-ir="${j}"${j === i ? ' aria-pressed="true"' : ''}><span>${esc(e.name)}</span><small>${!e.sets.length ? 'Hoy no' : h === e.sets.length ? 'Hecho' : `${h} de ${e.sets.length}`}</small></button>`; }).join('')}</div>
       <p class="help">Con la pantalla bloqueada, el aviso del descanso puede no sonar ni vibrar. Al desbloquear verás el tiempo correcto.</p>`);
   }
-  function htmlHojaDolor(zona) {
-    return hoja('¿Dónde te duele?', `<div class="zonas">${DOLOR.ZONAS.map(z => `<button data-sm-zona="${z}" aria-pressed="${zona === z}">${esc(ZONAS_TITULO[z])}</button>`).join('')}</div>
+  // `serie`: a qué ejercicio y serie se le anota. `quitar`: si se puede deshacer lo último que anotó.
+  function htmlHojaDolor(zona, serie, quitar) {
+    return hoja('¿Dónde te duele?', `<p class="help">${esc(serie)}</p><div class="zonas">${DOLOR.ZONAS.map(z => `<button data-sm-zona="${z}" aria-pressed="${zona === z}">${esc(ZONAS_TITULO[z])}</button>`).join('')}</div>
       <p class="fuerte">${zona ? '¿Cuánto, de 0 a 10?' : 'Elige la zona y después el número, de 0 a 10.'}</p>
       <div class="nivel">${Array.from({ length: 11 }, (_, n) => `<button data-sm-dolor="${n}"${n > REGISTRO.valor('UMBRAL_DOLOR_BANDERA') ? ' class="alto"' : ''}${zona ? '' : ' disabled'}>${n}</button>`).join('')}</div>
-      <p class="help">Si pasa de ${REGISTRO.valor('UMBRAL_DOLOR_BANDERA')}, marco la zona: los ejercicios que más la cargan quedan sin top set ni subidas de peso hasta que completes ${REGISTRO.valor('DOLOR_SESIONES_LIMPIAS_DESMARCAR')} sesiones seguidas sin pasarte. Si sientes dolor en el pecho, falta de aire o mareo, para y busca atención médica.</p>`);
+      <p class="help">Si pasa de ${REGISTRO.valor('UMBRAL_DOLOR_BANDERA')}, marco la zona: los ejercicios que más la cargan quedan sin top set ni subidas de peso hasta que completes ${REGISTRO.valor('DOLOR_SESIONES_LIMPIAS_DESMARCAR')} sesiones seguidas sin pasarte. Si sientes dolor en el pecho, falta de aire o mareo, para y busca atención médica.</p>${quitar ? '<button class="liso" data-sm-quitar-dolor>Me equivoqué: quitar lo último que anoté</button>' : ''}`);
   }
   function htmlHojaCuida(sm, zona) {
     const ex = sm.exercises[sm.exIndex], r = ex.restriccion, libre = !sm.values[sm.exIndex].some(v => v.done), otras = r && libre ? r.sustituciones : [];
@@ -391,7 +410,7 @@
   const CASI = 0.8; // desde qué parte de las series el título dice "Casi llegas a la cima". Es solo el texto: no cambia ninguna regla.
   const TITULOS = { cima: '¡Cima!', dolor: 'Paraste a tiempo', casi: 'Casi llegas a la cima', campamento: 'Hoy acampas aquí' };
   // `cierre`: lo que devuelve CIERRE.evaluar. `sem`: la semana ya con esta sesión (CIERRE.semana).
-  function htmlResumen(sm, perfil, ahora, cierre, sem) {
+  function htmlResumen(sm, perfil, ahora, cierre, sem, enDescarga) {
     const unit = perfil.data.plateUnit || 'kg', c = cierre, minutos = Math.max(1, Math.round((ahora - sm.startedAt) / 60000)), cima = c.tipo === 'cima';
     const tops = [];
     sm.exercises.forEach((e, i) => e.sets.forEach((st, j) => {
@@ -414,7 +433,7 @@
     const grande = cima ? `${sem.cimas} de ${sem.dias.length} cimas<br>esta semana` : c.dolor ? `Hiciste ${c.hechas} de<br>${c.total} series` : `Te ${plural(c.faltan, 'faltó 1 serie', `faltaron ${c.faltan} series`)}<br>para la cima`;
     const cuenta = `${c.hechas} de ${c.total} series en ${minutos} min.`;
     const chico = cima
-      ? `${cuenta}${c.hechas < c.total ? (c.dolor ? ' Lo que te dolía no cuenta como pendiente.' : ' En descarga, con la mitad basta.') : ''}`
+      ? `${cuenta}${c.hechas < c.total ? (enDescarga ? ' En descarga, con la mitad basta.' : ' Lo que carga una zona con dolor no cuenta como pendiente.') : ''}`
       : `${c.dolor ? `Fueron ${minutos} min y ya ${plural(c.hechas, 'quedó guardada', 'quedaron guardadas')}.` : `${cuenta} Ya ${plural(c.hechas, 'quedó guardada', 'quedaron guardadas')}.`} Esta semana llevas ${sem.entrenos} ${plural(sem.entrenos, 'entrenamiento', 'entrenamientos')}, ${sem.cimas} con cima.`;
     return `<div class="session-mode sm-fin" data-cierre="${esc(c.tipo)}"><div class="session-mode-body">${cabeza}
       <div class="fin-cuenta"><div><p class="cifra">${grande}</p>${ESCENAS.puntas(sem.dias, '#fff8ee', c.parte)}</div><p class="help">${chico}</p></div>
@@ -479,8 +498,8 @@
     }
     function terminarDescanso() {
       SS.clearRest(sm); persistir(); pararReloj();
-      // Si está escribiendo un número, no se le quita el teclado: la pantalla se pone al día cuando termine.
-      if (doc.activeElement && doc.activeElement.matches('.mando input')) { const t = $('#sm-timer'); if (t) t.remove(); const b = $('.gran.carga'); if (b) b.style.setProperty('--q', '100%'); porPintar = true; return; }
+      // Si está escribiendo un número o tiene una hoja abierta, no se le quita: la pantalla se pone al día cuando termine.
+      if (abierta || (doc.activeElement && doc.activeElement.matches('.mando input'))) { const t = $('#sm-timer'); if (t) t.remove(); const b = $('.gran.carga'); if (b) b.style.setProperty('--q', '100%'); porPintar = true; return; }
       render();
     }
     function correrReloj() { pararReloj(); if (sm && sm.rest) { timer = setInterval(tic, 250); tic(); } }
@@ -500,6 +519,7 @@
       if (ev.avisos.length && !(await ctx.confirmar(ev.avisos.map(a => a.texto).join(' ') + ' ¿Cambiar igual?', { confirmLabel: 'Cambiar', cancelLabel: 'Dejar como está' }))) return;
       const prep = prepararSesion(perfil, sm.dayIndex, { sesion: sm.sesionBase || sm.planSesion, hoy: ctx.ahora(), elecciones: Object.assign({}, sm.elecciones, { [i]: varianteId }) });
       sm.elecciones = prep.elecciones; sm.planSesion = prep.planSesion;
+      if (CIERRE.doleHoy(sm, i)) sm.dolorEnOtraVariante = true;
       sm.exercises[i] = prep.ejercicios[i];
       sm.values[i] = sm.exercises[i].sets.map(() => ({ weight: '', reps: '', done: false, pain: '', doneAt: null }));
       abierta = null; antesDelDolor = null; persistir(); render();
@@ -513,10 +533,12 @@
     }
     function anotarDolor(zona, dolor) {
       const [i, k] = serieDelDolor(), ex = sm.exercises[i], v = sm.values[i][k];
-      antesDelDolor = JSON.stringify({ painFlags: perfil.painFlags || {}, exercises: sm.exercises, values: sm.values, planSesion: sm.planSesion, huboDolor: !!sm.huboDolor, exIndex: sm.exIndex });
+      antesDelDolor = JSON.stringify({ serie: [i, k], painFlags: perfil.painFlags || {}, exercises: sm.exercises, values: sm.values, planSesion: sm.planSesion, huboDolor: !!sm.huboDolor, exIndex: sm.exIndex });
       perfil.painFlags = DOLOR.registrarDolor(perfil.painFlags || {}, { zona, dolor }, sm.sessionId, ctx.ahora());
       v.pain = dolor; ex.zonaDolor = zona;
-      if (dolor > 0) { ex.dolorHoy = Math.max(ex.dolorHoy || 0, dolor); sm.huboDolor = true; }
+      // Corregir un número a la baja, o a 0, también corrige lo que se sabe de hoy.
+      ex.dolorHoy = Math.max(0, ...sm.values[i].map(x => Number(x.pain) || 0));
+      sm.huboDolor = !!sm.dolorEnOtraVariante || sm.exercises.some((_, j) => CIERRE.doleHoy(sm, j));
       if (v.done) SS.syncRow(sm, perfil.workouts = perfil.workouts || [], i, k, ctx.ahora());
       const marcada = dolor > REGISTRO.valor('UMBRAL_DOLOR_BANDERA');
       if (marcada) { aplicarZonaMarcada(sm, perfil, ctx.ahora()); sm.exIndex = i; }
@@ -528,7 +550,7 @@
     }
     function quitarDolor() {
       if (!antesDelDolor) return;
-      const a = JSON.parse(antesDelDolor), [i, k] = serieDelDolor();
+      const a = JSON.parse(antesDelDolor), [i, k] = a.serie; // la serie en la que se anotó, aunque el descanso ya haya terminado
       perfil.painFlags = a.painFlags; Object.assign(sm, { exercises: a.exercises, values: a.values, planSesion: a.planSesion, huboDolor: a.huboDolor, exIndex: a.exIndex });
       if (sm.values[i][k].done) SS.syncRow(sm, perfil.workouts, i, k, ctx.ahora());
       if (sm.rest) { sm.rest.suceso = 'normal'; sm.rest.frase = ''; }
@@ -536,7 +558,7 @@
       perfil.updatedAt = ctx.ahora(); ctx.guardar(); persistir(); render(); ctx.aviso('Listo: quité el dolor que anotaste.');
     }
     // Lo que la app dejó escrito y el usuario no tocó se vuelve a calcular.
-    const soltarPrellenado = () => sm.values.forEach(vs => vs.forEach(v => { if (!v.done && !v.tocado) { v.weight = ''; v.reps = ''; } }));
+    const soltarPrellenado = () => sm.values.forEach(vs => vs.forEach(v => { if (v.done) return; if (!v.pesoPropio) v.weight = ''; if (!v.repsPropias) v.reps = ''; }));
 
     /* Registrar series */
     async function registrarSerie(k) {
@@ -574,7 +596,7 @@
       if (!(peso > 0) || CIERRE.conDolor(sm, i) || esPesoCorporal(ex.exerciseId)) return null;
       const antes = delBloque(SESION.ultimaVez(perfil.workouts || [], ex.exerciseId, sm.sessionId), st), max = antes.length ? Math.max(...antes.map(x => x.weight)) : null;
       const subio = max > 0 && peso > max && !(sm.subidas || {})[i];
-      if (subio) sm.subidas = Object.assign({}, sm.subidas, { [i]: [max, peso] });
+      if (subio) sm.subidas = Object.assign({}, sm.subidas, { [i]: [max, peso, st.setType === 'top'] });
       let record = false;
       if (st.setType === 'top' && !(sm.recordShown || []).includes(ex.exerciseId)) {
         const epley = (w, r) => w * (1 + r / 30), previos = (perfil.workouts || []).filter(w => w.exerciseId === ex.exerciseId && w.setType === 'top' && w.sessionId !== sm.sessionId);
@@ -611,15 +633,22 @@
     // DEC-058: sin ninguna serie no se guarda nada; con series, la sesión se cierra con su resultado (cima, campamento o "paraste a tiempo").
     function terminar() {
       const c = CIERRE.evaluar(sm, { enDescarga: enDescarga() });
-      if (c.tipo === 'vacia') { descartar('No registraste series, así que no se guardó nada.'); return; }
+      if (c.tipo === 'vacia') { descartar(sm.huboDolor ? 'No registraste series, así que la sesión no se guardó. El dolor que anotaste sí.' : 'No registraste series, así que no se guardó nada.'); return; }
       SS.clearRest(sm); pararReloj();
       perfil.sessions = perfil.sessions || []; perfil.workouts = perfil.workouts || [];
       SS.complete(sm, perfil.sessions, perfil.workouts, ctx.reloj(), ctx.ahora());
       const meta = perfil.sessions.find(s => s.sessionId === sm.sessionId);
       meta.cima = c.tipo === 'cima';
       perfil.updatedAt = ctx.ahora(); ctx.guardar(); SS.clearActive(ctx.storage);
-      sm.finished = true; sm.cierre = c; abierta = null; render();
+      corregirSubidas(); sm.finished = true; sm.cierre = c; abierta = null; render();
       if (c.fiesta) { ESCENAS.chispas($('.sm-fin .cielo'), 90, 560); vibrar([40, 60, 40, 60, 120]); } else vibrar(18);
+    }
+    // Lo que subió se cuenta con las series como quedaron: una corregida o borrada ya no suma.
+    function corregirSubidas() {
+      Object.keys(sm.subidas || {}).forEach(i => {
+        const [antes, , top] = sm.subidas[i], pesos = sm.values[i].filter((v, j) => v.done && (sm.exercises[i].sets[j].setType === 'top') === top).map(v => Number(v.weight) || 0), max = Math.max(0, ...pesos);
+        if (max > antes) sm.subidas[i] = [antes, max, top]; else delete sm.subidas[i];
+      });
     }
     function descartar(texto) {
       const p = perfil;
@@ -643,9 +672,9 @@
     function htmlHoja() {
       if (!abierta) return '';
       const unit = perfil.data.plateUnit || 'kg', i = sm.exIndex, ultima = SESION.ultimaVez(perfil.workouts || [], sm.exercises[i].exerciseId, sm.sessionId);
-      return { detalle: () => htmlHojaDetalle(sm, perfil, opcionesDe(i), ultima, ctx.ahora()), dolor: () => htmlHojaDolor(abierta.zona), cuida: () => htmlHojaCuida(sm, abierta.zona), editar: () => htmlHojaEditar(sm, abierta, unit), salir: () => htmlHojaSalir(sm, enDescarga()) }[abierta.t]();
+      return { detalle: () => htmlHojaDetalle(sm, perfil, opcionesDe(i), ultima, ctx.ahora()), dolor: () => { const [a, b] = serieDelDolor(); return htmlHojaDolor(abierta.zona, `Se anota en ${sm.exercises[a].name}, ${SET_ETIQUETA(sm.exercises[a], b).toLowerCase()}.`, !!antesDelDolor); }, cuida: () => htmlHojaCuida(sm, abierta.zona), editar: () => htmlHojaEditar(sm, abierta, unit), salir: () => htmlHojaSalir(sm, enDescarga()) }[abierta.t]();
     }
-    function abrir(h) { abierta = h; pintarHoja(); }
+    function abrir(h) { abierta = h; if (!h && porPintar) render(); else pintarHoja(); }
     function pintarHoja() {
       const c = $('#sm-hoja');
       if (!c) return;
@@ -660,7 +689,7 @@
       const r = raiz();
       if (!sm) return;
       if (sm.finished) {
-        r.innerHTML = htmlResumen(sm, perfil, ctx.reloj(), sm.cierre, semanaDe());
+        r.innerHTML = htmlResumen(sm, perfil, ctx.reloj(), sm.cierre, semanaDe(), enDescarga());
         ESCENAS.animar();
         $('#sm-back-to-plan').onclick = () => { cerrar(); ctx.alTerminar && ctx.alTerminar(); };
         return;
@@ -673,6 +702,8 @@
       const pie = k >= 0
         ? `<button class="gran${sm.rest ? ' carga' : ''}" data-sm-done="${k}" style="--q:0%"><span class="l">${texto}</span>${sm.rest ? `<span class="l o" aria-hidden="true">${texto}</span>` : ''}</button>`
         : `<button class="gran" id="${queda ? 'sm-seguir' : 'sm-cerrar-sesion'}">${queda ? 'Seguir con lo que falta' : 'Terminar la sesión'}</button>`;
+      // DEC-041: volver a pintar el mismo ejercicio conserva dónde estaba la pantalla.
+      const clave = `${sm.sessionId}:${i}`, anterior = r.dataset.ejercicio === clave && r.querySelector('.session-mode-body'), desplazado = anterior ? anterior.scrollTop : 0;
       r.innerHTML = `<div class="session-mode">
         <div class="session-mode-head"><button id="sm-close" aria-label="Pausar o terminar">${icon('close')}</button>
           <div class="prog"><div class="tramos" aria-hidden="true">${sm.exercises.map((q, j) => (q.sets.length ? `<i class="${j === i ? 'ya' : ''}" style="flex:${q.sets.length};--q:${(100 * sm.values[j].filter(x => x.done).length) / q.sets.length}%"></i>` : '')).join('')}</div><p>${sm.short ? 'Rutina corta · ' : ''}${pr.done} de ${pr.total} series</p></div>
@@ -681,6 +712,8 @@
           ${htmlEjercicioSesion(sm, perfil, ultima, ctx.ahora())}
         </div>
         <div class="session-mode-foot">${pie}</div><div id="sm-hoja"></div></div>`;
+      r.dataset.ejercicio = clave;
+      if (desplazado) r.querySelector('.session-mode-body').scrollTop = desplazado;
       conectar(); pintarHoja(); escenaDeHoy(camina); correrReloj();
     }
     // Cambia un número sin volver a pintar la pantalla (se está escribiendo o manteniendo apretado un botón).
@@ -696,7 +729,7 @@
       const i = sm.exIndex, k = pendienteDe(sm, i);
       if (k < 0) return;
       const v = sm.values[i][k];
-      v.tocado = true;
+      v[tipo === 'reps' ? 'repsPropias' : 'pesoPropio'] = true;
       if (tipo === 'reps') v.reps = String(Math.max(1, Math.min(999, (parseInt(v.reps, 10) || 0) + dir)));
       else v.weight = String(siguienteAjuste(sm.exercises[i].exerciseId, v.weight, dir, equipoDe(perfil)));
       persistir(); refrescarMando(tipo);
@@ -705,6 +738,7 @@
       const r = raiz(), en = (sel, f) => { const e = r.querySelector(sel); if (e) e.onclick = f; };
       en('#sm-close', () => abrir({ t: 'salir' }));
       en('#sm-duele', () => abrir({ t: 'dolor', zona: sm.exercises[sm.exIndex].zonaDolor || null }));
+      en('[data-sm-ver-variantes]', () => abrir({ t: 'detalle' }));
       en('#sm-detalle', () => abrir({ t: 'detalle' }));
       en('#sm-mas', () => abrir({ t: 'detalle' }));
       en('#sm-seguir', () => { avanzar(); persistir(); render(); });
@@ -717,7 +751,7 @@
       r.querySelectorAll('[data-sm-done]').forEach(b => b.onclick = () => registrarSerie(Number(b.dataset.smDone)));
       const escribir = (campo, clave, tipo) => {
         const k = pendienteDe(sm, sm.exIndex), v = sm.values[sm.exIndex][k], x = lee(campo.value);
-        v[clave] = x == null ? '' : String(clave === 'reps' ? Math.round(x) : x); v.tocado = true;
+        v[clave] = x == null ? '' : String(clave === 'reps' ? Math.round(x) : x); v[clave === 'reps' ? 'repsPropias' : 'pesoPropio'] = true;
         persistir(); refrescarMando(tipo, true);
       };
       r.querySelectorAll('.mando input').forEach(c => {
@@ -725,7 +759,7 @@
         c.oninput = () => escribir(c, peso ? 'weight' : 'reps', peso ? 'peso' : 'reps');
         c.onfocus = () => c.select();
         c.onkeydown = e => { if (e.key === 'Enter') c.blur(); };
-        c.onblur = () => { if (porPintar) setTimeout(() => { if (porPintar && sm && !sm.finished) render(); }, 300); }; // con aire, para no quitarle el botón al dedo que ya lo está tocando
+        c.onblur = () => { if (porPintar) setTimeout(() => { if (porPintar && sm && !sm.finished && !abierta) render(); }, 300); }; // con aire, para no quitarle el botón al dedo que ya lo está tocando
       });
       // Mantener apretado + o − cambia de corrido.
       r.querySelectorAll('[data-sm-paso]').forEach(b => {
@@ -747,7 +781,7 @@
       c.querySelectorAll('[data-sm-zona]').forEach(b => b.onclick = () => abrir({ t: 'dolor', zona: b.dataset.smZona }));
       c.querySelectorAll('[data-sm-dolor]').forEach(b => b.onclick = () => anotarDolor(abierta.zona, Number(b.dataset.smDolor)));
       en('[data-sm-quitar-dolor]', quitarDolor);
-      en('[data-sm-parar]', terminar);
+      en('[data-sm-parar]', () => abrir({ t: 'salir' })); // DEC-042: terminar siempre dice antes cuánto falta y que no se reabre
       en('#sm-pausa', () => { cerrar(); ctx.alSalir && ctx.alSalir(); });
       en('#sm-finish', terminar);
       en('#sm-descartar', async () => {
