@@ -74,6 +74,6 @@ self.addEventListener('fetch', event => {
         caches.open(CACHE_VERSION).then(c => c.put(event.request, copy));
       }
       return res;
-    }).catch(() => caches.match(event.request, { ignoreSearch: true }))
+    }).catch(async () => (await caches.match(event.request)) || caches.match(event.request, { ignoreSearch: true })) // primero la versión que pide la página; la precarga guarda sin `?v=`
   );
 });
