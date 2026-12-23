@@ -422,7 +422,7 @@
       : `${c.dolor ? `Fueron ${minutos} min y ya ${plural(c.hechas, 'quedó guardada', 'quedaron guardadas')}.` : `${cuenta} Ya ${plural(c.hechas, 'quedó guardada', 'quedaron guardadas')}.`} Esta semana llevas ${sem.entrenos} ${plural(sem.entrenos, 'entrenamiento', 'entrenamientos')}, ${sem.cimas} con cima.`;
     return `<div class="session-mode sm-fin" data-cierre="${esc(c.tipo)}"><div class="session-mode-body">${cabeza}
       <div class="fin-cuenta"><div><p class="cifra">${grande}</p>${ESCENAS.puntas(sem.dias, '#fff8ee', c.parte)}</div><p class="help">${chico}</p></div>
-      ${LOGROS.premiosDe(perfil, sm.sessionId)}
+      ${c.dolor ? '' : LOGROS.premiosDe(perfil, sm.sessionId)}
       ${subidas.length ? `<div class="card"><h3>Hoy subiste de peso</h3><ul class="fin-lista">${subidas.map(u => `<li><span>${esc(u.nombre)}</span><b class="cifra">${esc(num(u.de))} → ${esc(num(u.a))} ${esc(unit)}</b></li>`).join('')}</ul></div>` : ''}
       ${tops.length ? `<div class="card"><h3>Top sets del día</h3><ul class="fin-lista">${tops.map(fila).join('')}</ul></div>` : ''}
       ${c.dolor ? `<div class="card card-aviso"><h3>Hoy te cuidaste</h3><p>Anotaste dolor y no forzaste. La marca de una zona se quita sola después de ${REGISTRO.valor('DOLOR_SESIONES_LIMPIAS_DESMARCAR')} sesiones seguidas sin pasarte.</p></div>` : ''}
@@ -627,6 +627,7 @@
       SS.complete(sm, perfil.sessions, perfil.workouts, ctx.reloj(), ctx.ahora());
       const meta = perfil.sessions.find(s => s.sessionId === sm.sessionId);
       meta.cima = c.tipo === 'cima'; meta.diasPlan = perfil.planGuardado.plan.sesiones.length; // DEC-060: para saber si la semana quedó completa aunque después cambie el plan
+      if (c.dolor) meta.conDolor = true; // DEC-060: esta sesión no da medallas de peso. Es dato de salud: no sale en el export (DEC-009)
       perfil.updatedAt = ctx.ahora(); ctx.guardar(); SS.clearActive(ctx.storage);
       corregirSubidas(); sm.finished = true; sm.cierre = c; abierta = null; render();
       if (c.fiesta) { ESCENAS.chispas($('.sm-fin .cielo'), 90, 560); vibrar([40, 60, 40, 60, 120]); } else vibrar(18);

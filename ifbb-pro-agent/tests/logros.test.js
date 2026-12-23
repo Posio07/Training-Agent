@@ -63,6 +63,10 @@ test('progresión: subir de peso, récord de top set y 10 kilos; nunca con dolor
   assert.ok(!tiene(con([serie(b, 60, 0)]), 'escalon')); assert.ok(tiene(con([serie(b, 60, 0), serie(b, 62.5, 7)]), 'escalon'));
   assert.ok(!tiene(con([serie(b, 60, 0), ...Array.from({ length: 30 }, () => serie(b, 60, 7))]), 'escalon'), 'más series no');
   assert.ok(!tiene(con([serie(b, 60, 0), serie(b, 70, 7, { pain: 3 })]), 'escalon') && !tiene(con([serie(b, 60, 0), serie(b, 70, 7, { pain: 3 })]), 'mas10'), 'con dolor no');
+  // El dolor vale para toda la sesión, también si fue en otra serie o en una que no se registró; y no sube la vara: se gana al repetir el peso sin dolor.
+  const l = [serie(b, 60, 0), serie(b, 70, 7), serie(b, 70, 7, { pain: 7 })]; assert.ok(!tiene(con(l), 'escalon') && !tiene(con(l), 'mas10'));
+  assert.ok(!tiene(perfil({ workouts: l.slice(0, 2), sessions: [sesion(7, 0, { sessionId: 's7', conDolor: true })] }), 'escalon'));
+  assert.equal(LOGROS.medallas(con(l.concat(serie(b, 70, 14)))).find(m => m.id === 'mas10').fecha, mas(14));
   assert.ok(tiene(con([serie(b, 60, 0), serie(b, 70, 7)]), 'mas10') && !tiene(con([serie(b, 60, 0), serie(b, 69, 7)]), 'mas10'));
   assert.ok(!tiene(con([serie(b, 60, 0), serie('back.row_cable', 80, 7)]), 'mas10'), 'cada ejercicio se compara consigo mismo');
   const pc = CAT.VARIANTES.find(v => v.pesoCorporal).id; assert.ok(!tiene(con([serie(pc, 5, 0), serie(pc, 30, 7)]), 'escalon'));
@@ -76,6 +80,24 @@ test('el cierre anuncia una medalla solo en la sesión que la trajo, y corregir 
   assert.deepEqual(LOGROS.nuevasDe(p, 's7').map(m => m.id), []); // la de 14 también la daría
   assert.deepEqual(LOGROS.nuevasDe(Object.assign({}, p, { workouts: p.workouts.slice(0, 2) }), 's7').map(m => m.id), ['escalon', 'mas10']);
   assert.deepEqual(LOGROS.nuevasDe(p, 's14'), []); p.workouts[1].weight = p.workouts[2].weight = 60; assert.ok(!tiene(p, 'mas10'));
+});
+
+test('la marca de dolor de una sesión no sale en el export', () => {
+  const x = JSON.stringify(ENGINE.exportProfile(perfil({ sessions: [sesion(0, 0, { conDolor: true, cima: false })] }))); assert.ok(x.includes('diasPlan') && !/conDolor|"cima"/.test(x));
+});
+
+test('datos raros de un archivo importado no rompen nada', () => {
+  const b = 'chest.bench_press_barbell', raro = perfil({ workouts: [serie(b, 60, 0, { date: 20261102 }), serie(b, 60, 0, { date: 'ayer' }), serie(b, 60, 0, { date: null }), serie(b, 80, 0, { setType: 'top', reps: undefined }), serie(b, 80, 7, { setType: 'top' }), serie(b, 85, 14, { setType: 'top' })], sessions: [sesion(0, 0, { date: 5 }), sesion(0, 1, { date: undefined })] });
+  assert.ok(tiene(raro, 'record')); assert.equal(LOGROS.musculosDeLaSemana(raro, LUNES).find(m => m.id === 'chest').hechas, 1);
+  // Y si el cálculo fallara, Progreso y el cierre siguen, sin el adorno.
+  const roto = new Proxy({}, { get() { throw new Error('dato roto'); } }), w = console.warn; console.warn = () => {};
+  try { assert.equal(PANTALLA.htmlDeSemana(roto, LUNES), ''); assert.equal(PANTALLA.htmlDeMedallas(roto), ''); assert.equal(PANTALLA.premiosDe(roto, 'x'), ''); PANTALLA.conectar(null, roto, LUNES); } finally { console.warn = w; }
+});
+
+test('«Te toca» señala un día que falta, no uno ya hecho', () => {
+  const p = perfil(), dias = p.planGuardado.plan.sesiones, l = LOGROS.musculosDeLaSemana(p, LUNES), m = l.find(x => x.toca === dias[0].nombre);
+  p.sessions = [sesion(0, 0, { dayName: dias[0].nombre })]; assert.notEqual(LOGROS.musculosDeLaSemana(p, LUNES).find(x => x.id === m.id).toca, dias[0].nombre);
+  p.sessions = dias.map((d, i) => sesion(i, i, { dayName: d.nombre })); LOGROS.musculosDeLaSemana(p, mas(5)).forEach(x => assert.equal(x.toca, null));
 });
 
 test('sin 3D queda la lista abierta, y con el plan en pausa no se dice qué toca', () => {

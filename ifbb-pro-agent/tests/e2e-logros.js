@@ -11,7 +11,7 @@ const seed = { profiles: [p] };
 (async () => {
   let a = await C.abrir({ seed, tresD: true }), { page } = a;
   // Dónde del lienzo hay un grupo: se barre con toques hasta que se elige.
-  const tocarHasta = async (caja, listo) => { const b = await page.locator(caja).boundingBox(); for (let y = 0.1; y < 0.95; y += 0.05) for (const x of [0.5, 0.45, 0.41, 0.55, 0.38]) { await page.mouse.click(b.x + b.width * x, b.y + b.height * y); if (await listo()) return true; } return false; };
+  const tocarHasta = async (caja, listo, desde = 0.1, hasta = 0.95) => { const b = await page.locator(caja).boundingBox(); for (let y = desde; y < hasta; y += 0.04) for (const x of [0.5, 0.45, 0.41, 0.55, 0.38]) { await page.mouse.click(b.x + b.width * x, b.y + b.height * y); if (await listo()) return true; } return false; };
   await page.click('[data-tab=progress]'); await page.locator('#cuerpo .cuerpo-caja').scrollIntoViewIfNeeded(); await page.waitForTimeout(700);
   assert.equal(await page.locator('#cuerpo canvas.c3').count(), 1);
   const elegido = () => page.getAttribute('[data-musculo][aria-pressed=true]', 'data-musculo');
@@ -24,7 +24,13 @@ const seed = { profiles: [p] };
   // El dolor: el cuerpo y los botones hacen lo mismo, y con los botones son los mismos tres toques de antes.
   await page.click('[data-tab=plan]'); await page.locator('[data-start-session]:visible').click();
   await page.click('#sm-duele'); assert.equal(await page.locator('.hoja canvas.c3').count(), 1);
-  assert.ok(await tocarHasta('.hoja canvas.c3', async () => (await page.locator('[data-sm-zona][aria-pressed=true]').count()) > 0), 'tocar una zona del cuerpo la elige');
+  // De frente: arriba solo está el hombro y abajo solo la rodilla. De espaldas, en el medio, la espalda baja.
+  const zona = async () => ((await page.locator('[data-sm-zona][aria-pressed=true]').count()) ? page.getAttribute('[data-sm-zona][aria-pressed=true]', 'data-sm-zona') : null), distinta = v => async () => (await zona()) !== v;
+  assert.ok(await tocarHasta('.hoja canvas.c3', distinta(null), 0.15, 0.4)); assert.equal(await zona(), 'hombro'); await page.waitForTimeout(900);
+  assert.ok(await tocarHasta('.hoja canvas.c3', distinta('hombro'), 0.6, 0.95)); assert.equal(await zona(), 'rodilla'); await page.waitForTimeout(900);
+  await page.evaluate(() => CUMBRE_CUERPO.gira(Math.PI, true)); assert.ok(await tocarHasta('.hoja canvas.c3', distinta('rodilla'), 0.4, 0.58)); assert.equal(await zona(), 'lumbar');
+  // Quieto no se redibuja: no gasta batería.
+  await page.waitForTimeout(1200); assert.equal(await page.evaluate(async () => { const o = WebGL2RenderingContext.prototype.drawElements; let n = 0; WebGL2RenderingContext.prototype.drawElements = function (...x) { n++; return o.apply(this, x); }; await new Promise(r => setTimeout(r, 800)); WebGL2RenderingContext.prototype.drawElements = o; return n; }), 0);
   await page.click('[data-sm-zona=lumbar]'); assert.equal(await page.getAttribute('[data-sm-zona=lumbar]', 'aria-pressed'), 'true'); assert.equal(await page.locator('.hoja canvas.c3').count(), 1);
   await page.click('[data-sm-dolor="0"]');
   // Perder el 3D con la hoja abierta: quedan los botones.
@@ -39,6 +45,10 @@ const seed = { profiles: [p] };
   await page.waitForFunction(() => /medallas\/escalon/.test(document.querySelector('.premio .med-grande').style.backgroundImage));
   assert.equal((await C.leer(page)).profiles[0].sessions[1].diasPlan, 4);
   await page.click('#sm-back-to-plan'); await page.click('[data-tab=progress]'); assert.ok(!(await page.locator('[data-medalla=escalon]').getAttribute('class')), 'ya está ganada en Progreso');
+  // Con dolor no se festeja: ni medalla en el cierre ni en Progreso.
+  assert.deepEqual(a.errores, []); await a.cerrar();
+  a = await C.abrir({ seed, tresD: true }); page = a.page; await page.locator('[data-start-session]:visible').click(); await page.fill('[data-sm-weight]', '45'); await page.click('[data-sm-done]'); await C.anotarDolor(page, 'hombro', 7); await C.salir(page, 'sm-finish');
+  assert.equal(await page.locator('.premio').count(), 0); await page.click('#sm-back-to-plan'); await page.click('[data-tab=progress]'); assert.equal(await page.locator('[data-medalla=escalon]').getAttribute('class'), 'falta');
   assert.deepEqual(a.errores, []); await a.cerrar();
 
   // Sin 3D: la lista, abierta, y la hoja de dolor de siempre

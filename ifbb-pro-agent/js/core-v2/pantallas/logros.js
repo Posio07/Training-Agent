@@ -101,11 +101,14 @@
   }
   const conectarMedallas = (raiz, l) => raiz.querySelectorAll('[data-medalla]').forEach(b => b.onclick = () => abrirMedalla(l.find(m => m.id === b.dataset.medalla)));
 
-  /* ---------- Las dos tarjetas de Progreso ---------- */
-  const htmlDeSemana = (perfil, hoy, enPausa) => htmlCuerpo(LOGROS.musculosDeLaSemana(perfil, hoy), elegido, enPausa);
-  function conectar(raiz, perfil, hoy, enPausa) { conectarCuerpo(raiz, LOGROS.musculosDeLaSemana(perfil, hoy), enPausa); conectarMedallas(raiz, LOGROS.medallas(perfil)); }
-
-  const htmlDeMedallas = perfil => htmlMedallas(LOGROS.medallas(perfil)), premiosDe = (perfil, sessionId) => htmlPremios(LOGROS.nuevasDe(perfil, sessionId)), archivosDeMedallas = () => LOGROS.MEDALLAS.map(m => archivo(m.id));
+  /* ---------- Lo que usan Progreso y el cierre ---------- */
+  // Un adorno nunca impide abrir Progreso ni cerrar una sesión: si un dato raro lo rompe, no se muestra.
+  const seguro = f => (...a) => { try { return f(...a); } catch (e) { console.warn('Logros: no se pudo calcular', e); return ''; } };
+  const htmlDeSemana = seguro((perfil, hoy, enPausa) => htmlCuerpo(LOGROS.musculosDeLaSemana(perfil, hoy), elegido, enPausa));
+  const htmlDeMedallas = seguro(perfil => htmlMedallas(LOGROS.medallas(perfil)));
+  const conectar = seguro((raiz, perfil, hoy, enPausa) => { conectarMedallas(raiz, LOGROS.medallas(perfil)); conectarCuerpo(raiz, LOGROS.musculosDeLaSemana(perfil, hoy), enPausa); });
+  const premiosDe = seguro((perfil, sessionId) => htmlPremios(LOGROS.nuevasDe(perfil, sessionId)));
+  const archivosDeMedallas = () => LOGROS.MEDALLAS.map(m => archivo(m.id));
 
   return { htmlDeSemana, htmlDeMedallas, conectar, htmlDondeDuele, conectarDondeDuele, premiosDe, girar, archivosDeMedallas };
 });
