@@ -22,11 +22,11 @@
 
   const AVISO = {
     condicion: 'Por lo que declaraste en Salud, quédate en este ritmo suave y consulta a un médico antes de subir la intensidad.',
-    'sin-dato': 'Empieza con este ritmo suave. Si tienes presión alta, un problema del corazón, diabetes o síntomas, consulta a un médico antes de subirlo. Si ya haces ejercicio regular, márcalo en Datos, sección Salud.',
+    'sin-dato': 'Empieza con este ritmo suave. Si tienes presión alta, un problema del corazón, diabetes o síntomas, consulta a un médico antes de subirlo. Si ya haces ejercicio regular, márcalo en Perfil, en la sección Salud de tus datos.',
     apto: null,
   };
 
-  // { sesiones, minutos, minutosSemana, tipo, regla, aviso, fuentes }. `minutos` es solo un ejemplo de reparto parejo.
+  // { sesiones, minutos, minutosSemana, tipo, regla, salud, aviso, fuentes }. `minutos` es solo un ejemplo de reparto parejo.
   function prescribirCardio(perfil) {
     const salud = estadoDeSalud(perfil);
     const intensidad = salud === 'apto' ? regla('CARDIO_INTENSIDAD_PORCENTAJE_FCMAX') : regla('CARDIO_INTENSIDAD_PRUDENTE_PORCENTAJE_FCMAX');
@@ -35,8 +35,8 @@
     return {
       sesiones, minutosSemana, minutos: Math.round(minutosSemana / sesiones),
       tipo: `Caminata rápida, bici o elíptica, a un ritmo que te deje conversar (cerca del ${fcMin}-${fcMax} % de tu frecuencia cardíaca máxima).`,
-      regla: `Es la meta para la salud, en cualquier fase. Reparte los minutos como te acomode; si hoy haces menos, súbelos de a poco. En promedio, sumar cardio no frena la ganancia de músculo ni de fuerza máxima. Sí puede restar fuerza explosiva (saltos, velocidad): si eso te importa, sepáralo de las pesas al menos ${separacion.valor} horas.`,
-      aviso: AVISO[salud],
+      regla: `Es la meta para tu salud, en cualquier fase. Reparte los minutos como te acomode. Si hoy haces menos, súbelos poco a poco. En promedio, sumar cardio no frena la ganancia de músculo ni de fuerza máxima. Sí puede restar fuerza explosiva (saltos, velocidad): si eso te importa, sepáralo de las pesas al menos ${separacion.valor} horas.`,
+      salud, aviso: AVISO[salud],
       fuentes: [...new Set([].concat(...[meta, veces, intensidad, separacion].map(r => r.fuentes)))],
     };
   }

@@ -234,7 +234,7 @@ const DECLARADAS_PARA_BORRAR = [];
 const SOLO_TESTS_QUE_SE_QUEDAN = [ // prueban comportamiento real: se conservan
   'aviso.js: `bloqueMinimoMin`', 'catalogo.js: `PATRONES`', 'dolor.js: `clasificarBackoff`', 'dolor.js: `aplicarLectura`', 'pantallas/entreno.js: `avisosDelPlan`', 'pantallas/progreso.js: `variantesRegistradas`',
   'pantallas/progreso.js: `puntosDeFuerza`', 'pantallas/progreso.js: `htmlFuerza`', 'pantallas/progreso.js: `htmlHistorial`', 'pantallas/sesion.js: `htmlVariantes`', 'pantallas/sesion.js: `prepararSesion`', 'pantallas/sesion.js: `tipoDeSerie`',
-  'pantallas/sesion.js: `htmlSerie`', 'pantallas/sesion.js: `htmlEjercicioSesion`', 'pantallas/sesion.js: `htmlResumen`', 'plan.js: `CAMPOS`', 'registro.js: `REGLAS`', 'registro.js: `PARAMETROS`', 'sesion.js: `ultimaVariante`',
+  'pantallas/sesion.js: `htmlEjercicioSesion`', 'pantallas/sesion.js: `htmlResumen`', 'plan.js: `CAMPOS`', 'registro.js: `REGLAS`', 'registro.js: `PARAMETROS`', 'sesion.js: `ultimaVariante`',
   // Quedan solo en los tests desde el corte (antes las usaban la página de prueba y la vista previa del reparto, borradas): todas prueban comportamiento real.
   'almacen.js: `CLAVE`', 'catalogo.js: `variantesDePatron`', 'pantallas/sesion.js: `parseRestSeconds`',
   'progresion.js: `siguientePeso`', // DEC-054: el margen del salto de carga
@@ -242,6 +242,7 @@ const SOLO_TESTS_QUE_SE_QUEDAN = [ // prueban comportamiento real: se conservan
   // `sesion.js: progreso` también es solo de los tests, pero esta lectura no lo ve: busca el nombre suelto y la palabra
   // "progreso" aparece en prosa en app.js. Se declara igual para que la lista diga la verdad.
   'sesion.js: `progreso`',
+  ...['aplicarZonaMarcada', 'prellenar', 'siguienteAjuste', 'htmlHojaDetalle', 'htmlHojaSalir'].map(n => 'pantallas/sesion.js: `' + n + '`'), // DEC-058: las usa la pantalla por dentro; los tests las prueban sin navegador
   'pantallas/sesion.js: `corregirSesionEnCurso`', // DEC-046: la usa `reanudar` por dentro; los tests la prueban sin navegador
 ];
 // Números escritos en el código de core-v2 fuera del registro (se ignoran 0, 1, 2, -1, los índices y los que están en comentarios o cadenas) y funciones exportadas

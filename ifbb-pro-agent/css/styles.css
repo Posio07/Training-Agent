@@ -1,11 +1,10 @@
-/* Sistema visual — identidad basada en los discos olímpicos.
+/* Sistema visual: base, controles, formularios, tablas y gráficos.
  * Los valores (colores, espaciado, radios, sombras, tipografía y tamaños)
  * viven en `tokens.css`, que se carga antes: acá solo se usan sus variables.
- * Los colores tienen significado fijo y no se usan como decoración:
- * amarillo (acento) = acción principal y top set, azul = multiarticular de
- * trabajo, verde = aislamiento, ámbar = aviso o dato por verificar, rojo =
- * solo errores y avisos reales. Los discos de la barra cargada conservan sus
- * colores reales (`--disco-*`): son el dibujo de un objeto, no un estado. */
+ * Las piezas de Cumbre (cielos, sesión, hojas, cierre) están en `cumbre.css`.
+ * Los colores tienen significado fijo: naranja (acento) = acción principal y
+ * subir de peso, hielo = avisos y cuidarse, ámbar = dato por verificar, rojo =
+ * solo errores y borrar. */
 * { box-sizing: border-box; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--dur-rapida); }
 /* color-scheme: los controles nativos (casillas, desplegables, selector de fecha) se dibujan en oscuro. */
@@ -14,7 +13,8 @@ html, body { margin: 0; padding: 0; background: var(--fondo); color: var(--texto
 body { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); min-height: 100vh; }
 h1, h2, h3, h4 { margin: 0 0 var(--esp-2); line-height: var(--interlinea-titulo); font-weight: var(--peso-fuerte); }
 h2 { font-size: var(--txt-xl); }
-h3 { font-size: var(--txt-l); color: var(--texto); }
+h2, h3 { font-family: var(--font-display); font-weight: 800; }
+h3 { font-size: 1.45rem; color: inherit; }
 p { margin: 0 0 var(--esp-3); }
 a { color: var(--info-ui); }
 small, .muted { color: var(--texto-suave); }
@@ -31,39 +31,35 @@ hr { border: 0; border-top: 1px solid var(--borde); margin: var(--esp-5) 0; }
  * lo acompaña; los paths sin fill propio se dibujan solo con el trazo. */
 .icon { width: 1em; height: 1em; display: inline-block; vertical-align: -0.2em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
 
-.topbar { position: sticky; top: 0; z-index: var(--z-barra); display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); padding: calc(var(--esp-3) + env(safe-area-inset-top)) var(--esp-5) var(--esp-3); background: var(--superficie); border-bottom: 1px solid var(--borde); }
-.brand { display: flex; align-items: center; gap: var(--esp-3); }
-.brand h1 { font-size: var(--txt-l); margin: 0; }
-.brand p { margin: 0; font-size: var(--txt-s); color: var(--texto-suave); }
+/* Los cielos van de borde a borde; las tarjetas ponen su propio margen. */
+.view { max-width: var(--ancho-contenido); margin: 0 auto; padding-bottom: var(--esp-5); }
+.lienzo { padding: 0 var(--esp-5); margin: var(--esp-5) 0; }
+#form { padding: var(--esp-5) var(--esp-5) 0; }
+#form .card, fieldset .card, .card .card { margin-left: 0; margin-right: 0; }
 
-.view { padding: var(--esp-5); max-width: var(--ancho-contenido); margin: 0 auto; }
-
-.tabbar { position: fixed; bottom: 0; left: 0; right: 0; height: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); display: flex; background: var(--superficie); border-top: 1px solid var(--borde); z-index: var(--z-barra); }
+.tabbar { position: fixed; bottom: 0; left: 0; right: 0; height: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); display: flex; background: var(--petroleo-hondo); z-index: var(--z-barra); }
 .tab { flex: 1; background: none; border: 0; color: var(--texto-suave); font-family: var(--font-body); font-size: var(--txt-xs); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--esp-1); cursor: pointer; min-height: var(--toque-min); position: relative; }
-.tab .icon { width: var(--icono-m); height: var(--icono-m); }
-.tab.active { color: var(--acento); font-weight: var(--peso-medio); }
+.tab .icon { width: 1.6rem; height: 1.6rem; }
+.tab.active { color: var(--texto); font-weight: var(--peso-fuerte); }
+.tab.active .icon { color: var(--acento); }
 .tab::before { content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: var(--esp-8); height: var(--radio-2xs); border-radius: 0 0 var(--radio-2xs) var(--radio-2xs); background: transparent; }
 .tab.active::before { background: var(--acento); }
 @media (prefers-reduced-motion: no-preference) { .tab::before { transition: background-color var(--dur-rapida) ease; } }
 
-.card { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-l); padding: var(--esp-5); margin-bottom: var(--esp-5); }
+.card { background: var(--superficie); border-radius: var(--radio-l); padding: var(--esp-5); margin: var(--esp-5); }
 .card > :last-child { margin-bottom: 0; }
-.card.accent { border-color: var(--acento); }
-.card.card-aviso { border-color: var(--aviso); }
-.card.card-peligro { border-color: var(--peligro); }
 /* Una tarjeta dentro de otra (una zona de lesión en la pausa del plan). */
 .card.card-interior { margin: var(--esp-3) 0; background: var(--superficie-2); }
 .card.card-interior .btn { margin-top: var(--esp-1); }
 /* Las salidas del aviso llevan frases largas: una por renglón, a todo el ancho. */
 .card-aviso .btn-row { flex-direction: column; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--columna-min), 1fr)); gap: var(--esp-3); }
-.card h2 + .grid { margin-top: var(--esp-4); }
 .stat { background: var(--superficie-2); border-radius: var(--radio-s); padding: var(--esp-3) var(--esp-4); }
 .stat .v { font-family: var(--font-display); font-size: var(--txt-2xl); font-weight: var(--peso-fuerte); line-height: var(--interlinea-cifra); }
 .stat .l { font-size: var(--txt-xs); color: var(--texto-suave); margin-top: var(--esp-1); }
 .stat .s { font-size: var(--txt-xs); color: var(--texto-suave); }
 
-.btn { appearance: none; border: 1px solid var(--borde); background: var(--superficie-2); color: var(--texto); padding: var(--esp-3) var(--esp-5); border-radius: var(--radio-s); font-size: var(--txt-m); font-weight: var(--peso-medio); cursor: pointer; min-height: var(--toque-min); font-family: var(--font-body); }
+.btn { appearance: none; border: 1px solid var(--borde); background: var(--superficie-2); color: var(--texto); padding: var(--esp-3) var(--esp-5); border-radius: var(--radio-m); font-size: var(--txt-m); font-weight: var(--peso-medio); cursor: pointer; min-height: var(--toque-comodo); font-family: var(--font-body); }
 .btn:disabled { opacity: var(--opacidad-inactivo); cursor: default; }
 .btn-primary { background: var(--acento); color: var(--sobre-acento); border-color: var(--acento); font-weight: var(--peso-fuerte); }
 .btn-danger { color: var(--peligro); border-color: var(--peligro); background: transparent; }
@@ -73,11 +69,9 @@ hr { border: 0; border-top: 1px solid var(--borde); margin: var(--esp-5) 0; }
 .btn-row .btn { flex: 1; }
 /* Cuatro acciones cortas: de a dos por renglón, para que ningún rótulo se parta. */
 .btn-row-2 { display: grid; grid-template-columns: 1fr 1fr; }
-.btn-lg { min-height: var(--toque-grande); font-size: var(--txt-l); }
-.btn-icon { min-width: var(--toque-grande); min-height: var(--toque-grande); font-size: var(--txt-xl); padding: 0; }
 
 form label { display: block; font-size: var(--txt-s); color: var(--texto-suave); margin: var(--esp-4) 0 var(--esp-1); }
-input, select { width: 100%; padding: var(--esp-3) var(--esp-4); border-radius: var(--radio-s); border: 1px solid var(--borde); background: var(--superficie-2); color: var(--texto); font-size: var(--txt-base); font-family: var(--font-body); min-height: var(--toque-min); }
+input, select { width: 100%; padding: var(--esp-3) var(--esp-4); border-radius: var(--radio-s); border: 2px solid var(--borde); background: var(--petroleo-hondo); color: var(--texto); font-size: var(--txt-base); font-family: var(--font-body); min-height: var(--toque-min); }
 ::placeholder { color: var(--texto-suave); opacity: 1; }
 input:focus, select:focus { outline: var(--foco) solid var(--acento); outline-offset: 0; border-color: transparent; }
 /* Casillas: el rótulo entero es el objetivo táctil (44 px de alto como mínimo).
@@ -95,32 +89,29 @@ fieldset details.card { margin: var(--esp-3) 0 0; background: var(--superficie-2
 fieldset details.card label { margin-top: 0; }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--esp-3); }
 .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--esp-3); }
-fieldset { border: 1px solid var(--borde); border-radius: var(--radio-l); padding: var(--esp-3) var(--esp-5) var(--esp-5); margin: 0 0 var(--esp-5); }
-legend { color: var(--texto); font-weight: var(--peso-fuerte); font-size: var(--txt-l); padding: 0 var(--esp-2); }
+fieldset { border: 0; background: var(--superficie); border-radius: var(--radio-l); padding: var(--esp-3) var(--esp-5) var(--esp-5); margin: 0 0 var(--esp-5); }
+/* Flotado, el rótulo sale del borde y queda como el título de la tarjeta. */
+legend { float: left; width: 100%; color: var(--texto); font-family: var(--font-display); font-weight: 800; font-size: 1.45rem; padding: var(--esp-3) 0 0; }
+legend + * { clear: both; }
 .help { font-size: var(--txt-s); color: var(--texto-suave); margin-top: var(--esp-1); }
 
 .alert { border-radius: var(--radio-s); padding: var(--esp-3) var(--esp-4); margin-bottom: var(--esp-3); font-size: var(--txt-m); border-left: var(--marca) solid; background: var(--superficie-2); }
+.card-aviso .alert { background: #fff; }
 .alert.danger { border-color: var(--peligro); }
 .alert.warn { border-color: var(--aviso); }
 .alert.info { border-color: var(--info-ui); }
 
 /* Perfiles: una fila por perfil; el activo lleva el borde de éxito. */
-.profile-item { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-4); padding: var(--esp-4) var(--esp-5); border: 1px solid var(--borde); border-radius: var(--radio-m); margin-bottom: var(--esp-3); background: var(--superficie); }
-.profile-item.active { border-color: var(--exito); }
+.profile-item { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-4); padding: var(--esp-4) var(--esp-5); border: 1px solid var(--borde); border-radius: var(--radio-m); margin-bottom: var(--esp-3); }
+.profile-item.active { border: 2px solid var(--acento); }
 .profile-item .name { font-weight: var(--peso-fuerte); font-size: var(--txt-l); line-height: var(--interlinea-titulo); }
 .profile-item .meta { font-size: var(--txt-s); color: var(--texto-suave); margin-top: var(--esp-1); }
 .profile-item .btn { flex-shrink: 0; }
 
-/* Pestañas del plan: una fila que se desplaza de lado. El borde derecho se
- * desvanece para avisar que hay más; el relleno final deja la última entera. */
-.subtabs { display: flex; gap: var(--esp-2); overflow-x: auto; margin-bottom: var(--esp-5); padding: 0 var(--esp-8) var(--esp-1) 0; scrollbar-width: none; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--esp-6)), transparent); mask-image: linear-gradient(to right, #000 calc(100% - var(--esp-6)), transparent); }
-.subtabs::-webkit-scrollbar { display: none; }
-.subtabs button { flex: 0 0 auto; white-space: nowrap; border-radius: var(--radio-pastilla); padding: var(--esp-2) var(--esp-5); font-size: var(--txt-m); min-height: var(--toque-min); }
-.subtabs button.active { background: var(--acento); color: var(--sobre-acento); border-color: var(--acento); font-weight: var(--peso-fuerte); }
-
 table { width: 100%; border-collapse: collapse; font-size: var(--txt-s); }
-th, td { text-align: left; padding: var(--esp-2) var(--esp-1); border-bottom: 1px solid var(--borde); vertical-align: top; }
+th, td { text-align: left; padding: var(--esp-2) var(--esp-1); border-bottom: 1px solid var(--linea); vertical-align: top; }
 th { color: var(--texto-suave); font-weight: var(--peso-medio); font-size: var(--txt-xs); }
+th.num { text-align: right; }
 td.num { text-align: right; white-space: nowrap; }
 td small { font-size: var(--txt-xs); }
 td .btn-ghost { min-width: var(--toque-min); padding: 0; }
@@ -130,107 +121,6 @@ td .btn-ghost { min-width: var(--toque-min); padding: 0; }
 .macro-bar .p { background: var(--macro-proteina); }
 .macro-bar .c { background: var(--macro-carbohidrato); }
 .macro-bar .f { background: var(--macro-grasa); }
-.legend { display: flex; gap: var(--esp-1) var(--esp-5); font-size: var(--txt-s); color: var(--texto-suave); flex-wrap: wrap; }
-.legend i { display: inline-block; width: var(--punto); height: var(--punto); border-radius: 50%; margin-right: var(--esp-2); }
-.legend .p { background: var(--macro-proteina); }
-.legend .c { background: var(--macro-carbohidrato); }
-.legend .f { background: var(--macro-grasa); }
-
-/* ---------- Pantalla Plan · Entreno ----------
- * Una tarjeta por día. La marca de color a la izquierda de cada ejercicio
- * dice el tipo de serie (acento top set, azul multiarticular, verde
- * aislamiento); la barra del día reparte sus series por tipo y lleva debajo
- * su leyenda. En la cabecera manda el tiempo: cuánto usa la sesión, de cuánto,
- * y cuánto sobra. El día que sigue lleva el borde de acento. */
-.plan-title { font-size: var(--txt-l); margin: 0 0 var(--esp-3); }
-.session { border: 1px solid var(--borde); border-radius: var(--radio-l); margin-bottom: var(--esp-5); background: var(--superficie); overflow: hidden; }
-.session.session-next { border-color: var(--acento); }
-.session-head { position: relative; display: block; padding: var(--esp-5); cursor: pointer; background: none; border: 0; width: 100%; text-align: left; color: var(--texto); min-height: var(--toque-min); font-family: var(--font-body); }
-.session-head-main { min-width: 0; }
-/* El título deja libre la esquina del indicador de abrir/cerrar; el resto de la cabecera usa todo el ancho. */
-.session-head h4 { font-family: var(--font-display); font-size: var(--txt-xl); font-weight: var(--peso-fuerte); letter-spacing: .01em; margin: 0; padding-right: var(--esp-8); display: flex; align-items: center; gap: var(--esp-1) var(--esp-3); flex-wrap: wrap; }
-.day-tag { font-family: var(--font-body); font-size: var(--txt-xs); font-weight: var(--peso-fuerte); letter-spacing: 0; border: 1px solid var(--acento); color: var(--acento); border-radius: var(--radio-pastilla); padding: 0 var(--esp-3); }
-.day-tag.day-tag-aceptada { border-color: var(--aviso); color: var(--aviso); }
-.session-time { display: flex; align-items: baseline; justify-content: space-between; gap: var(--esp-1) var(--esp-4); flex-wrap: wrap; margin-top: var(--esp-3); }
-.session-time-used { display: inline-flex; align-items: baseline; gap: var(--esp-2); font-size: var(--txt-base); white-space: nowrap; }
-.session-time-used b { font-family: var(--font-display); font-size: var(--txt-3xl); font-weight: var(--peso-fuerte); line-height: var(--interlinea-cifra); }
-.session-time-used .icon { align-self: center; width: var(--icono-m); height: var(--icono-m); color: var(--texto-suave); }
-.session-spare { font-size: var(--txt-m); color: var(--texto-suave); white-space: nowrap; }
-.session-volume { display: flex; align-items: center; gap: var(--esp-3); margin-top: var(--esp-3); }
-.session-bar { flex: 1; display: flex; height: var(--barra-fina); border-radius: var(--radio-pastilla); overflow: hidden; background: var(--superficie-2); }
-.session-bar span { height: 100%; }
-.session-bar .top { background: var(--serie-top); }
-.session-bar .compound { background: var(--serie-multiarticular); }
-.session-bar .isolation { background: var(--serie-aislamiento); }
-.session-series { font-size: var(--txt-s); color: var(--texto-suave); white-space: nowrap; }
-.session-series b { color: var(--texto); font-weight: var(--peso-medio); }
-.session-legend { display: flex; flex-wrap: wrap; gap: var(--esp-1) var(--esp-4); margin-top: var(--esp-2); font-size: var(--txt-xs); color: var(--texto-suave); }
-.session-legend .ley { display: inline-flex; align-items: center; gap: var(--esp-2); white-space: nowrap; }
-.session-legend .ley::before { content: ''; width: var(--punto); height: var(--punto); border-radius: 50%; flex-shrink: 0; }
-.session-legend .top::before { background: var(--serie-top); }
-.session-legend .compound::before { background: var(--serie-multiarticular); }
-.session-legend .isolation::before { background: var(--serie-aislamiento); }
-/* Los músculos del día son etiquetas, no botones: con relleno y sin borde. */
-.session-muscles { display: flex; gap: var(--esp-2); flex-wrap: wrap; margin-top: var(--esp-3); }
-.session-muscles .chip { font-size: var(--txt-xs); padding: var(--esp-1) var(--esp-3); border-radius: var(--radio-pastilla); background: var(--superficie-2); color: var(--texto); }
-.session-head .chev { position: absolute; top: var(--esp-5); right: var(--esp-5); color: var(--texto-suave); width: var(--icono-m); height: var(--icono-m); }
-.session-head[aria-expanded="true"] .chev { transform: rotate(180deg); }
-@media (prefers-reduced-motion: no-preference) { .session-head .chev { transition: transform var(--dur-rapida) ease; } }
-/* Apertura/cierre de día animado con la técnica grid-rows 0fr->1fr (altura
- * auto animable sin medir en JS) + opacidad. El contenido vive en un div
- * interno con overflow:hidden; el de afuera es el que cambia de fila.
- * El estado interactivo (foco/tab) se controla con `inert`, no con
- * `hidden`, para poder animar el colapso en vez de cortarlo de golpe.
- * El aire de abajo lo pone el último bloque (un margen), no un padding del
- * div interno: el padding seguiría ocupando alto con el día cerrado. */
-.session-body { display: grid; grid-template-rows: 0fr; opacity: 0; }
-.session-body > .session-body-inner { overflow: hidden; min-height: 0; padding: 0 var(--esp-5); }
-.session-head[aria-expanded="true"] + .session-body { grid-template-rows: 1fr; opacity: 1; }
-@media (prefers-reduced-motion: no-preference) {
-  .session-body { transition: grid-template-rows var(--dur-media) var(--ease-salida), opacity var(--dur-media) var(--ease-salida); }
-}
-
-/* Ejercicios del día: filas sobre una única superficie compartida (en vez de
- * una tarjeta propia por ejercicio). Jerarquía de cada fila: el nombre y, a la
- * derecha, series × repeticiones en grande; debajo el músculo y, más tenues, el
- * RIR y el descanso. */
-.ex-list { background: var(--superficie-2); border-radius: var(--radio-m); overflow: hidden; }
-.ex-row { display: flex; align-items: center; gap: var(--esp-3); border-left: var(--marca) solid var(--borde); border-bottom: 1px solid var(--superficie); }
-.ex-list .ex-group:last-child .ex-row:last-child { border-bottom: 0; }
-.ex-row.type-top { border-left-color: var(--serie-top); }
-.ex-row.type-compound { border-left-color: var(--serie-multiarticular); }
-.ex-row.type-isolation { border-left-color: var(--serie-aislamiento); }
-.ex-row .ex-main { flex: 1; padding: var(--esp-3) 0 var(--esp-3) var(--esp-4); min-width: 0; }
-.ex-row .ex-name { font-weight: var(--peso-medio); font-size: var(--txt-base); line-height: var(--interlinea-texto); }
-.ex-row .ex-tag { display: inline-block; font-size: var(--txt-xs); line-height: var(--interlinea-texto); padding: 0 var(--esp-2); border-radius: var(--radio-xs); margin-left: var(--esp-1); vertical-align: middle; white-space: nowrap; background: var(--serie-top); color: var(--sobre-acento); font-weight: var(--peso-fuerte); }
-/* DEC-038: dato que falta leer, no un error. Ámbar y sin relleno para que no compita con el top set, pero siempre a la vista. */
-.ex-row .ex-tag.ex-tag-evidencia { background: transparent; color: var(--aviso); border: 1px solid var(--aviso); font-weight: var(--peso-medio); }
-.ex-row .ex-fields { display: flex; align-items: center; gap: var(--esp-1) var(--esp-4); margin-top: var(--esp-1); font-size: var(--txt-s); color: var(--texto-suave); flex-wrap: wrap; }
-.ex-row .ex-fields .f { display: inline-flex; align-items: center; gap: var(--esp-1); white-space: nowrap; }
-.ex-row .ex-fields .ex-muscle { color: var(--texto); }
-.ex-row .ex-fields .icon { width: var(--icono-s); height: var(--icono-s); }
-.ex-row .ex-sets { display: flex; align-items: center; gap: var(--esp-2); padding-right: var(--esp-4); font-family: var(--font-display); font-size: var(--txt-2xl); font-weight: var(--peso-fuerte); line-height: var(--interlinea-cifra); white-space: nowrap; }
-.ex-row .ex-sets .x { font-family: var(--font-body); font-size: var(--txt-base); font-weight: var(--peso-medio); color: var(--texto-suave); }
-.ex-group .backoff { margin-left: var(--esp-4); }
-.ex-group .backoff .ex-name { font-size: var(--txt-m); }
-.ex-group .backoff .ex-sets { font-size: var(--txt-xl); }
-
-/* Zona de empezar: la acción principal sola y a todo el ancho; debajo, en su
- * propio bloque con etiqueta, la rutina corta de "hoy tengo X min". */
-.session-start { margin-top: var(--esp-4); }
-.session-short { margin: var(--esp-5) 0; padding-top: var(--esp-4); border-top: 1px solid var(--borde); }
-.session-short-label { display: block; font-size: var(--txt-s); color: var(--texto-suave); margin-bottom: var(--esp-2); }
-.session-short-label::first-letter { text-transform: uppercase; }
-.session-short-row { display: flex; gap: var(--esp-3); }
-.session-short-row input { flex: 1 1 0; min-width: 0; min-height: var(--toque-comodo); }
-.session-short-row .btn { flex: 2 1 0; min-height: var(--toque-comodo); }
-
-/* Suplementos: una entrada por suplemento dentro de la tarjeta. */
-.supp-item { border-top: 1px solid var(--borde); margin-top: var(--esp-4); padding-top: var(--esp-4); }
-.supp-item h4 { font-size: var(--txt-base); margin: 0 0 var(--esp-1); }
-.supp-item p { margin: 0 0 var(--esp-1); }
-
-
 .src { font-size: var(--txt-s); color: var(--texto-suave); margin-top: var(--esp-3); }
 .src b { color: var(--texto); }
 .cite { display: inline-block; font-size: var(--txt-xs); padding: 0 var(--esp-2); border-radius: var(--radio-xs); background: var(--superficie-2); border: 1px solid var(--borde); color: var(--texto-suave); margin-left: var(--esp-1); vertical-align: middle; }
@@ -245,11 +135,10 @@ td .btn-ghost { min-width: var(--toque-min); padding: 0; }
 
 /* El aviso flotante va por encima de todo, también del modo sesión y del cronómetro: ahí es donde avisa de una serie mal cargada. */
 .toast { position: fixed; left: 50%; bottom: calc(var(--tabbar-h) + var(--esp-8) + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(var(--esp-6)); background: var(--tiza); color: var(--sobre-claro); padding: var(--esp-3) var(--esp-5); border-radius: var(--radio-l); font-size: var(--txt-m); font-weight: var(--peso-medio); text-align: center; opacity: 0; pointer-events: none; transition: opacity var(--dur-rapida) ease, transform var(--dur-rapida) ease; z-index: var(--z-toast); width: max-content; max-width: 90vw; box-shadow: var(--sombra-flotante); }
+/* En la sesión el botón de registrar está abajo: el aviso baja desde arriba. */
+body:has(.session-mode) .toast { bottom: auto; top: calc(var(--esp-3) + env(safe-area-inset-top)); }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
-
-.empty { text-align: center; padding: var(--esp-8) var(--esp-5); color: var(--texto-suave); }
-.empty .big { font-size: var(--txt-5xl); line-height: var(--interlinea-cifra); margin-bottom: var(--esp-3); }
 
 /* Gráficos de peso y de fuerza. El tamaño del texto va en unidades del viewBox del SVG (casi 1:1 con el píxel en un teléfono). */
 .chart { width: 100%; height: var(--alto-grafico); display: block; margin: var(--esp-3) 0; }
@@ -268,7 +157,10 @@ td .btn-ghost { min-width: var(--toque-min); padding: 0; }
 .chart text { fill: var(--texto-suave); font-size: var(--txt-grafico); font-family: var(--font-body); }
 .chart .target { stroke: var(--acento); stroke-width: 1.5; stroke-dasharray: 4 4; }
 
-details summary { cursor: pointer; color: var(--texto); font-weight: var(--peso-medio); margin-bottom: var(--esp-2); }
+details > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); min-height: var(--toque-comodo); cursor: pointer; font-weight: var(--peso-medio); list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::after { content: ''; flex: none; width: .6rem; height: .6rem; margin-right: var(--esp-1); border: solid currentColor; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg) translate(-2px, -2px); }
+details[open] > summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
 /* Un desplegable con forma de tarjeta: el rótulo entero es el objetivo táctil (44 px o más). */
 details.card { padding-top: var(--esp-1); padding-bottom: var(--esp-1); }
 details.card > summary { margin: 0; padding: var(--esp-4) 0; }
@@ -278,80 +170,8 @@ ul { padding-left: var(--esp-6); margin: var(--esp-2) 0 var(--esp-3); }
 li { margin-bottom: var(--esp-1); }
 
 @media (min-width: 720px) {
-  .tabbar { width: 100%; max-width: var(--ancho-contenido); left: 50%; right: auto; transform: translateX(-50%); border-left: 1px solid var(--borde); border-right: 1px solid var(--borde); }
+  .tabbar { width: 100%; max-width: var(--ancho-contenido); left: 50%; right: auto; transform: translateX(-50%); }
 }
-
-/* ---------- Modo sesión ----------
- * Se usa en el gimnasio, con una mano y de reojo: objetivos táctiles de 56 px
- * en lo que se toca en cada serie (campos, "Hecha", pie), cifras grandes en la
- * tipografía condensada y texto con contraste pleno. El cronómetro, el tono y
- * la pantalla encendida son del JS: acá solo está cómo se ven. */
-.session-mode { position: fixed; inset: 0; z-index: var(--z-sesion); background: var(--fondo); display: flex; flex-direction: column; }
-.session-mode-head { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); padding: calc(var(--esp-3) + env(safe-area-inset-top)) var(--esp-5) var(--esp-3); border-bottom: 1px solid var(--borde); background: var(--superficie); }
-.session-mode-head .prog { flex: 1; text-align: center; font-size: var(--txt-m); font-weight: var(--peso-medio); line-height: var(--interlinea-titulo); color: var(--texto); }
-.session-mode-head .btn { min-height: var(--toque-comodo); }
-.session-mode-head .btn-icon { min-width: var(--toque-comodo); }
-.session-mode-body { flex: 1; overflow-y: auto; padding: var(--esp-5); max-width: var(--ancho-sesion); margin: 0 auto; width: 100%; }
-.session-mode-foot { display: flex; gap: var(--esp-3); padding: var(--esp-4) var(--esp-5) calc(var(--esp-4) + env(safe-area-inset-bottom)); border-top: 1px solid var(--borde); background: var(--superficie); }
-.session-mode-foot .btn { min-height: var(--toque-grande); }
-.session-mode-foot .btn-icon { font-size: var(--txt-3xl); line-height: var(--interlinea-cifra); }
-.session-mode-foot #sm-next { flex: 1; font-size: var(--txt-l); }
-
-.sm-exname { font-family: var(--font-display); font-size: var(--txt-3xl); font-weight: var(--peso-fuerte); letter-spacing: .01em; margin: 0 0 var(--esp-1); }
-.sm-exmeta { font-size: var(--txt-base); color: var(--texto-suave); margin-bottom: var(--esp-4); }
-.sm-last { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-m); padding: var(--esp-4); margin-bottom: var(--esp-4); font-size: var(--txt-m); color: var(--texto-suave); }
-.sm-last.sm-last-top { border-color: var(--serie-top); }
-.sm-last .v { color: var(--texto); font-weight: var(--peso-medio); white-space: nowrap; }
-.sm-last .icon { color: var(--serie-top); }
-
-/* Cambiar la variante: una opción por renglón, con el nombre entero; la del plan lleva el borde de acento. */
-.sm-variantes { flex-direction: column; margin-top: 0; }
-.sm-variantes .btn { text-align: left; min-height: var(--toque-comodo); }
-.sm-variantes .btn.active { border-color: var(--acento); }
-
-/* Una serie: su número, peso y repeticiones, y el botón de registrarla, todo a 56 px de alto. El dolor (opcional) va debajo, en una línea. */
-.sm-set { display: flex; flex-direction: column; gap: var(--esp-3); background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-m); padding: var(--esp-4); margin: var(--esp-3) 0; }
-.sm-set-row { display: flex; align-items: flex-start; gap: var(--esp-3); }
-.sm-set .idx { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: var(--esp-7); min-height: var(--toque-grande); font-family: var(--font-display); font-size: var(--txt-2xl); font-weight: var(--peso-fuerte); color: var(--texto-suave); }
-.sm-set .idx .icon { color: var(--serie-top); }
-.sm-set input { text-align: center; font-family: var(--font-display); font-size: var(--txt-2xl); font-weight: var(--peso-fuerte); min-height: var(--toque-grande); padding: 0 var(--esp-2); }
-.sm-set .done-btn { flex-shrink: 0; min-width: var(--toque-grande); min-height: var(--toque-grande); padding: 0 var(--esp-3); font-size: var(--txt-l); }
-.sm-pain { display: flex; flex-direction: row-reverse; align-items: center; gap: var(--esp-3); border-top: 1px dashed var(--borde); padding-top: var(--esp-3); }
-.sm-pain input { flex: 0 0 auto; width: var(--ancho-dolor); min-height: var(--toque-min); font-size: var(--txt-xl); }
-.sm-pain .unit { flex: 1; margin: 0; text-align: left; font-size: var(--txt-s); }
-/* Serie registrada: borde de éxito y las cifras a pleno contraste, como texto (antes se atenuaba toda la fila y el texto quedaba por debajo de 4.5:1). */
-.sm-set.done { border-color: var(--exito); }
-.sm-set.done input:disabled { color: var(--texto); -webkit-text-fill-color: var(--texto); opacity: 1; background: transparent; border-color: transparent; }
-.sm-set .done-btn .check-draw { width: var(--icono-m); height: var(--icono-m); color: var(--exito); stroke-dasharray: 24; stroke-dashoffset: 24; }
-@media (prefers-reduced-motion: no-preference) {
-  .sm-set.done .done-btn .check-draw { animation: check-draw var(--dur-media) var(--ease-salida) forwards; }
-}
-/* Sin la animación, el trazo tiene que quedar dibujado igual (no oculto). */
-@media (prefers-reduced-motion: reduce) { .sm-set .done-btn .check-draw { stroke-dashoffset: 0; } }
-@keyframes check-draw { to { stroke-dashoffset: 0; } }
-
-/* Cronómetro de descanso: el número se tiene que leer con el teléfono en el suelo. */
-.timer-overlay { position: fixed; inset: 0; z-index: var(--z-cronometro); background: var(--velo-fuerte); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--esp-5); padding: var(--esp-5); text-align: center; }
-.timer-num { font-family: var(--font-display); font-size: var(--txt-6xl); font-weight: var(--peso-fuerte); line-height: var(--interlinea-cifra); color: var(--texto); font-variant-numeric: tabular-nums; }
-.timer-label { color: var(--texto); font-size: var(--txt-l); font-weight: var(--peso-medio); }
-.timer-actions { display: flex; gap: var(--esp-4); }
-.timer-actions .btn { min-height: var(--toque-grande); min-width: var(--ancho-accion); }
-.timer-note { max-width: var(--ancho-dialogo); margin: 0; }
-
-/* Anillo de descanso: se vacía a medida que pasa el tiempo (el trazo
- * visible encoge con stroke-dashoffset). Últimos 10s: --acento.
- * Al llegar a 0: pulso breve + vibración (en JS). */
-.timer-ring-wrap { position: relative; width: var(--lado-anillo); height: var(--lado-anillo); }
-.timer-ring { width: 100%; height: 100%; transform: rotate(-90deg); }
-.timer-ring .ring-bg { fill: none; stroke: var(--superficie-2); stroke-width: 6; }
-.timer-ring .ring-fg { fill: none; stroke: var(--info-ui); stroke-width: 6; stroke-linecap: round; }
-.timer-ring.urgent .ring-fg { stroke: var(--acento); }
-@media (prefers-reduced-motion: no-preference) {
-  .timer-ring .ring-fg { transition: stroke-dashoffset 1s linear, stroke var(--dur-media) ease; }
-  .timer-ring-wrap.pulse { animation: timer-pulse var(--dur-media) var(--ease-salida); }
-}
-@keyframes timer-pulse { 0% { transform: scale(1); } 45% { transform: scale(1.1); } 100% { transform: scale(1); } }
-.timer-num-wrap { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
 
 /* Sesión en curso al abrir la app: tarjeta fija abajo, por encima de todo lo demás. */
 #resume-prompt { position: fixed; left: var(--esp-4); right: var(--esp-4); bottom: calc(var(--esp-4) + env(safe-area-inset-bottom)); z-index: var(--z-flotante); margin: 0 auto; max-width: var(--ancho-sesion); box-shadow: var(--sombra-flotante); }
@@ -370,8 +190,8 @@ li { margin-bottom: var(--esp-1); }
 }
 
 /* Barra cargada: qué discos poner por lado. */
-.platebar-card { padding: var(--esp-4); margin-bottom: var(--esp-4); }
-.platebar-card h3 { font-size: var(--txt-s); font-weight: var(--peso-medio); color: var(--texto-suave); margin-bottom: var(--esp-1); }
+.platebar-card { padding: var(--esp-4); margin: 0; background: var(--petroleo); }
+.platebar-card h3 { font-family: var(--font-body); font-size: var(--txt-s); font-weight: var(--peso-medio); color: var(--texto-suave); margin-bottom: var(--esp-1); }
 .platebar-wrap { text-align: center; margin: var(--esp-2) 0 0; }
 .platebar-weight { font-family: var(--font-display); font-size: var(--txt-2xl); font-weight: var(--peso-fuerte); line-height: var(--interlinea-titulo); margin-bottom: var(--esp-1); }
 .platebar-diff { font-family: var(--font-body); font-size: var(--txt-s); font-weight: 400; }
@@ -386,18 +206,8 @@ li { margin-bottom: var(--esp-1); }
 @keyframes plate-slide-l { from { transform: translateX(-14px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
 @keyframes plate-slide-r { from { transform: translateX(14px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
 
-/* Fase 5: momento de nuevo récord. Los discos del top set golpean con un
- * rebote corto y aparece un cartel con el trofeo durante 2s. */
-@media (prefers-reduced-motion: no-preference) { #platebar-top.plate-bounce .platebar { animation: plate-bounce 550ms var(--ease-salida); } }
-@keyframes plate-bounce { 0% { transform: translateY(0); } 28% { transform: translateY(-5px); } 52% { transform: translateY(0); } 72% { transform: translateY(-2px); } 100% { transform: translateY(0); } }
-.record-banner { position: fixed; left: 50%; top: calc(var(--esp-4) + env(safe-area-inset-top)); transform: translate(-50%, calc(-1 * var(--esp-3))); opacity: 0; display: flex; align-items: center; gap: var(--esp-3); background: var(--acento); color: var(--sobre-acento); font-weight: var(--peso-fuerte); font-size: var(--txt-l); padding: var(--esp-4) var(--esp-6); border-radius: var(--radio-pastilla); box-shadow: var(--sombra-flotante); z-index: var(--z-flotante); pointer-events: none; white-space: nowrap; }
-.record-banner .icon { width: var(--icono-m); height: var(--icono-m); }
-.record-banner.show { opacity: 1; transform: translate(-50%, 0); }
-@media (prefers-reduced-motion: no-preference) { .record-banner { transition: opacity var(--dur-media) var(--ease-salida), transform var(--dur-media) var(--ease-salida); } }
-@media (prefers-reduced-motion: reduce) { .record-banner { transition: none; } }
-
 .modal-overlay { position: fixed; inset: 0; z-index: var(--z-dialogo); background: var(--velo); display: flex; align-items: center; justify-content: center; padding: var(--esp-5); }
-.modal-card { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-l); padding: var(--esp-6); max-width: var(--ancho-dialogo); width: 100%; box-shadow: var(--sombra-flotante); }
+.modal-card { background: var(--superficie); border-radius: var(--radio-l); padding: var(--esp-6); max-width: var(--ancho-dialogo); width: 100%; box-shadow: var(--sombra-flotante); }
 .modal-card p { margin: 0 0 var(--esp-5); color: var(--texto); font-size: var(--txt-l); }
 .modal-card .btn-row { justify-content: flex-end; }
 
@@ -420,7 +230,7 @@ li { margin-bottom: var(--esp-1); }
 .hist-rows { list-style: none; margin: 0 0 var(--esp-3); padding: 0; }
 .hist-row { margin: var(--esp-1) 0; }
 .hist-row > .btn { width: 100%; text-align: left; min-height: var(--toque-min); font-weight: 400; }
-.hist-row.editing, .sm-set.editing { background: var(--superficie-2); border: 1px solid var(--acento); border-radius: var(--radio-m); padding: var(--esp-3) var(--esp-4); }
+.hist-row.editing { background: var(--superficie-2); border: 1px solid var(--acento); border-radius: var(--radio-m); padding: var(--esp-3) var(--esp-4); }
 /* Editor de una serie (lo comparten el historial y el modo sesión): los dos campos con su unidad debajo; Guardar a todo el ancho y, debajo, borrar y cancelar. */
 .fieldwrap { flex: 1; min-width: 0; }
 .unit { font-size: var(--txt-xs); color: var(--texto-suave); text-align: center; margin-top: var(--esp-1); }
@@ -429,5 +239,3 @@ li { margin-bottom: var(--esp-1); }
 .set-editor .btn-row .btn { min-height: var(--toque-comodo); }
 .set-editor .btn-row .btn[type="submit"] { flex: 1 1 100%; }
 .set-editor [data-editor-delete] { color: var(--peligro); border-color: var(--peligro); background: transparent; }
-.sm-set-title { font-weight: var(--peso-medio); margin-bottom: var(--esp-1); }
-.sm-set.editing { margin: var(--esp-3) 0; }

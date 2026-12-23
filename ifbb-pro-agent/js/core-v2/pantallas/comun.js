@@ -13,8 +13,12 @@
   function htmlSugerencia(s, corta) {
     if (!s) return '';
     const con = b => (s.bloques.length > 1 ? `${NOMBRE_BLOQUE[b.bloque]}: ` : '');
-    if (corta) return `<p class="help" data-sugerencia="${esc(s.estado)}">${s.variante ? `${esc(s.variante)} · ` : ''}<b>${s.bloques.map(b => esc(con(b) + b.titulo)).join(' · ')}</b></p>`;
-    return `<div class="alert info" data-sugerencia="${esc(s.estado)}">${s.bloques.map(b => `<p><b>${esc(con(b) + b.titulo)}.</b> ${esc(b.texto)}</p>`).join('')}</div>`;
+    if (corta) {
+      // En la lista del plan van los bloques que suben o, si ninguno sube, el primero; el resto se ve en la sesión.
+      const suben = s.bloques.filter(x => x.estado === 'sube'), l = suben.length ? suben : s.bloques.slice(0, 1);
+      return `<span class="sg${suben.length ? ' sube' : ''}" data-sugerencia="${esc(s.estado)}">${icon(suben.length ? 'arrow-up' : l[0].estado === 'repite' ? 'repite' : 'sin-datos')}${s.variante ? `${esc(s.variante)}: ` : ''}${l.map(b => esc(con(b) + b.titulo)).join(' · ')}</span>`;
+    }
+    return `<div class="sugerencia" data-sugerencia="${esc(s.estado)}">${s.bloques.map(b => `<p><b>${esc(con(b) + b.titulo)}.</b> ${esc(b.texto)}</p>`).join('')}</div>`;
   }
   return { esc, n1, icon, htmlSugerencia };
 });

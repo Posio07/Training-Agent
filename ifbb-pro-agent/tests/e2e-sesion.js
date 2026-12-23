@@ -2,16 +2,15 @@
  * back-off válido (A5), dolor por zona (A6) con propuesta de cambio, elegir variante, "hoy tengo X min" y reanudar.
  * Uso: NODE_PATH=/opt/node22/lib/node_modules node ifbb-pro-agent/tests/e2e-sesion.js */
 const assert = require('node:assert/strict');
-const { abrir, leer, leerSesion } = require('./e2e-comun.js');
+const { salir, anotarDolor, irAEjercicio, abrir, leer, leerSesion } = require('./e2e-comun.js');
 
 (async () => {
   const { page, errores, cerrar } = await abrir({});
   const act = () => leerSesion(page);
   const perfil = async () => (await leer(page)).profiles[0];
-  const irAEntreno = async () => { await page.click('[data-tab=plan]'); await page.click('[data-pt=training]'); await page.waitForSelector('[data-start-session="1"]'); };
-  const hecha = async (i, peso, reps, dolor) => {
+  const irAEntreno = async () => { await page.click('[data-tab=plan]'); await page.waitForSelector('#entreno'); };
+  const hecha = async (i, peso, reps) => {
     await page.fill(`[data-sm-weight="${i}"]`, String(peso)); await page.fill(`[data-sm-reps="${i}"]`, String(reps));
-    if (dolor != null) await page.fill(`[data-sm-pain="${i}"]`, String(dolor));
     await page.click(`[data-sm-done="${i}"]`);
     await page.waitForSelector('#sm-timer'); await page.click('#sm-timer-skip');
     await page.waitForSelector('#sm-timer', { state: 'detached' });
@@ -25,7 +24,7 @@ const { abrir, leer, leerSesion } = require('./e2e-comun.js');
   await page.selectOption('select[name="level"]', 'intermediate'); await page.selectOption('select[name="daysPerWeek"]', '4'); await page.selectOption('select[name="goal"]', 'cut');
   await page.fill('input[name="tiempoDisponibleMin"]', '90');
   await page.click('button[type="submit"]');
-  await page.waitForSelector('#plan-body .stat');
+  await page.waitForSelector('#entreno');
   await irAEntreno();
   await page.click('[data-toggle-day="1"]');
 
@@ -43,13 +42,17 @@ const { abrir, leer, leerSesion } = require('./e2e-comun.js');
   await page.fill('[data-sm-weight="1"]', '100'); await page.fill('[data-sm-reps="1"]', '8'); await page.click('[data-sm-done="1"]');
   assert.match(await page.textContent('#toast'), /menos peso que el top set/);
   await page.waitForSelector('#sm-timer'); await page.click('#sm-timer-skip');
-  // 3. Dolor lumbar de 8 en la tercera serie: la zona queda marcada (A6) con la misma clave que el export ya excluye (painFlags).
-  await page.fill('[data-sm-weight="2"]', '90'); await page.fill('[data-sm-reps="2"]', '7'); await page.fill('[data-sm-pain="2"]', '8');
-  await page.click('[data-sm-done="2"]');
-  assert.match(await page.textContent('#toast'), /zona del dolor/);
-  assert.equal((await act()).values[0][2].done, false, 'sin zona no se registra un dolor');
-  await page.selectOption('[data-sm-zona]', 'lumbar');
-  await hecha(2, 90, 7, 8);
+  // 3. Dolor lumbar de 8 antes de la tercera serie: la zona queda marcada en el momento (A6) con la misma clave que el export ya excluye (painFlags).
+  await page.click('#sm-duele');
+  assert.ok(await page.locator('[data-sm-dolor="8"]').isDisabled(), 'sin zona no se registra un dolor');
+  await page.click('[data-sm-cerrar-hoja]');
+  await anotarDolor(page, 'lumbar', 8);
+  // 3a. "Me equivoqué" deja todo como estaba.
+  assert.equal((await perfil()).painFlags.lumbar.marcada, true);
+  await page.click('#sm-duele'); await page.click('[data-sm-zona="lumbar"]'); await page.click('[data-sm-dolor="9"]'); await page.click('[data-sm-quitar-dolor]');
+  assert.equal((await act()).values[0][2].pain, 8, 'quitar deshace solo lo último que anotó');
+  await hecha(2, 90, 7);
+  assert.equal((await perfil()).workouts[2].pain, 8, 'el dolor queda en su serie');
   assert.equal((await perfil()).painFlags.lumbar.marcada, true);
   s = await act();
   assert.deepEqual(s.exercises[0].sets.map(x => x.setType).slice(0, 3), ['top', 'normal', 'backoff'], 'A5: el back-off de 100 queda como serie de trabajo; el de 90 vale');
@@ -57,6 +60,7 @@ const { abrir, leer, leerSesion } = require('./e2e-comun.js');
   assert.deepEqual(p.workouts.map(w => [w.exerciseId, w.setType]).slice(0, 3), [['quads.squat_back', 'top'], ['quads.squat_back', 'normal'], ['quads.squat_back', 'backoff']]);
 
   // 3b. Corregir una serie ya hecha con el editor: el historial se actualiza; un back-off corregido a un peso igual o mayor que el top set pasa a serie de trabajo (A5).
+  await irAEjercicio(page, 0);
   await page.click('[data-sm-edit="0"]');
   await page.fill('.set-editor input[name="weight"]', '105');
   await page.click('.set-editor button[type="submit"]');
@@ -71,13 +75,12 @@ const { abrir, leer, leerSesion } = require('./e2e-comun.js');
   assert.equal((await perfil()).workouts.find(w => w.setNumber === 2 && w.exerciseId === 'quads.squat_back').setType, 'normal');
 
   // 4. Elegir otra variante del siguiente ejercicio: queda registrada con su propio id.
-  await page.click('#sm-next');
   // El segundo ejercicio puede ser de un patrón de una sola variante (el hip thrust con el reparto de DEC-037): se avanza hasta uno que ofrezca otra.
   let ix = 1;
-  while (await page.locator('summary:has-text("Cambiar la variante")').count() === 0 && ix < 5) { await page.click('#sm-next'); ix++; }
+  await irAEjercicio(page, ix); await page.click('#sm-mas');
+  while (await page.locator('.hoja [data-sm-variante][aria-pressed="false"]').count() === 0 && ix < 5) { ix++; await page.click(`[data-sm-ir="${ix}"]`); await page.click('#sm-mas'); }
   const antes = (await act()).exercises[ix].exerciseId;
-  await page.click('summary:has-text("Cambiar la variante")');
-  const otra = await page.locator('[data-sm-variante]').first();
+  const otra = await page.locator('.hoja [data-sm-variante][aria-pressed="false"]').first();
   const nuevo = await otra.getAttribute('data-sm-variante');
   assert.notEqual(nuevo, antes);
   await otra.click();
@@ -88,11 +91,11 @@ const { abrir, leer, leerSesion } = require('./e2e-comun.js');
   assert.equal((await page.textContent('.sm-exmeta')).length > 0, true);
 
   // 5. Terminar: resumen con el top set del día.
-  await page.click('#sm-finish'); await page.click('#modal-confirm');
+  await salir(page, 'sm-finish');
   await page.waitForSelector('#sm-back-to-plan');
   assert.match(await page.textContent('#session-mode-root'), /Top sets del día/);
   await page.click('#sm-back-to-plan');
-  await page.waitForSelector('[data-start-session="1"]');
+  await page.waitForSelector('#entreno');
   assert.equal(await act(), null, 'la sesión terminada ya no es reanudable');
 
   // 6. Con la zona lumbar marcada, la próxima sentadilla ya no lleva top set y propone una variante más suave, con confirmación.
@@ -102,15 +105,18 @@ const { abrir, leer, leerSesion } = require('./e2e-comun.js');
   s = await act();
   assert.equal(s.exercises[0].sets.every(x => x.setType !== 'top'), true, 'sin top set con la zona marcada');
   assert.match(await page.textContent('#session-mode-root'), /zona lumbar/);
+  await page.click('#sm-mas');
   assert.ok(await page.locator('[data-sm-variante]').count() > 0);
 
+  await page.click('[data-sm-cerrar-hoja]');
+
   // 7. Cerrar sin terminar deja la sesión reanudable: al recargar la app, aparece el aviso de reanudar.
-  await page.click('#sm-close'); await page.click('#modal-confirm');
+  await salir(page, 'sm-pausa');
   await page.waitForSelector('#session-mode-root', { state: 'detached' });
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForSelector('#resume-yes'); await page.click('#resume-yes');
   await page.waitForSelector('.sm-exname');
-  await page.click('#sm-close'); await page.click('#modal-confirm');
+  await salir(page, 'sm-pausa');
   await page.waitForSelector('#session-mode-root', { state: 'detached' });
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForSelector('#resume-no'); await page.click('#resume-no');
@@ -136,7 +142,7 @@ const { abrir, leer, leerSesion } = require('./e2e-comun.js');
   assert.equal(s.short, true);
   assert.ok(s.exercises.length < 5 && s.exercises.length >= 1);
   assert.match(await page.textContent('.prog'), /Rutina corta/);
-  await page.click('#sm-close'); await page.click('#modal-confirm');
+  await salir(page, 'sm-pausa');
   await page.waitForSelector('#session-mode-root', { state: 'detached' });
   assert.equal((await perfil()).planGuardado.id, planId);
 

@@ -3,55 +3,61 @@
  * valores; uno nuevo se agrega acá con su nombre, no allá. Quedan escritos en
  * `styles.css` solo los grosores de trazo y los tiempos de cada animación.
  *
- * Identidad: los discos olímpicos. Fondo de grafito, texto de tiza, acento
- * amarillo y cifras en tipografía condensada. Las media queries no pueden
+ * Identidad: Cumbre (DEC-058). Petróleo de noche de montaña, texto crema,
+ * acento naranja de atardecer y cifras en tipografía condensada. Las medidas que
+ * son de un solo dibujo o de una sola pieza están en `cumbre.css`. Las media queries no pueden
  * leer variables: el único corte de ancho (720px) está escrito en styles.css. */
 :root {
-  /* ---------- Color · paleta ----------
-   * Los nombres de material no cambian: `knowledge.js` pinta los discos de la
-   * barra cargada con `--disco-*` y las vistas usan varios de los demás. */
-  --grafito: #23272B;
-  --superficie: #2C3136;
-  --superficie-2: #353B41;
-  --borde: #3A4046;
-  --tiza: #EDEBE6;
-  --acero: #9EA7AE;
-  --disco-rojo: #C8312B;
-  --disco-azul: #2E5EAA;
-  --disco-verde: #3E8E4F;
-  --disco-amarillo: #E8B931;
-  --disco-blanco: #E8E6E1;
-  --disco-gris: #8C9399;
+  /* ---------- Color · paleta ---------- */
+  --petroleo: #0d2f38;
+  --petroleo-hondo: #0a262e;
+  --superficie: #123d48;
+  --superficie-2: #1b5160;
+  --relieve: #0a2a33;                   /* el canto de un botón que se hunde */
+  --borde: #41707b;
+  --linea: #2a5560;                     /* separa filas; no delimita controles */
+  --tiza: #fff8ee;
+  --acero: #bdd3d5;
+  --hielo: #dff0ee;                     /* fondo de los avisos y de lo que se cuida */
+  --hielo-suave: #23444d;               /* texto secundario sobre hielo */
+  --tinta: #0b2a33;
+  --naranja: #ff8a4c;
+  --naranja-canto: #a94718;
+  --naranja-claro: #ffae80;             /* naranja como texto sobre petróleo */
+  --amanecer: #ffc58f;
+  /* Los discos de la barra cargada: `knowledge.js` los pinta con estos nombres, del más pesado al más liviano. Sin rojo: el rojo es solo para errores. */
+  --disco-1: #1d6070;
+  --disco-2: #2e7d8f;
+  --disco-3: #ffc58f;
+  --disco-4: #7fb6ad;
+  --disco-5: #fff8ee;
+  --disco-6: #bdd3d5;
 
   /* ---------- Color · papeles ---------- */
-  --fondo: var(--grafito);
+  --fondo: var(--petroleo);
   --texto: var(--tiza);
   --texto-suave: var(--acero);
-  --acento: var(--disco-amarillo);      /* la acción principal y lo que hay que mirar primero */
-  --sobre-acento: #23270a;              /* texto encima del acento */
-  --sobre-claro: #1a1d20;               /* texto encima de tiza (el aviso flotante) */
-  --velo: rgba(35,39,43,.75);           /* fondo de los diálogos */
-  --velo-fuerte: rgba(35,39,43,.97);    /* fondo del cronómetro de descanso: casi opaco, para que solo se lea el tiempo */
+  --acento: var(--naranja);             /* la acción principal y lo que hay que mirar primero */
+  --sobre-acento: var(--tinta);         /* texto encima del acento */
+  --sobre-claro: var(--tinta);          /* texto encima de tiza (el aviso flotante) */
+  --velo: rgba(3,18,23,.6);             /* fondo de las hojas y los diálogos */
 
-  /* Estados. Los cuatro dan al menos 4.5:1 como texto sobre las tres superficies.
-   * El rojo (--peligro) es solo para errores y avisos reales. El ámbar (--aviso)
-   * es más anaranjado que el acento para que no se confundan. */
-  --peligro: #EC8E87;
-  --aviso: #E59F50;
-  --info-ui: #74ABE0;
-  --exito: #66B97D;
+  /* Estados, como texto sobre las tres superficies. El rojo (--peligro) es solo
+   * para errores y borrar. El ámbar (--aviso) es lo que falta verificar. */
+  --peligro: #ffb0a8;
+  --aviso: #ffd08a;
+  --info-ui: #9fd4e6;
+  --exito: #8fd3c4;
 
-  /* Tipo de serie (significado fijo, no decoración). El top set usa el acento:
-   * es lo más importante del día, no un error. Los otros dos son los colores de
-   * disco aclarados para que la marca se distinga sobre el fondo oscuro. */
+  /* Tipo de serie (significado fijo, no decoración). */
   --serie-top: var(--acento);
-  --serie-multiarticular: #5B9BD8;
-  --serie-aislamiento: #5FB077;
+  --serie-multiarticular: #9fd4e6;
+  --serie-aislamiento: #7fb6ad;
 
   /* Macronutrientes */
-  --macro-proteina: #4FA868;
-  --macro-carbohidrato: #4C8FD1;
-  --macro-grasa: #C98A3A;
+  --macro-proteina: #ff8a4c;
+  --macro-carbohidrato: #ffd08a;
+  --macro-grasa: #8fd3c4;
 
   /* ---------- Espaciado (paso de .2rem) ---------- */
   --esp-1: .2rem;
@@ -66,9 +72,9 @@
   /* ---------- Radios ---------- */
   --radio-2xs: 3px;
   --radio-xs: 6px;
-  --radio-s: 10px;
-  --radio-m: 12px;
-  --radio-l: 14px;
+  --radio-s: 13px;
+  --radio-m: 15px;
+  --radio-l: 22px;
   --radio-pastilla: 999px;
 
   /* ---------- Sombras ---------- */
@@ -82,16 +88,15 @@
   --interlinea-texto: 1.45;
   --interlinea-titulo: 1.2;
   --interlinea-cifra: 1;
-  --txt-xs: .75rem;
-  --txt-s: .85rem;
-  --txt-m: .95rem;
+  --txt-xs: .875rem;
+  --txt-s: .94rem;
+  --txt-m: 1rem;
   --txt-base: 1rem;
   --txt-l: 1.15rem;
   --txt-xl: 1.3rem;
   --txt-2xl: 1.6rem;
   --txt-3xl: 2rem;
   --txt-5xl: 3rem;
-  --txt-6xl: 4.5rem;        /* el número del cronómetro de descanso */
 
   /* ---------- Tamaños ---------- */
   --toque-min: 44px;        /* objetivo táctil mínimo */
@@ -113,15 +118,12 @@
   --columna-min: 140px;     /* ancho mínimo de una cifra del resumen antes de pasar a otra columna */
   --alto-grafico: 160px;
   --lado-imagen: 140px;     /* la imagen del ejercicio en la sesión */
-  --lado-anillo: min(72vw, 280px);   /* el anillo del cronómetro */
-  --ancho-accion: 7rem;     /* ancho mínimo de un botón del cronómetro */
-  --ancho-dolor: 6rem;      /* el campo de dolor de una serie */
   --txt-grafico: 12px;      /* texto de los ejes, en unidades del SVG */
 
   /* ---------- Capas ---------- */
   --z-barra: 10;
   --z-sesion: 30;
-  --z-cronometro: 40;
+  --z-hoja: 40;
   --z-dialogo: 50;
   --z-flotante: 60;
   --z-toast: 70;            /* el aviso flotante se ve siempre, también sobre el modo sesión */

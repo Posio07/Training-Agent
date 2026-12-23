@@ -103,7 +103,7 @@
       const nombre = top ? 'top' : 'trabajo';
       const r = (estado, peso, titulo, texto) => ({ bloque: nombre, estado, peso, titulo, texto });
       const sesiones = sesionesDelBloque(perfil.workouts, v.id, top, sesionActualId);
-      if (!sesiones.length) return r('sin_datos', null, 'Sin datos todavía', 'Elige un peso con el que te queden repeticiones en reserva. La próxima vez te digo si subir.');
+      if (!sesiones.length) return r('sin_datos', null, 'Sin datos todavía', 'Elige un peso con el que te sobren repeticiones. La próxima vez te digo si subes.');
       const filas = sesiones[0].filas, peso = filas[filas.length - 1].weight, parejo = filas.every(f => f.weight === peso);
       if (!(peso > 0) && !v.pesoCorporal) return r('sin_datos', null, 'Sin datos todavía', 'La última vez no anotaste el peso.');
       const repite = texto => r('repite', peso, !(peso > 0) ? 'Repite' : parejo ? `Repite ${num(peso)} ${unidad}` : 'Repite los pesos de la última vez', texto);
@@ -119,12 +119,12 @@
       let n = 0;
       while (n < seguidas && sesiones[n] && !conDolor.has(sesiones[n].filas[0].sessionId) && cumple(sesiones[n], series, tope) && sesiones[n].filas[sesiones[n].filas.length - 1].weight === peso) n++;
       if (n < seguidas) return repite(`Sube cuando hagas ${tope} repeticiones en ${series > 1 ? 'la última serie' : 'esa serie'}, ${seguidas} sesiones seguidas con el mismo peso (${tope - extra} de objetivo y ${extra} de más). Llevas ${n} de ${seguidas}.`);
-      if (v.pesoCorporal) return repite('Ya cumpliste las repeticiones. Aquí no te digo cuánto subir: no sé si el peso que anotas es añadido o de ayuda. Decide tú.');
+      if (v.pesoCorporal) return repite('Ya cumpliste las repeticiones. Aquí no te digo cuánto subir, porque no sé si el peso que anotas es extra o de ayuda. Tú decides.');
       const s = siguientePeso(peso, v.barra, equipo);
       if (!s.peso) return repite(`Ya cumpliste las repeticiones, pero no hay un peso para subir entre ${valor('PROGRESION_CARGA').map(num).join(' y ')} %. Quédate en este.`);
       // DEC-048 (A5): un back-off pesa menos que el top set.
       if (pesoTop > 0 && s.peso >= pesoTop) return repite(`Ya cumpliste las repeticiones, pero subir lo igualaría con tu top set (${num(pesoTop)} ${unidad}). Primero sube el top set.`);
-      return r('sube', s.peso, `Sube a ${num(s.peso)} ${unidad}`, `Llegaste a ${tope} repeticiones en ${seguidas} sesiones seguidas con ${num(peso)} ${unidad}. Hazlo si fue con buena técnica y sin llegar al fallo.${v.barra ? '' : ` Si no tienes ese peso, usa el siguiente sin pasar de ${num(s.tope)} ${unidad}; si no hay, repite.`}`);
+      return r('sube', s.peso, `Sube a ${num(s.peso)} ${unidad}`, `Llegaste a ${tope} repeticiones en ${seguidas} sesiones seguidas con ${num(peso)} ${unidad}. Sube si las hiciste con buena técnica y sin llegar al fallo.${v.barra ? '' : ` Si no tienes ese peso, usa el siguiente sin pasar de ${num(s.tope)} ${unidad}; si no hay, repite.`}`);
     }
 
     const bloques = [];

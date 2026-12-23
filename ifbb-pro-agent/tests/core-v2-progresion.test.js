@@ -131,7 +131,7 @@ test('peso corporal y ejercicios con etiqueta propia: nunca dan un peso', () => 
     assert.equal(uno(v.id, listas(v.id)).estado, 'repite', v.id);
     assert.equal(uno(v.id, listas(v.id).map(x => Object.assign(x, { weight: 0 }))).estado, v.pesoCorporal ? 'repite' : 'sin_datos', v.id);
   });
-  assert.match(uno('back.pull_up', listas('back.pull_up')).texto, /añadido o de ayuda/);
+  assert.match(uno('back.pull_up', listas('back.pull_up')).texto, /extra o de ayuda/);
 });
 
 /* ---------- En las pantallas ---------- */
@@ -143,9 +143,11 @@ test('la sesión y la lista del plan muestran la sugerencia, y la barra se dibuj
   const sets = ej.sets.map((s, i) => [i ? 80 : 100, s.setType === 'top' ? 6 : 12]);
   p.workouts = sesion(1, ej.exerciseId, sets, 'top').concat(sesion(5, ej.exerciseId, sets, 'top'));
   const sm = { exIndex: 0, sessionId: 'hoy', exercises: prep.ejercicios, values: prep.ejercicios.map(e => e.sets.map(() => ({ weight: '', reps: '', done: false }))) };
-  const html = PANTALLA.htmlEjercicioSesion(sm, p, null, [], S.ultimaVez(p.workouts, ej.exerciseId, 'hoy'));
-  assert.match(html, /data-sugerencia="sube"/); assert.match(html, /Top set: Sube a 102,5 kg/);
-  assert.match(html, /platebar-weight">102,5 kg/, 'la barra muestra el peso sugerido');
+  const html = PANTALLA.htmlEjercicioSesion(sm, p, S.ultimaVez(p.workouts, ej.exerciseId, 'hoy'));
+  assert.match(html, /data-sugerencia="sube"/); assert.match(html, /Sube a 102,5 kg/);
+  const detalle = PANTALLA.htmlHojaDetalle(sm, p, [], S.ultimaVez(p.workouts, ej.exerciseId, 'hoy'));
+  assert.match(detalle, /Top set: Sube a 102,5 kg/);
+  assert.match(detalle, /platebar-weight">102,5 kg/, 'la barra muestra el peso sugerido');
   const sugerencias = p.planGuardado.plan.sesiones.map((s, i) => PANTALLA.sugerenciasDelDia(p, i, '2026-12-10'));
   sugerencias.forEach((x, i) => assert.equal(x.length, p.planGuardado.plan.sesiones[i].ejercicios.length));
   const plan = ENTRENO.htmlEntreno({ datos, guardado: p.planGuardado, sugerencias });

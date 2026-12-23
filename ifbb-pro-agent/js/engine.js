@@ -83,7 +83,7 @@
       }
     } else {
       const navy = bodyFatNavy(p.sex, p.heightCm, p.neckCm, p.waistCm, p.hipCm);
-      if (navy != null) { bodyFat = navy; bfMethod = 'estimado por circunferencias (Navy ±3-4 %)'; }
+      if (navy != null) { bodyFat = navy; bfMethod = 'estimada con tus medidas (método Navy ±3-4 %)'; }
     }
     if (bodyFat == null) {
       bodyFat = p.sex === 'M' ? 18 : 26;
@@ -268,10 +268,10 @@
       fiber: Math.round(fiberG), waterL,
       meals, proteinPerMeal: Math.round(proteinPerMeal), perMealPerKg: round(perMealPerKg, 2),
       timing: [
-        `${meals} comidas al día con ~${Math.round(proteinPerMeal)} g de proteína cada una (0,40-0,55 g/kg por comida).`,
-        'Una comida con proteína y carbohidrato 1-2 h antes de entrenar y otra en las 1-2 h posteriores.',
-        p.goal === 'cut' ? 'Concentra la mayor parte de los carbohidratos alrededor del entrenamiento; en días de descanso puedes bajarlos 20-30 % y subir verduras.' : 'Reparte los carbohidratos de forma uniforme; sube un poco la ración pre y post entreno.',
-        p.goal === 'cut' ? 'Cada 7-14 días una comida o día de "refeed" a mantenimiento con más carbohidrato ayuda a la adherencia (evidencia moderada, HELMS_NUT).' : 'Pésate 3-4 veces por semana en ayunas: con 2 semanas de pesajes la app te propone ajustes si te sales del ritmo.',
+        `${meals} comidas al día con unos ${Math.round(proteinPerMeal)} g de proteína cada una (0,40-0,55 g por kg en cada comida).`,
+        'Come proteína y carbohidratos 1-2 h antes de entrenar, y otra vez en las 1-2 h después.',
+        p.goal === 'cut' ? 'Come la mayor parte de los carbohidratos antes y después de entrenar. Los días de descanso puedes bajarlos 20-30 % y comer más verduras.' : 'Reparte los carbohidratos de forma uniforme; sube un poco la ración pre y post entreno.',
+        p.goal === 'cut' ? 'Cada 7-14 días, una comida o un día con calorías de mantenimiento y más carbohidratos ayuda a sostener la dieta (evidencia moderada, HELMS_NUT).' : 'Pésate 3-4 veces por semana en ayunas: con 2 semanas de pesajes la app te propone ajustes si te sales del ritmo.',
       ],
       foodGuide: buildFoodGuide(p, Math.round(proteinG), Math.round(carbsG), Math.round(fatG)),
       sources: sources.concat(['FIBER', 'EFSA_WATER', 'SCHOENFELD_MEAL']), warnings,
@@ -282,17 +282,17 @@
     // Equivalencias prácticas (valores promedio de tablas de composición de alimentos).
     return {
       protein: [
-        `Pechuga de pollo o pavo: ~23 g proteína / 100 g cocido → ${Math.round(protein * 0.4 / 23 * 100)} g cubren el 40 %.`,
-        'Pescado blanco, atún, clara de huevo, ternera magra, yogur griego 0 %, queso batido, tofu/tempeh, legumbres.',
-        'Suero de leche solo para completar lo que falte.',
+        `Pechuga de pollo o pavo: ~23 g de proteína por cada 100 g ya cocidos. Con ${Math.round(protein * 0.4 / 23 * 100)} g cubres el 40 %.`,
+        'Pescado blanco, atún, clara de huevo, res magra, yogur griego sin grasa, queso fresco sin grasa, tofu o tempeh, frijoles y lentejas.',
+        'Proteína en polvo, solo para completar lo que falte.',
       ],
       carbs: [
-        `Arroz, patata, boniato, avena, pasta, pan integral, fruta. Ejemplo: ${Math.round(carbs / 0.28)} g de arroz cocido aportarían todos los carbohidratos del día.`,
-        '≥400 g/día de verduras y hortalizas para la fibra y la saciedad.',
+        `Arroz, papa, camote, avena, pasta, pan integral, fruta. Ejemplo: ${Math.round(carbs / 0.28)} g de arroz cocido cubren todos los carbohidratos del día.`,
+        'Al menos 400 g de verduras al día, por la fibra y para quedar satisfecho.',
       ],
       fat: [
-        `Aceite de oliva virgen (10 g = 1 cucharada), frutos secos, aguacate, pescado azul, yema de huevo. ${fat} g/día ≈ ${round(fat / 10, 1)} cucharadas de aceite si toda la grasa viniera del aceite.`,
-        'Incluye pescado azul 2 veces/semana o 1-2 g/día de EPA+DHA (recomendación general de salud).',
+        `Aceite de oliva virgen (10 g = 1 cucharada), nueces y almendras, aguacate, pescado graso (salmón, sardina), yema de huevo. Tus ${fat} g al día serían ${String(round(fat / 10, 1)).replace('.', ',')} cucharadas de aceite si toda la grasa saliera de ahí.`,
+        'Come pescado graso 2 veces por semana, o toma 1-2 g al día de EPA+DHA (recomendación general de salud).',
       ],
     };
   }
@@ -494,6 +494,8 @@
     Object.keys(profile).forEach(k => { if (k !== 'painFlags' && k !== 'planGuardado' && k !== 'ajusteDieta' && k !== 'descarga') out[k] = profile[k]; });
     out.data = stripHealthFields(profile.data || {});
     if (Array.isArray(profile.workouts)) out.workouts = profile.workouts.map(w => { const c = Object.assign({}, w); delete c.pain; return c; });
+    // DEC-058: la marca `cima` con series sin hacer delata que hubo dolor (DEC-009). Al importar, se vuelve a contar por las series.
+    if (Array.isArray(profile.sessions)) out.sessions = profile.sessions.map(s => { const c = Object.assign({}, s); delete c.cima; return c; });
     return JSON.parse(JSON.stringify(out));
   }
 

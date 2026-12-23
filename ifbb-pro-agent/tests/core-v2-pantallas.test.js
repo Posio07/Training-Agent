@@ -124,9 +124,9 @@ test('Entreno: una versión nueva del motor avisa y ofrece aplicarla, sin regene
 
 test('Entreno: el top set y su back-off salen en toda fase; el nombre de las variantes se escapa', () => {
   const cut = Object.assign({}, holgado, { goal: 'cut' });
-  assert.match(E.htmlEntreno({ datos: cut, guardado: guardado(cut) }), /Top set/);
+  assert.match(E.htmlEntreno({ datos: cut, guardado: guardado(cut) }), /1 top set de/);
   const h0 = E.htmlEntreno({ datos: holgado, guardado: guardado(holgado) });
-  assert.match(h0, /Top set/); assert.match(h0, /Back-off \(con menos peso\)/); assert.doesNotMatch(h0, /undefined|NaN/);
+  assert.match(h0, /1 top set de 4-6, \d back-off de/); assert.match(h0, /Back-off \(con menos peso\)/); assert.doesNotMatch(h0, /undefined|NaN/);
   const sucio = JSON.parse(JSON.stringify(guardado(holgado))); sucio.plan.sesiones[0].ejercicios[0].nombre = '<img src=x onerror=alert(1)>';
   const h = E.htmlEntreno({ datos: holgado, guardado: sucio });
   assert.ok(!h.includes('<img src=x') && h.includes('&lt;img src=x'));
@@ -189,13 +189,13 @@ test('Entreno: la leyenda de la barra cuenta las series de cada tipo, suma las d
   sinTop.forEach(({ items }) => assert.ok(!items.some(x => x.clase === 'top'), 'sin top set, la leyenda no lo nombra'));
 });
 
-test('Entreno: "Evidencia por verificar" va junto al nombre del ejercicio, una vez por ejercicio marcado (DEC-038)', () => {
+test('Entreno: "Evidencia por verificar" va debajo del nombre del ejercicio, con su ícono, una vez por ejercicio marcado (DEC-038)', () => {
   const d = P.leerPerfil(campos({})).datos, g = guardado(d);
   const marcados = g.plan.sesiones.flatMap(s => s.ejercicios).filter(e => e.evidenciaPorVerificar);
   assert.ok(marcados.length > 0, 'el plan de prueba tiene ejercicios con la marca');
   const h = E.htmlEntreno({ datos: d, guardado: g });
-  const junto = h.match(/<div class="ex-name">[^<]+(?: <span class="ex-tag">Top set<\/span>)? <span class="ex-tag ex-tag-evidencia"[^>]*>Evidencia por verificar<\/span><\/div>/g) || [];
-  assert.equal(junto.length, marcados.length, 'la etiqueta está dentro del nombre');
+  const junto = h.match(/<span class="ver"[^>]*><svg class="icon"[^>]*><use href="#icon-lupa"><\/use><\/svg>Evidencia por verificar<\/span>/g) || [];
+  assert.equal(junto.length, marcados.length, 'la etiqueta lleva ícono y texto');
   assert.equal((h.match(/Evidencia por verificar/g) || []).length, marcados.length, 'y en ningún otro lugar');
 });
 

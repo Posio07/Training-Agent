@@ -19,7 +19,7 @@
   }
 
   function progresion() {
-    return `Elige un número de repeticiones dentro del rango. Cuando en la última serie hagas ${valor('PROGRESION_REPETICIONES_EXTRA')} o más por encima de ese número, en ${valor('PROGRESION_SESIONES_SEGUIDAS')} sesiones seguidas, con buena técnica y sin llegar al fallo, sube la carga entre ${valor('PROGRESION_CARGA').map(coma).join(' y ')} % (menos en el tren superior). En cada ejercicio, la app usa el número más alto que permite hacerlo sin salir del rango.`;
+    return `Elige un número de repeticiones dentro del rango. Cuando en la última serie hagas ${valor('PROGRESION_REPETICIONES_EXTRA')} o más por encima de ese número, en ${valor('PROGRESION_SESIONES_SEGUIDAS')} sesiones seguidas, con buena técnica y sin llegar al fallo, sube la carga entre ${valor('PROGRESION_CARGA').map(coma).join(' y ')} % (menos en los ejercicios de la parte superior del cuerpo). En cada ejercicio, la app usa el número más alto que permite hacerlo sin salir del rango.`;
   }
 
   // Qué es la descarga, en una frase: la usan el texto del plan y el aviso (DEC-057).

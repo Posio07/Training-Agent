@@ -2,12 +2,12 @@
  * con tiempo y prioritarios, revisa el plan, el aviso único y sus tres salidas, regenerar, editar y el almacenamiento.
  * Uso: NODE_PATH=/opt/node22/lib/node_modules node ifbb-pro-agent/tests/e2e-pantallas.js */
 const assert = require('node:assert/strict');
-const { abrir, leer, CLAVE, CLAVE_VIEJA } = require('./e2e-comun.js');
+const { salir, anotarDolor, irAEjercicio, abrir, leer, CLAVE, CLAVE_VIEJA } = require('./e2e-comun.js');
 
 (async () => {
   const { page, errores, cerrar } = await abrir({});
   const perfilGuardado = async () => (await leer(page)).profiles[0];
-  const irAEntreno = async () => { await page.click('[data-tab=plan]'); await page.click('[data-pt=training]'); await page.waitForSelector('[data-start-session="0"]'); };
+  const irAEntreno = async () => { await page.click('[data-tab=plan]'); await page.waitForSelector('#entreno'); };
   // Editar el perfil activo: Perfiles → "Editar datos" (la pestaña Datos sola abre un perfil nuevo, como antes del corte).
   const editarPerfil = async () => { await page.click('[data-tab=profiles]'); await page.click('#btn-edit'); await page.waitForSelector('#form'); };
 
@@ -27,7 +27,7 @@ const { abrir, leer, CLAVE, CLAVE_VIEJA } = require('./e2e-comun.js');
   await page.fill('input[name="tiempoDisponibleMin"]', '45');
   await page.selectOption('select[name="prioritarios"] >> nth=0', 'quads.squat_back');
   await page.click('button[type="submit"]');
-  await page.waitForSelector('#plan-body .stat'); // guardar vuelve al Resumen
+  await page.waitForSelector('#entreno'); // guardar vuelve al Resumen
   await irAEntreno();
 
   // 3. El plan trae 3 sesiones, el cardio y el aviso único con sus salidas.
@@ -39,7 +39,7 @@ const { abrir, leer, CLAVE, CLAVE_VIEJA } = require('./e2e-comun.js');
   assert.deepEqual(p.data.prioritarios, ['quads.squat_back']);
 
   // 4. Aceptar: el aviso desaparece para esas sesiones y se guarda la aceptación.
-  await page.click('[data-salida="aceptar"]');
+  await page.click('#aviso-unico summary'); await page.click('[data-salida="aceptar"]');
   await page.waitForSelector('#entreno');
   p = await perfilGuardado();
   assert.ok(p.planGuardado.aceptaciones.length > 0);
@@ -50,7 +50,7 @@ const { abrir, leer, CLAVE, CLAVE_VIEJA } = require('./e2e-comun.js');
   await editarPerfil();
   await page.selectOption('select[name="daysPerWeek"]', '4');
   await page.click('button[type="submit"]');
-  await page.waitForSelector('#plan-body .stat');
+  await page.waitForSelector('#entreno');
   await irAEntreno();
   p = await perfilGuardado();
   assert.notEqual(p.planGuardado.id, idAntes, 'cambiar los días regenera el plan');
@@ -62,21 +62,21 @@ const { abrir, leer, CLAVE, CLAVE_VIEJA } = require('./e2e-comun.js');
   await editarPerfil();
   await page.fill('input[name="name"]', 'Otro nombre');
   await page.click('button[type="submit"]');
-  await page.waitForSelector('#plan-body .stat');
+  await page.waitForSelector('#entreno');
   assert.equal((await perfilGuardado()).planGuardado.id, id4);
 
   // 7. Regenerar, desplegar una sesión y empezarla.
   await irAEntreno();
-  await page.click('[data-regenerar]');
-  await page.waitForSelector('[data-start-session="0"]');
+  await page.click('summary:has-text("Sobre este plan")'); await page.click('[data-regenerar]');
+  await page.waitForSelector('#entreno');
   assert.notEqual((await perfilGuardado()).planGuardado.id, id4);
   await page.click('[data-toggle-day="1"]');
   assert.equal(await page.getAttribute('[data-toggle-day="1"]', 'aria-expanded'), 'true');
   await page.click('#day-body-1 [data-start-session]');
   await page.waitForSelector('#session-mode-root .session-mode'); // abre el modo sesión
   // Se termina sin registrar nada, para no dejar una sesión en curso que el resto del recorrido tendría que reanudar.
-  await page.click('#sm-finish'); await page.click('#modal-confirm'); await page.waitForSelector('#sm-back-to-plan');
-  await page.click('#sm-back-to-plan');
+  // Sin series no hay nada que terminar: se sale sin guardar y sin preguntar (DEC-058).
+  await page.click('#sm-close'); assert.equal(await page.locator('#sm-finish').count(), 0); await page.click('#sm-descartar');
   await page.waitForSelector('#session-mode-root', { state: 'detached' });
 
   // 8. Con la bandera de salud entran los funcionales; el cardio muestra la meta de 150 min (DEC-050).
@@ -84,7 +84,7 @@ const { abrir, leer, CLAVE, CLAVE_VIEJA } = require('./e2e-comun.js');
   await page.check('input[name="healthGoal"]');
   await page.selectOption('select[name="goal"]', 'cut');
   await page.click('button[type="submit"]');
-  await page.waitForSelector('#plan-body .stat');
+  await page.waitForSelector('#entreno');
   await irAEntreno();
   const txt = await page.textContent('#entreno');
   assert.ok(/búlgara/i.test(txt) && /granjero/i.test(txt), 'funcionales de la bandera');
@@ -95,7 +95,7 @@ const { abrir, leer, CLAVE, CLAVE_VIEJA } = require('./e2e-comun.js');
   await page.check('input[name="healthSymptoms"]');
   await page.click('button[type="submit"]');
   await page.waitForSelector('#btn-medical-clearance');
-  assert.equal(await page.locator('.subtabs').count(), 0, 'el plan no se ve con el tamizaje bloqueando');
+  assert.equal(await page.locator('#entreno').count(), 0, 'el plan no se ve con el tamizaje bloqueando');
   assert.equal(await page.locator('.session').count(), 0);
 
   // 10. Borrar los datos de salud pide confirmación: si se cancela, no se borra; si se acepta, sí.
@@ -124,8 +124,8 @@ const { abrir, leer, CLAVE, CLAVE_VIEJA } = require('./e2e-comun.js');
   await page.evaluate(k => localStorage.setItem(k, '{basura'), CLAVE);
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForSelector('#btn-new');
-  assert.equal(await page.locator('.profile-item').count(), 0, 'un estado ilegible se ignora y la app arranca vacía');
-  assert.ok(/Aún no hay perfiles/.test(await page.textContent('#view')));
+  assert.equal(await page.locator('#btn-edit').count(), 0, 'un estado ilegible se ignora y la app arranca vacía');
+  assert.ok(/Todavía no hay montaña/.test(await page.textContent('#view')));
 
   assert.deepEqual(errores, [], errores.join('\n'));
   await cerrar();
