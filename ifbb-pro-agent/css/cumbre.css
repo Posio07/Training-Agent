@@ -38,13 +38,17 @@ details.card > summary h3 { margin: 0; line-height: 1.1; }
 /* ---------- Cielos ---------- */
 .cielo { position: relative; overflow: hidden; }
 .cielo > .mundo { display: block; width: 100%; height: 100%; }
+/* El mundo 3D (DEC-059): el cielo plano detrás, el lienzo en medio y el compañero delante. Mientras la cámara vuela, el compañero espera. */
+.cap, .m3 { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.volando { opacity: 0; }
 .cielo .tx { position: absolute; left: 20px; right: 20px; top: calc(16px + env(safe-area-inset-top)); z-index: 4; }
 .cielo .tx p { margin: 0; }
+.cielo .tx .corto { max-width: 52%; } /* a la derecha está la montaña */
 .cimas { display: flex; align-items: center; gap: var(--esp-3); margin-top: var(--esp-3); font-weight: var(--peso-fuerte); }
 .lomo { background: linear-gradient(var(--amanecer), var(--naranja)); color: var(--tinta); padding: calc(16px + env(safe-area-inset-top)) 20px 0; }
 .lomo p { margin: 0; }
-.lomo .lomo-nombre { margin-top: var(--esp-4); }
-.lomo .lomo-cifra { font-size: 4.5rem; line-height: 1.08; }
+.lomo .lomo-nombre, .cielo .lomo-nombre { margin-top: var(--esp-4); }
+.lomo .lomo-cifra, .cielo .lomo-cifra { font-size: 4.5rem; line-height: 1.08; }
 .lomo .cresta { display: block; width: calc(100% + 40px); margin: 0 -20px; overflow: visible; }
 .lomo-dieta { display: grid; grid-template-columns: 1fr 116px; align-items: end; padding-bottom: var(--esp-5); }
 
@@ -58,7 +62,7 @@ details.card > summary h3 { margin: 0; line-height: 1.1; }
 .day-tag { display: inline-block; font-size: var(--txt-xs); font-weight: var(--peso-fuerte); border: 1px solid currentColor; border-radius: var(--radio-pastilla); padding: 0 var(--esp-3); }
 .day-tag-aceptada { color: var(--aviso); }
 .ruta { list-style: none; margin: 0; padding: 0; }
-.ruta li { position: relative; display: grid; grid-template-columns: 38px 1fr; gap: 0 var(--esp-4); margin: 0; padding: 9px var(--esp-5) 9px 14px; }
+.ruta li { position: relative; display: grid; grid-template-columns: 38px 1fr auto; gap: 0 var(--esp-4); margin: 0; padding: 9px var(--esp-5) 9px 14px; }
 .ruta .n { z-index: 1; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--superficie); border: 2px solid var(--texto-suave); font: 800 1.2rem var(--font-display); }
 .ruta li.sube .n { background: var(--acento); border-color: var(--acento); color: var(--sobre-acento); }
 .ruta li:not(:last-child)::after { content: ''; position: absolute; left: 32px; top: 46px; bottom: -9px; border-left: 3px dotted #7fa0a5; }
@@ -120,7 +124,8 @@ details.card > summary h3 { margin: 0; line-height: 1.1; }
 .session-mode-body > .help { padding: 0 var(--esp-5); }
 .cab { padding: 4px var(--esp-5) 8px; }
 .cab .sigue { margin: 0; color: var(--naranja-claro); font-weight: var(--peso-fuerte); font-size: var(--txt-s); }
-.cab-tit { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
+.ruta .vg { align-self: center; }
+.cab-tit { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center; }
 .sm-exname { font: 800 1.75rem/1.02 var(--font-display); margin: 0; text-wrap: balance; }
 .vg { min-width: 54px; min-height: 46px; border-radius: 14px; background: var(--superficie); display: grid; align-content: center; justify-items: center; gap: 1px; font-size: .82rem; font-weight: var(--peso-medio); line-height: 1.1; padding: 0 6px; }
 .sm-exmeta { display: flex; flex-wrap: wrap; gap: 2px var(--esp-4); align-items: center; margin-top: 3px; font-size: var(--txt-s); color: var(--texto-suave); }
@@ -227,8 +232,44 @@ button.franja { cursor: pointer; }
 .golpe small { display: block; margin-top: 9px; color: inherit; font: 700 1.2rem/1 var(--font-display); }
 .chispas { position: absolute; inset: 0; z-index: 5; width: 100%; height: 100%; pointer-events: none; }
 
+/* ---------- La guía de un ejercicio (DEC-059) ---------- */
+#guia-raiz { z-index: var(--z-dialogo); }
+.g-marco { background: #dff0ee; color: var(--tinta); border-radius: 22px; padding: 8px 8px 4px 14px; }
+.g-sup { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.g-fase { font: 800 1.55rem/1 var(--font-display); }
+.g-vistas { display: flex; gap: 3px; padding: 3px; border-radius: 15px; background: #bfd8d6; }
+.g-vistas button { appearance: none; border: 0; min-height: 44px; padding: 0 13px; border-radius: 12px; background: none; color: var(--tinta); font: var(--peso-medio) 1rem var(--font-body); cursor: pointer; }
+.g-vistas [aria-pressed=true] { background: var(--tinta); color: var(--texto); }
+.g-caja { position: relative; display: grid; place-items: center; height: min(35dvh, 310px); overflow: hidden; }
+.g-cuadro { height: 100%; aspect-ratio: 1; background-size: 500% 400%; }
+.g-sin { position: absolute; inset: 0; margin: auto; height: fit-content; padding: 0 20px; text-align: center; }
+.g-trabaja { display: flex; align-items: center; gap: 10px; font-weight: var(--peso-medio); }
+.g-trabaja i { flex: none; width: 18px; height: 18px; border-radius: 50%; background: #ff6a2b; border: 2.5px solid var(--tinta); box-shadow: 0 0 0 2px var(--texto); }
+.g-pasos { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.g-pasos li { margin: 0; }
+.g-pasos button { appearance: none; width: 100%; height: 100%; min-height: 44px; display: grid; grid-template-columns: 30px 1fr; gap: 10px; padding: 9px 12px; border: 2px solid transparent; border-radius: 15px; background: none; color: inherit; font: inherit; line-height: 1.3; text-align: left; cursor: pointer; }
+.g-pasos button > b { font-size: 1.8rem; line-height: 1; color: var(--texto-suave); }
+.g-pasos span b { display: block; }
+.g-pasos .ya button { background: var(--superficie-2); }
+.g-pasos .ya button > b { color: #ffae80; }
+.g-pasos [aria-pressed=true] { border-color: var(--texto); }
+.g-pasos.cortos { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.g-pasos.cortos button { grid-template-columns: 1fr; justify-items: center; gap: 2px; padding: 8px 4px; text-align: center; }
+.g-falta { display: grid; gap: 4px; padding: 11px 12px; border: 2px dashed #6f9298; border-radius: 15px; }
+.g-evita { margin: 0; }
+.g-fuentes { display: flex; flex-wrap: wrap; gap: 6px; font-size: .82rem; color: var(--texto-suave); }
+.g-fuentes span { border: 1px solid #3d6a75; border-radius: 8px; padding: 1px 7px; }
+.g-grupo { margin: var(--esp-5) 0 var(--esp-3); }
+.g-lista { display: grid; gap: 6px; }
+.g-lista .seg { width: 100%; text-align: left; }
+.g-lista small { display: block; color: var(--texto-suave); }
+
 @media (prefers-reduced-motion: no-preference) {
   .gran, .seg, .mando .bt button { transition: transform .07s, box-shadow .07s; }
+  .llega .card, .llega .lienzo, .llega .dias, .llega .session-body { animation: llega .3s cubic-bezier(.2, .8, .3, 1) backwards; }
+  .llama { animation: llama .5s ease-in-out infinite alternate; transform-origin: 0 4px; }
+  .llama.dos { animation-duration: .37s; }
+  .tab.active .i3 { animation: brota .34s cubic-bezier(.2, .9, .3, 1.5) both; }
   .hoja { animation: sube-hoja .22s ease-out both; }
   .golpe { animation: golpe-sale .85s linear both; }
   .golpe-cima { animation-duration: 1.3s; }
@@ -243,3 +284,6 @@ button.franja { cursor: pointer; }
 @keyframes salta { 40% { transform: scale(1.12); } }
 /* Con un aviso puesto y poca altura, la escena es baja: la frase no compite con «Corregir». */
 @media (max-height: 760px) { .sm-aviso ~ .escena { flex-basis: 64px; min-height: 64px; } .sm-avisos ~ .escena .globo, .sm-aviso ~ .escena .globo { display: none; } }
+@keyframes llega { from { transform: translateY(26px); opacity: 0; } }
+@keyframes llama { from { transform: scale(.94, .9) skewX(3deg); } to { transform: scale(1.03, 1.1) skewX(-4deg); } }
+@keyframes brota { from { transform: translateY(22px) scale(.55); } }

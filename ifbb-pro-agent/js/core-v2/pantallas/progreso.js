@@ -70,13 +70,19 @@
   // Arriba de Progreso: cuántos ejercicios subieron y la cresta del elegido. `semana`: el número de semana, para el compañero.
   function htmlFuerza(workouts, varianteId, unit = 'kg', semana = 1, todos = false) {
     const lista = cambiosDeFuerza(workouts), otras = variantesRegistradas(workouts).filter(v => !lista.some(x => x.id === v.id));
-    if (!lista.length) return { cabeza: `<div class="lomo"><h2 class="tit">Tu primera huella será hoy</h2><p class="fuerte">Con dos sesiones del mismo ejercicio empieza tu gráfica de fuerza.</p>${ESCENAS.cresta([{ weight: 0 }], { n: () => '', alt: 'Tu compañero al pie de la montaña', desde: '', hasta: '', semana, comp: { mov: 'saluda', cara: 'neutro' } })}</div>`, detalle: '' };
+    if (!lista.length) {
+      const titulo = '<h2 class="tit">Tu primera huella será hoy</h2><p class="fuerte">Con dos sesiones del mismo ejercicio empieza tu gráfica de fuerza.</p>', comp = { mov: 'saluda', cara: 'neutro' };
+      return { cabeza: ESCENAS.tresD() ? ESCENAS.cielo({ alto: 330, semana, comp, texto: titulo, tres: { lugar: 'carpa', libre: 140 }, alt: 'Tu compañero en el campamento' }) : `<div class="lomo">${titulo}${ESCENAS.cresta([{ weight: 0 }], { n: () => '', alt: 'Tu compañero al pie de la montaña', desde: '', hasta: '', semana, comp })}</div>`, detalle: '' };
+    }
     const f = lista.find(v => v.id === varianteId) || lista[0], subieron = lista.filter(v => v.cambio > 0).length, p = f.puntos;
     const conCorta = p.some(x => x.short), titulo = subieron ? `Ya levantas más en ${subieron} de ${lista.length} ${lista.length === 1 ? 'ejercicio' : 'ejercicios'}` : 'Esta es tu base';
-    const cabeza = `<div class="lomo"><h2 class="tit">${titulo}</h2><p class="fuerte lomo-nombre">${esc(f.nombre)}</p>
+    const texto = `<h2 class="tit">${titulo}</h2><p class="fuerte lomo-nombre">${esc(f.nombre)}</p>
       <p class="cifra lomo-cifra">${f.cambio > 0 ? `+${num(f.cambio)}` : num(f.ultimo)} ${esc(unit)}</p>
-      <p class="fuerte">${p.length < 2 ? 'Completa dos sesiones con esta variante para ver tu evolución de fuerza.' : f.cambio ? `De ${num(f.primero)} a ${num(f.ultimo)} ${esc(unit)} en ${p.length} sesiones` : `Mismo peso en ${p.length} sesiones`}</p>
-      ${ESCENAS.cresta(p, { n: num, alt: `${f.nombre}: de ${num(f.primero)} a ${num(f.ultimo)} ${unit} en ${p.length} ${p.length === 1 ? 'sesión' : 'sesiones'}`, desde: fechaCorta(p[0].date), hasta: fechaCorta(p[p.length - 1].date), semana, comp: f.cambio > 0 ? { mov: 'flexiona', cara: 'orgullo', asa: 0.6 } : { mov: 'mira', cara: 'neutro' } })}</div>`;
+      <p class="fuerte">${p.length < 2 ? 'Completa dos sesiones con esta variante para ver tu evolución de fuerza.' : f.cambio ? `De ${num(f.primero)} a ${num(f.ultimo)} ${esc(unit)} en ${p.length} sesiones` : `Mismo peso en ${p.length} sesiones`}</p>`;
+    const c = { n: num, alt: `${f.nombre}: de ${num(f.primero)} a ${num(f.ultimo)} ${unit} en ${p.length} ${p.length === 1 ? 'sesión' : 'sesiones'}`, desde: fechaCorta(p[0].date), hasta: fechaCorta(p[p.length - 1].date), semana, comp: f.cambio > 0 ? { mov: 'flexiona', cara: 'orgullo', asa: 0.6 } : { mov: 'mira', cara: 'neutro' } };
+    const cabeza = ESCENAS.tresD()
+      ? ESCENAS.cielo({ alto: 430, semana, comp: c.comp, texto, alt: c.alt, tres: { lugar: 'cresta', libre: 205, pesos: p.map(x => x.weight), n: num, desde: esc(c.desde), hasta: esc(c.hasta) } })
+      : `<div class="lomo">${texto}${ESCENAS.cresta(p, c)}</div>`;
     const orden = [f, ...lista.filter(v => v !== f)];
     const detalle = `<div class="card"><h3>Fuerza por ejercicio</h3><div id="fuerza-variantes">${orden.slice(0, todos ? orden.length : VISIBLES).map(v => `<button class="fz" data-variante="${esc(v.id)}" aria-pressed="${v === f}"><b>${esc(v.nombre)}</b><span class="cifra${v.cambio > 0 ? ' sube' : ''}">${v.puntos.length < 2 ? '1 sesión' : v.cambio ? `${v.cambio > 0 ? '+' : '−'}${num(Math.abs(v.cambio))} ${esc(unit)}` : 'sin cambio'}</span><small>${num(v.primero)}${v.puntos.length > 1 ? ` → ${num(v.ultimo)}` : ''} ${esc(unit)}</small>${CATALOGO.evidenciaPorVerificar(v.id) ? `<span class="ver">${icon('lupa')}Evidencia por verificar</span>` : ''}</button>`).join('')}</div>
       ${orden.length > VISIBLES ? `<button class="liso" data-fuerza-todos>${todos ? 'Ver menos' : `Ver los ${orden.length}`}</button>` : ''}

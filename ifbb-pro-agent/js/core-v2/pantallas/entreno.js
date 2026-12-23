@@ -6,9 +6,9 @@
  *   data-descarga="empezar|ahora-no|deshacer" · data-regenerar · data-aplicar-version · data-ahora-no · data-entendido · data-salida="mas-tiempo|mas-dias|aceptar" · data-toggle-day · data-start-session.
  * DEC-058: se ve un día a la vez, con su montaña arriba (`cumbre/escenas.js`); lo que no hace falta para empezar está plegado. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../knowledge.js'), require('../registro.js'), require('../catalogo.js'), require('../plan.js'), require('../aviso.js'), require('../textos.js'), require('../cardio.js'), require('./comun.js'), require('../sesion.js'), require('../cierre.js'), require('../../cumbre/escenas.js'));
-  else root.CORE_V2_ENTRENO = factory(root.KNOWLEDGE, root.CORE_V2_REGISTRO, root.CORE_V2_CATALOGO, root.CORE_V2_PLAN, root.CORE_V2_AVISO, root.CORE_V2_TEXTOS, root.CORE_V2_CARDIO, root.CORE_V2_COMUN, root.CORE_V2_SESION, root.CORE_V2_CIERRE, root.CUMBRE_ESCENAS);
-})(typeof self !== 'undefined' ? self : this, function (K, REGISTRO, CATALOGO, PLAN, AVISO, TEXTOS, CARDIO, COMUN, SESION, CIERRE, ESCENAS) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../knowledge.js'), require('../registro.js'), require('../catalogo.js'), require('../plan.js'), require('../aviso.js'), require('../textos.js'), require('../cardio.js'), require('./comun.js'), require('../sesion.js'), require('../cierre.js'), require('../../cumbre/escenas.js'), require('./guia.js'));
+  else root.CORE_V2_ENTRENO = factory(root.KNOWLEDGE, root.CORE_V2_REGISTRO, root.CORE_V2_CATALOGO, root.CORE_V2_PLAN, root.CORE_V2_AVISO, root.CORE_V2_TEXTOS, root.CORE_V2_CARDIO, root.CORE_V2_COMUN, root.CORE_V2_SESION, root.CORE_V2_CIERRE, root.CUMBRE_ESCENAS, root.CORE_V2_GUIA);
+})(typeof self !== 'undefined' ? self : this, function (K, REGISTRO, CATALOGO, PLAN, AVISO, TEXTOS, CARDIO, COMUN, SESION, CIERRE, ESCENAS, GUIA) {
   'use strict';
   const { esc, n1, icon, htmlSugerencia } = COMUN;
   const cite = ids => (Array.isArray(ids) ? ids : [ids]).map(id => `<span class="cite" title="${esc(K.SOURCES[id] ? K.SOURCES[id].short : id)}">${esc(id)}</span>`).join('');
@@ -31,7 +31,7 @@
       <div class="ex-name">${esc(e.nombre)}</div>
       <div class="ex-fields"><span>${esc(series)}</span>${htmlSugerencia(sugerencia, true)}</div>
       ${e.evidenciaPorVerificar ? `<span class="ver" title="La relación de este ejercicio con el músculo no tiene una fuente leída (DEC-038)">${icon('lupa')}Evidencia por verificar</span>` : ''}
-      ${htmlCambio(cambio)}</div></li>`;
+      ${htmlCambio(cambio)}</div>${GUIA.boton(e.varianteId)}</li>`;
   }
 
   // Lo que no hace falta para empezar: el tiempo, el reparto de series por tipo, y el músculo, el descanso y el esfuerzo de cada ejercicio.

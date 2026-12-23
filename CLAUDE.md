@@ -27,6 +27,9 @@ node ifbb-pro-agent/tests/e2e-dieta.js                # dieta que se ajusta: pro
 node ifbb-pro-agent/tests/e2e-agua.js                 # tarjeta de agua (DEC-019)
 node ifbb-pro-agent/tests/e2e-import.js               # export → import con entrenamiento (B-001)
 node ifbb-pro-agent/tests/e2e-telefono.js             # uso en el teléfono: fecha local, posición de la sesión y borrado con confirmación (DEC-041 y DEC-042)
+node ifbb-pro-agent/tests/e2e-dolor.js                # anotar dolor en plena sesión, deshacerlo y corregirlo (DEC-034 y DEC-058)
+node ifbb-pro-agent/tests/e2e-actualizacion.js        # publicar una versión sobre otra: página y código nunca se mezclan
+node ifbb-pro-agent/tests/e2e-guia.js                 # guías de ejercicios sin conexión y mundo 3D (DEC-059)
 node scripts/aceptacion-nucleo-v2.js [--escribir]     # prueba de aceptación del núcleo sobre el barrido de 450 planes
 node scripts/build-exercise-muscles.js [--check]      # regenera/comprueba el módulo de los CSV
 node scripts/build-perfil-articular.js [--check]      # perfil articular del catálogo
@@ -37,7 +40,7 @@ node scripts/snapshot-core-v2.js                      # huellas de los 10 planes
 
 Los E2E necesitan Playwright: `NODE_PATH=/opt/node22/lib/node_modules node ...` (o `NODE_PATH=$(npm root -g)`). Lo que comparten (servidor, navegador, siembra del almacenamiento) está en `tests/e2e-comun.js`.
 
-Si cambia la app, sube `CACHE_VERSION` en `sw.js`.
+Si cambia la app, sube `CACHE_VERSION` en `sw.js` y, con el mismo número, los `?v=` de `index.html` (un test lo exige).
 
 ## Matriz de decisión
 

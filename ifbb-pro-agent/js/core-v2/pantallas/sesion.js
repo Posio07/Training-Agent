@@ -7,16 +7,15 @@
  *
  * Privacidad (DEC-009): las banderas de dolor se guardan en `perfil.painFlags` (por zona), la misma clave que el export ya excluye. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../knowledge.js'), require('../../engine.js'), require('../../sessionStore.js'), require('../registro.js'), require('../catalogo.js'), require('../sesion.js'), require('../dolor.js'), require('../progresion.js'), require('./comun.js'), require('./editor.js'), require('../descarga.js'), require('../cierre.js'), require('../../cumbre/escenas.js'));
-  else root.CORE_V2_SESION_PANTALLA = factory(root.KNOWLEDGE, root.ENGINE, root.SESSION_STORE, root.CORE_V2_REGISTRO, root.CORE_V2_CATALOGO, root.CORE_V2_SESION, root.CORE_V2_DOLOR, root.CORE_V2_PROGRESION, root.CORE_V2_COMUN, root.CORE_V2_EDITOR, root.CORE_V2_DESCARGA, root.CORE_V2_CIERRE, root.CUMBRE_ESCENAS);
-})(typeof self !== 'undefined' ? self : this, function (K, ENGINE, SS, REGISTRO, CATALOGO, SESION, DOLOR, PROGRESION, COMUN, EDITOR, DESCARGA, CIERRE, ESCENAS) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../knowledge.js'), require('../../engine.js'), require('../../sessionStore.js'), require('../registro.js'), require('../catalogo.js'), require('../sesion.js'), require('../dolor.js'), require('../progresion.js'), require('./comun.js'), require('./editor.js'), require('../descarga.js'), require('../cierre.js'), require('../../cumbre/escenas.js'), require('./guia.js'));
+  else root.CORE_V2_SESION_PANTALLA = factory(root.KNOWLEDGE, root.ENGINE, root.SESSION_STORE, root.CORE_V2_REGISTRO, root.CORE_V2_CATALOGO, root.CORE_V2_SESION, root.CORE_V2_DOLOR, root.CORE_V2_PROGRESION, root.CORE_V2_COMUN, root.CORE_V2_EDITOR, root.CORE_V2_DESCARGA, root.CORE_V2_CIERRE, root.CUMBRE_ESCENAS, root.CORE_V2_GUIA);
+})(typeof self !== 'undefined' ? self : this, function (K, ENGINE, SS, REGISTRO, CATALOGO, SESION, DOLOR, PROGRESION, COMUN, EDITOR, DESCARGA, CIERRE, ESCENAS, GUIA) {
   'use strict';
   const { esc, icon, htmlSugerencia } = COMUN;
   const { setEditorHtml, wireSetEditor } = EDITOR;
-  const IMAGENES = (typeof EXERCISE_IMAGES !== 'undefined') ? EXERCISE_IMAGES : null;
   const fmtDate = iso => { const d = new Date(iso + 'T00:00:00'); return esc(isNaN(d) ? iso : d.toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' })); };
 
-  /* ---------- Copiado de app.js: descansos, barra cargada, imagen ---------- */
+  /* ---------- Copiado de app.js: descansos y barra cargada ---------- */
   function parseRestSeconds(label) {
     // Los descansos del núcleo nuevo pueden traer decimales con coma ("2,5 min"): el original de app.js los leía como 2.
     const m = String(label || '').match(/(\d+(?:[.,]\d+)?)/);
@@ -61,20 +60,6 @@
     if (kg == null) return barra ? equipo.barra : dir > 0 ? 0.5 : 0;
     const paso = barra ? 2 * Math.min(...equipo.discos) : kg < 20 || (kg === 20 && dir < 0) ? 0.5 : 1;
     return Math.min(1000, Math.max(0, round2(kg + dir * paso)));
-  }
-
-  /* Fase 7: imagen ilustrativa (posición inicial/final) del ejercicio,
-   * solo si hay un equivalente mapeado en EXERCISE_IMAGES. Alterna entre
-   * ambas por CSS (sin JS); con prefers-reduced-motion queda fija en la
-   * primera. Puramente decorativa/informativa: no participa de ningún
-   * cálculo ni se guarda en ningún lado. */
-  function htmlExerciseImage(ex) {
-    const imgs = IMAGENES ? IMAGENES[ex.name] : null;
-    if (!imgs) return '';
-    return `<div class="sm-image-wrap">
-      <img class="sm-image sm-image-a" src="${esc(imgs[0])}" alt="${esc(ex.name)} · posición inicial" loading="lazy" width="140" height="140">
-      <img class="sm-image sm-image-b" src="${esc(imgs[1])}" alt="${esc(ex.name)} · posición final" loading="lazy" width="140" height="140">
-    </div>`;
   }
 
   // La carga en discos se dibuja por VARIANTE (`variante.barra` del catálogo), no por patrón: un mismo patrón mezcla
@@ -342,7 +327,7 @@
   // Un ejercicio de la sesión: su nombre, sus series, la escena, la franja y los dos mandos. `k` es la serie que toca; sin ninguna, solo se puede corregir o seguir.
   function htmlEjercicioSesion(sm, perfil, ultima, hoy) {
     const i = sm.exIndex, ex = sm.exercises[i], k = pendienteDe(sm, i), descanso = sm.rest;
-    const cabeza = `<div class="cab">${descanso && descanso.nuevo ? '<p class="sigue">Sigue</p>' : ''}<div class="cab-tit"><h2 class="sm-exname">${esc(ex.name)}</h2><button class="vg" id="sm-mas" aria-label="Detalle del ejercicio y cambiar a otro">${icon('lista')}Detalle</button></div>
+    const cabeza = `<div class="cab">${descanso && descanso.nuevo ? '<p class="sigue">Sigue</p>' : ''}<div class="cab-tit"><h2 class="sm-exname">${esc(ex.name)}</h2>${GUIA.boton(ex.exerciseId)}<button class="vg" id="sm-mas" aria-label="Detalle del ejercicio y cambiar a otro">${icon('lista')}Detalle</button></div>
       <div class="sm-exmeta">${ex.sets.length && porVerificar(ex.exerciseId) ? evidencia : ''}<span>${esc(ex.muscleLabel || '')}</span>${k >= 0 && ex.sets[k].setType === 'top' ? '<span>La serie más pesada del día</span>' : k >= 0 && ex.sets[k].setType === 'backoff' ? '<span>Menos peso que el top set</span>' : ''}</div>
       ${ex.sets.length ? htmlSeries(sm, i) : ''}</div>${htmlAvisosEjercicio(sm, i, perfil)}`;
     // DEC-046: un ejercicio omitido conserva su lugar, sin nada para registrar.
@@ -373,7 +358,6 @@
       ${ex.cambiadaDe ? `<p class="help">Elegiste esta variante en lugar de "${esc(ex.cambiadaDe)}".</p>` : ''}
       ${ultima ? `<p class="sm-last"><b>Última vez</b> (${fmtDate(ultima.date)}): ${ultima.sets.map(s => `<span class="v">${s.setType === 'top' ? 'top set ' : ''}${esc(num(s.weight))} ${esc(unit)} × ${esc(s.reps)}</span>`).join(' · ')}</p>` : '<p class="sm-last">Primera vez que registras esta variante.</p>'}
       ${htmlPlateBarsForExercise(perfil, { exerciseId: ex.exerciseId, sets: ex.sets }, ultima, sugerencia)}
-      ${htmlExerciseImage(ex)}
       ${ex.restriccion && ex.restriccion.sustituciones.length && !hechas ? `<div class="sm-variantes"><p class="fuerte">Variantes más suaves para ${esc(DOLOR_EN[ex.restriccion.zona])}</p>${ex.restriccion.sustituciones.map(s => `<button class="seg" data-sm-variante="${esc(s.varianteId)}">${esc(s.nombre)}</button>`).join('')}</div>` : ''}
       ${htmlVariantes(opciones, hechas, ex.exerciseId)}
       <div class="sm-variantes"><p class="fuerte">¿Máquina ocupada? Ve a otro ejercicio</p>${sm.exercises.map((e, j) => { const h = sm.values[j].filter(v => v.done).length; return `<button class="seg" data-sm-ir="${j}"${j === i ? ' aria-pressed="true"' : ''}><span>${esc(e.name)}</span><small>${!e.sets.length ? 'Hoy no' : h === e.sets.length ? 'Hecho' : `${h} de ${e.sets.length}`}</small></button>`; }).join('')}</div>
@@ -427,6 +411,7 @@
     const cabeza = ESCENAS.cielo({
       alto: H, semana: sem.numero, dia: sm.dayIndex, tramos, hechas: cima ? c.total : Math.min(c.hechas, Math.max(0, c.total - 1)), escala: 0.62, cimaY: cima ? 196 : 120, sinBandera: cima, desvio: cima ? -20 : 0,
       comp: cima ? { mov: 'bandera', cara: c.dolor ? 'orgullo' : 'fiesta', asa: 1 } : { mov: c.dolor ? 'cuida' : 'sentado', cara: c.dolor ? 'cuida' : 'seco', asa: c.parte },
+      tres: { lugar: 'cerca', cima, libre: cima ? 112 : 124 },
       alt: cima ? 'Tu compañero en la cima' : `Tu compañero acampa a ${c.hechas} de ${c.total} series`, antes: c.fiesta ? ESCENAS.rayosDeCima() : '',
       texto: `<h2 class="tit${cima ? ' tit-cima' : ''}">${TITULOS[c.tipo === 'campamento' && c.parte >= CASI ? 'casi' : c.tipo]}</h2><p class="fuerte">${esc(sm.dayName)}${sm.short ? ' · rutina corta' : ''}</p>`,
     });
