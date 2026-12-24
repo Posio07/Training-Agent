@@ -1,4 +1,4 @@
-"""Dibuja los 78 íconos de alimentos (DEC-065) con Blender y los junta en una sola imagen.
+"""Dibuja los 84 íconos de alimentos (DEC-065) con Blender y los junta en una sola imagen.
 
   pip install bpy pillow            # Blender como biblioteca de Python (se probó con la 5.3.1)
   python scripts/blender/iconos-alimentos.py [salida.webp] [--solo pollo,res]
@@ -444,8 +444,27 @@ def tortilla():
     for _ in range(9): a, q = r.uniform(0, 6.28), r.uniform(0.1, 0.7); bola('cafe', (q * math.cos(a), q * math.sin(a), 0.1), (0.09, 0.07, 0.012), linea=0)
 def salsa():
     torno('rojo', curva([(0.38, -0.86), (0.44, -0.78), (0.44, 0.1), (0.34, 0.34), (0.2, 0.44)])); torno('tiza', [(0.24, 0.42), (0.26, 0.46), (0.24, 0.56), (0.12, 0.66), (0.05, 0.92)]); torno('tiza', [(0.452, -0.5), (0.452, -0.06)], linea=0.02); bola('rojo', (0, -0.45, -0.28), (0.15, 0.05, 0.15), linea=0.015); bola('hoja', (0.02, -0.48, -0.13), (0.07, 0.04, 0.03), linea=0)
+def soya():
+    torno('oscuro', curva([(0.4, -0.86), (0.5, -0.78), (0.5, -0.1), (0.34, 0.2), (0.18, 0.36), (0.16, 0.6)])); torno('rojo', [(0.2, 0.58), (0.22, 0.62), (0.22, 0.82), (0.18, 0.88)]); torno('crema', [(0.512, -0.62), (0.512, -0.16)], linea=0.02)
+    for x, z in ((-0.13, -0.42), (0.13, -0.36)): bola('verde', (x, -0.52, z), (0.12, 0.05, 0.09), (0, rad(-20), 0), 0.015)
+def mani():
+    for x, y, z, g in ((-0.3, 0.1, 0.3, 32), (0.36, 0, 0.12, -38), (-0.12, -0.35, -0.38, 8)):
+        a = rad(g); d = (math.cos(a) * 0.27, math.sin(a) * 0.27); pts = [(x - d[0] * 1.5, y, z - d[1] * 1.5), (x - d[0], y, z - d[1]), (x, y, z), (x + d[0], y, z + d[1]), (x + d[0] * 1.5, y, z + d[1] * 1.5)]
+        tubo('d9a866', pts, [0.17, 0.27, 0.19, 0.25, 0.15]); bola('d9a866', pts[0], (0.17, 0.17, 0.17)); bola('d9a866', pts[4], (0.15, 0.15, 0.15))
+        for k in (-1, 1):
+            for j in (-0.1, 0.02, 0.12): bola('cafe', (x + k * d[0] - j * math.sin(a), y - 0.255, z + k * d[1] + j * math.cos(a)), (0.05, 0.02, 0.02), linea=0)
+def hummus():
+    tazon('petroleo'); torno('crema', curva([(0.82, 0.02), (0.6, 0.16), (0.3, 0.2), (0.0001, 0.16)])); tubo('oro', [(-0.42, -0.42, 0.24), (-0.1, -0.52, 0.27), (0.24, -0.44, 0.25), (0.3, -0.2, 0.27)], [0.04, 0.055, 0.05, 0.03], 0)
+    for x, y in ((-0.12, -0.2), (0.08, -0.12), (0.0, -0.32)): bola('d9a866', (x, y, 0.27), (0.1, 0.1, 0.09), linea=0.018)
+    hoja_en('verde', 0.18, 0.3, 40, 0.34, -0.1)
+def mermelada():
+    frasco('rojo', 'tiza', 'crema'); bola('rojo', (0, -0.65, -0.2), (0.15, 0.05, 0.17), linea=0.015); bola('hoja', (0.01, -0.68, -0.03), (0.1, 0.04, 0.035), linea=0)
+def mostaza():
+    torno('oro', curva([(0.38, -0.86), (0.44, -0.78), (0.44, 0.1), (0.34, 0.34), (0.2, 0.44)])); torno('rojo', [(0.24, 0.42), (0.26, 0.46), (0.24, 0.56), (0.12, 0.66), (0.05, 0.92)]); torno('tiza', [(0.452, -0.5), (0.452, -0.06)], linea=0.02); tubo('oro', [(-0.2, -0.44, -0.34), (-0.08, -0.47, -0.2), (0.06, -0.47, -0.34), (0.2, -0.44, -0.2)], [0.035] * 4, 0)
+def mayonesa():
+    frasco('tiza', 'verde', 'petroleo'); losa('tiza', suave2d([(-0.24, -0.22), (-0.06, -0.02), (0.2, -0.06), (0.26, -0.3), (0.02, -0.42)]), 0.05, (0, -0.66, 0), linea=0); bola('oro', (0.02, -0.7, -0.2), (0.1, 0.04, 0.1), linea=0)
 
-ICONOS = [pollo, res, pescado, camaron, huevo, leche, queso, arroz, avena, pan, maiz, papa, platano, legumbre, manzana, citrico, brocoli, zanahoria, aguacate, aceite, nuez, taza, galleta, plato, tomate, mantequilla, granos, pasta, coco, uva, lechuga, repollo, pepino, cebolla, pimenton, zapallo, chayote, habichuela, esparrago, apio, berenjena, remolacha, hongos, ajo, pina, mango, papaya, sandia, melon, fresa, arandano, guayaba, guanabana, kiwi, pasas, nance, aceituna, cangrejo, pulpo, almeja, tofu, cerdo, embutido, yogur, miel, azucar, crema_untar, chocolate, refresco, cerveza, helado, empanada, pizza, tamal, panqueque, polvo, tortilla, salsa]
+ICONOS = [pollo, res, pescado, camaron, huevo, leche, queso, arroz, avena, pan, maiz, papa, platano, legumbre, manzana, citrico, brocoli, zanahoria, aguacate, aceite, nuez, taza, galleta, plato, tomate, mantequilla, granos, pasta, coco, uva, lechuga, repollo, pepino, cebolla, pimenton, zapallo, chayote, habichuela, esparrago, apio, berenjena, remolacha, hongos, ajo, pina, mango, papaya, sandia, melon, fresa, arandano, guayaba, guanabana, kiwi, pasas, nance, aceituna, cangrejo, pulpo, almeja, tofu, cerdo, embutido, yogur, miel, azucar, crema_untar, chocolate, refresco, cerveza, helado, empanada, pizza, tamal, panqueque, polvo, tortilla, salsa, soya, mani, hummus, mermelada, mostaza, mayonesa]
 
 
 def escena():
