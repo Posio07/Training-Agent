@@ -33,7 +33,7 @@
 
   const dias = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
   const estado = perfil => Object.assign({ kcal: 0, desde: perfil.createdAt || '' }, perfil.ajusteDieta);
-  const planCon = (perfil, hoy, kcal) => ENGINE.buildPlan(perfil.data, hoy, kcal, PESO.reciente(perfil.log));
+  const planCon = (perfil, hoy, kcal) => ENGINE.buildPlan(perfil.data, hoy, kcal, PESO.reciente(perfil.log, hoy));
 
   const restar = (hoy, n) => new Date(Date.parse(hoy) - n * 86400000).toISOString().slice(0, 10);
 
@@ -122,7 +122,7 @@
   function alCambiarDatos(perfil, antes, hoy, logAntes) {
     const e = estado(perfil), otro = ENGINE.normalizeProfile(antes).goal !== ENGINE.normalizeProfile(perfil.data).goal;
     // DEC-061: sin dieta (0) o al volver a tenerla, la cuenta también empieza de nuevo.
-    const cal = (data, log) => { const n = ENGINE.buildPlan(data, hoy, e.kcal, PESO.reciente(log)).nutrition; return n ? n.calories : 0; };
+    const cal = (data, log) => { const n = ENGINE.buildPlan(data, hoy, e.kcal, PESO.reciente(log, hoy)).nutrition; return n ? n.calories : 0; };
     if (otro) perfil.ajusteDieta = { kcal: 0, desde: hoy };
     else if (Math.abs(cal(perfil.data, perfil.log) - cal(antes, logAntes || perfil.log)) >= PASO_KCAL) perfil.ajusteDieta = { kcal: e.kcal, desde: hoy };
   }

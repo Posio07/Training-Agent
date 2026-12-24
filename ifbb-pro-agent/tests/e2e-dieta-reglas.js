@@ -57,9 +57,17 @@ const { abrir, perfil, leer } = require('./e2e-comun.js');
   await page.click('.profile-item[data-id=p2] [data-act=open]'); await ir('diet');
   assert.match(await texto(), /Tu peso es bajo para tu estatura/); assert.match(await texto(), /lo mismo que gastas/); assert.equal(await page.locator('#cumplimiento').count(), 0); await foto(page, 'bajo-peso');
   // Llegar al bajo peso con un pesaje, sin tocar el perfil, también detiene el déficit.
-  await page.evaluate(() => { const k = window.__CLAVE, s = JSON.parse(localStorage.getItem(k)); s.profiles[1].data.weightKg = 55; s.profiles[1].log = []; localStorage.setItem(k, JSON.stringify(s)); }); await page.reload({ waitUntil: 'networkidle' });
+  await page.evaluate(() => { const k = window.__CLAVE, s = JSON.parse(localStorage.getItem(k)); s.profiles[1].data.weightKg = 55; s.profiles[1].log = []; s.profiles[1].ajusteDieta = { kcal: 0, desde: '2026-01-01' }; localStorage.setItem(k, JSON.stringify(s)); }); await page.reload({ waitUntil: 'networkidle' });
   await ir('diet'); assert.match(await texto(), /menos de lo que gastas/); assert.doesNotMatch(await texto(), /bajo para tu estatura/);
-  await ir('progress'); await page.fill('#log-peso', '52'); await page.click('#log-form button[type=submit]'); await ir('diet'); assert.match(await texto(), /bajo para tu estatura/);
+  await ir('progress'); await page.fill('#log-peso', '52'); await page.click('#log-form button[type=submit]');
+  const flacaDesde = async v => { const k = await leer(page); if (!v) return k.profiles[1].ajusteDieta.desde; await page.evaluate(d => { const c = window.__CLAVE, s = JSON.parse(localStorage.getItem(c)); s.profiles[1].ajusteDieta.desde = d; localStorage.setItem(c, JSON.stringify(s)); }, v); await page.reload({ waitUntil: 'networkidle' }); };
+  assert.equal(await flacaDesde(), fecha(0), 'anotarlo reinicia la cuenta'); await ir('diet'); assert.match(await texto(), /bajo para tu estatura/);
+  await flacaDesde('2026-01-01'); await ir('progress'); if (await page.locator('#d-medidas').getAttribute('open') === null) await page.click('#d-medidas summary');
+  await page.click('[data-del="0"]'); await page.click('#modal-confirm'); await page.waitForTimeout(200); assert.equal(await flacaDesde(), fecha(0), 'borrarlo también');
+  await ir('diet'); assert.doesNotMatch(await texto(), /bajo para tu estatura/);
+  // Con un ajuste que llega al gasto se sigue preguntando si cumplió: es lo que pide la app para proponer bajar.
+  await page.evaluate(() => { const c = window.__CLAVE, s = JSON.parse(localStorage.getItem(c)); s.profiles[1].ajusteDieta.kcal = 2000; localStorage.setItem(c, JSON.stringify(s)); }); await page.reload({ waitUntil: 'networkidle' });
+  await ir('diet'); assert.match(await texto(), /lo mismo que gastas/); assert.equal(await page.locator('#cumplimiento').count(), 1);
   assert.deepEqual(errores, [], errores.join('\n'));
   await cerrar();
   console.log('e2e reglas de la dieta sobre la app real: OK');

@@ -172,6 +172,7 @@ test('DEC-062: la respuesta del día se cambia y se quita, se guarda en el dispo
 test('DEC-062: cruzar el bajo peso con los pesajes detiene el déficit y reinicia la cuenta, y volver también', () => {
   const datos = { heightCm: 180, weightKg: 62, bodyFatPct: 14, targetBf: 8 }, log = kg => Array.from({ length: 28 }, (_, i) => ({ date: fecha(i), weightKg: kg, waistCm: 80 }));
   const p = perfil(0, datos, 28, { log: log(59) }); assert.equal(A.proponer(p, HOY).tipo, 'deficit-en-pausa');
+  p.log.push({ date: '2027-06-01', weightKg: 75 }); assert.equal(A.proponer(p, HOY).tipo, 'deficit-en-pausa', 'un pesaje con fecha futura no la quita');
   const otro = perfil(0, datos, 28, { log: log(62), ajusteDieta: { kcal: 0, desde: '2026-10-01' } });
   otro.log = log(59); A.alCambiarDatos(otro, otro.data, HOY, log(62)); assert.equal(otro.ajusteDieta.desde, HOY);
   otro.ajusteDieta.desde = '2026-10-01'; otro.log = log(62); A.alCambiarDatos(otro, otro.data, HOY, log(59)); assert.equal(otro.ajusteDieta.desde, HOY);

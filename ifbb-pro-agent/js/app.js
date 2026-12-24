@@ -39,7 +39,7 @@
   const active = () => ALMACEN.activo(state);
   let deferredPrompt = null; // la instalación que ofrece el navegador (ver PWA)
   // El plan de nutrición y medidas de un perfil, con el ajuste de calorías que aceptó (DEC-056).
-  const planDe = p => ENGINE.buildPlan(p.data, todayIso(), AJUSTE_DIETA.estado(p).kcal, PESO.reciente(p.log));
+  const planDe = p => ENGINE.buildPlan(p.data, todayIso(), AJUSTE_DIETA.estado(p).kcal, PESO.reciente(p.log, todayIso()));
 
   /* ---------- Utilidades ---------- */
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -417,7 +417,7 @@
   /* DEC-062: un toque al día. Solo en definición, que es donde se usa: para no proponer comer menos a quien no cumplió la dieta. */
   const ayerIso = () => { const d = new Date(todayIso() + 'T12:00:00'); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   function htmlCumplimiento(p, plan) {
-    if (plan.input.goal !== 'cut' || !plan.targets || plan.targets.sinDeficit) return '';
+    if (plan.input.goal !== 'cut' || !plan.targets || plan.targets.enMinimo) return '';
     const c = p.cumplimiento || {}, hoy = todayIso(), ayer = ayerIso();
     const fila = (fecha, titulo) => `<p class="fuerte">${titulo}</p><div class="tres-opciones">${[['si', 'Cumplí'], ['medio', 'Más o menos'], ['no', 'No']].map(([v, l]) => `<button type="button" class="seg" data-cumplio="${v}" data-fecha="${fecha}" aria-pressed="${c[fecha] === v}">${l}</button>`).join('')}</div>`;
     return `<div class="card" id="cumplimiento"><h3>¿Cumpliste la dieta?</h3>${fila(hoy, 'Hoy')}${!c[ayer] && p.createdAt < hoy ? fila(ayer, 'Ayer') : ''}
@@ -434,7 +434,7 @@
   function htmlSenales(p, plan) {
     if (p.data.goal !== 'cut' || !plan.metrics.bodyFat) return '';
     const marcadas = (p.data.health && p.data.health.senales) || [];
-    if (plan.targets.sinDeficit && !marcadas.length) return ''; // no hay déficit que detener
+    if (plan.targets.enMinimo && !marcadas.length) return ''; // no hay déficit que detener
     const visibles = ENGINE.SENALES.filter(s => !s.sexo || s.sexo === p.data.sex), fuertes = visibles.filter(s => s.fuerte).length;
     return `<div class="card plegables"><details id="d-senales" ${ui.senalesAbiertas || marcadas.length ? 'open' : ''}><summary>¿Comes muy poco? Revisa estas señales</summary>
       <p class="help">Marca lo que te pasa desde que haces dieta. Con una de las ${fuertes === 2 ? 'dos' : 'tres'} primeras, o con dos de cualquiera, la app detiene el déficit.</p>
@@ -627,7 +627,7 @@
           </div>
           <details><summary>Fecha${plan.metrics.bodyFat == null ? '' : ', grasa'}, cuello, cadera y notas</summary>
             <div class="row2">
-              <div><label for="log-fecha">Fecha</label><input id="log-fecha" name="date" type="date" value="${todayIso()}" required></div>
+              <div><label for="log-fecha">Fecha</label><input id="log-fecha" name="date" type="date" max="${todayIso()}" value="${todayIso()}" required></div>
               ${plan.metrics.bodyFat == null ? '' : '<div><label for="log-grasa">Grasa (%)</label><input id="log-grasa" name="bodyFatPct" type="number" step="0.1" inputmode="decimal"></div>'}
               <div><label for="log-cuello">Cuello (cm)</label><input id="log-cuello" name="neckCm" type="number" step="0.5" inputmode="decimal"></div>
               <div><label for="log-cadera">Cadera (cm)</label><input id="log-cadera" name="hipCm" type="number" step="0.5" inputmode="decimal"></div>

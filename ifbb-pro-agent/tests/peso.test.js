@@ -59,4 +59,5 @@ test('el peso reciente es el promedio de los 7 días que terminan en el último 
   assert.equal(P.reciente([]), null); assert.equal(P.reciente(null), null);
   assert.equal(P.reciente([{ date: '2026-12-01', weightKg: 90 }, { date: '2026-12-14', weightKg: 80 }, { date: '2026-12-20', weightKg: 82 }]), 81);
   assert.equal(P.reciente([{ date: '2026-12-13', weightKg: 90 }, { date: '2026-12-20', weightKg: 82 }]), 82);
+  assert.equal(P.reciente([{ date: '2026-12-20', weightKg: 58 }, { date: '2027-12-20', weightKg: 75 }], '2026-12-21'), 58, 'una fecha futura no cuenta');
 });

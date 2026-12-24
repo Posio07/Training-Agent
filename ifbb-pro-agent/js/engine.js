@@ -249,7 +249,7 @@
     if (p.goal !== 'cut' || esMenor(p)) return null;
     const s = senalesDe(p);
     if (s.some(x => x.fuerte) || s.length >= 2) return { motivo: 'senales', texto: 'Marcaste señales que pueden aparecer cuando se come muy poco. La app detuvo el déficit: por ahora no comes menos de lo que gastas. No es un diagnóstico: consulta a un médico o nutricionista antes de volver a bajar.' };
-    if (bajoPeso(p, m, pesoReciente)) return { motivo: 'imc', texto: 'Tu peso es bajo para tu estatura. La app no te propone bajar más ni comer menos de lo que gastas. Consulta a un médico o nutricionista.' };
+    if (bajoPeso(p, m, pesoReciente)) return { motivo: 'imc', texto: 'Tu peso es bajo para tu estatura. La app no te propone bajar más ni comer menos de lo que gastas. Consulta a un médico o nutricionista. Si ese ya no es tu peso, pésate o actualízalo en tus datos.' };
     return null;
   }
 
@@ -470,7 +470,7 @@
     let nutrition = null;
     if (!health.dietBlock) {
       nutrition = computeNutrition(p, metrics, targets, 0);
-      if (targets) ritmoSegunDeficit(p, targets, nutrition.delta, today);
+      if (targets) { ritmoSegunDeficit(p, targets, nutrition.delta, today); targets.enMinimo = p.goal === 'cut' && nutrition.delta >= 0; } // `enMinimo`: ni sin ajuste cabe un déficit
       if (bajoPeso(p, metrics, pesoReciente)) ajuste = Math.max(ajuste, Math.min(0, -nutrition.delta)); // DEC-062: con bajo peso, un ajuste guardado tampoco crea un déficit
       if (ajuste) nutrition = computeNutrition(p, metrics, targets, ajuste);
       // Sin déficit (por el mínimo de calorías o por un ajuste que llega al gasto) no se muestra ritmo ni fecha.

@@ -39,7 +39,7 @@ test('el ritmo, las semanas y la fecha salen del déficit que queda después de 
     assert.ok(Math.abs((Date.parse(t.estimatedDate) - Date.parse(HOY)) / 86400000 - Math.ceil(t.weeksNeeded * 7)) <= 1);
   });
   // Un ajuste que llega al gasto: el ritmo buscado sigue para comparar los pesajes, pero no se muestra.
-  const lleno = plan({}, 2000); assert.equal(lleno.nutrition.delta, 0); assert.equal(lleno.targets.sinDeficit, true);
+  const lleno = plan({}, 2000); assert.equal(lleno.nutrition.delta, 0); assert.equal(lleno.targets.sinDeficit, true); assert.equal(lleno.targets.enMinimo, false, 'el ajuste, no el mínimo: se le sigue preguntando si cumplió');
   // Con un límite de por medio no queda ningún aviso que hable del ritmo sin recortar.
   ['2027-01-20', '2027-09-01', '2029-01-01'].forEach(targetDate => { const q = plan({ sex: 'F', division: 'general_w', weightKg: 60, heightCm: 155, bodyFatPct: 40, activity: 'sedentary', targetDate }); assert.ok(q.targets.warnings.filter(w => /ritmo|fecha/.test(w.text)).length <= 1, targetDate); });
   // El ajuste por pesajes corrige el gasto estimado, no el ritmo buscado.
@@ -51,7 +51,7 @@ test('el ritmo, las semanas y la fecha salen del déficit que queda después de 
   assert.equal(p.targets.dateFeasible, false); assert.ok(p.targets.warnings.some(w => /fecha realista/.test(w.text)));
   // Sin déficit posible: ni ritmo, ni fecha, ni avisos que los nombren.
   const cero = plan({ sex: 'F', division: 'general_w', heightCm: 145, bodyFatPct: 35, weightKg: 40, activity: 'sedentary', targetDate: '2027-01-10' });
-  assert.equal(cero.targets.dateFeasible, false); assert.equal(cero.targets.sinDeficit, true); assert.equal(cero.targets.rateKg, 0); assert.ok(!cero.warnings.some(w => /ritmo/i.test(w.text)), JSON.stringify(cero.warnings));
+  assert.equal(cero.targets.dateFeasible, false); assert.equal(cero.targets.sinDeficit, true); assert.equal(cero.targets.enMinimo, true); assert.equal(cero.targets.rateKg, 0); assert.ok(!cero.warnings.some(w => /ritmo/i.test(w.text)), JSON.stringify(cero.warnings));
 });
 
 test('la proteína mínima se cuenta sobre el peso meta, y sin mucha grasa no cambia', () => {
