@@ -1,6 +1,6 @@
 /* Service worker: precarga todos los recursos para que la app funcione sin conexión.
  * Sube CACHE_VERSION en cada despliegue para invalidar la caché antigua, y con él los `?v=` de index.html. */
-const CACHE_VERSION = 'ifbb-agent-v48';
+const CACHE_VERSION = 'ifbb-agent-v49';
 // Los dibujos de las guías (DEC-059) y las medallas grandes (DEC-060) se guardan aparte: pesan unos 10 MB y actualizar la app no obliga a bajarlos otra vez. El nombre es el de `pantallas/guia.js`.
 const GUIAS = 'cumbre-guias-1';
 const ASSETS = [

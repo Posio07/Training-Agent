@@ -24,6 +24,13 @@
     return Object.keys(dias).map(Number).sort((a, b) => a - b).map(d => ({ dia: d, peso: media(dias[d]) }));
   }
 
+  // El peso de ahora: el promedio de los 7 días que terminan en el último pesaje, o null si no hay pesajes (DEC-062). `hoy`: ignora los anotados con una
+  // fecha futura.
+  function reciente(log, hoy) {
+    const puntos = porDia((log || []).filter(e => !hoy || (e && e.date <= hoy))), ultimo = puntos.length ? puntos[puntos.length - 1].dia : 0;
+    return puntos.length ? media(puntos.filter(p => ultimo - p.dia < 7).map(p => p.peso)) : null;
+  }
+
   // Las últimas semanas con pesajes suficientes, de la más vieja a la más nueva: [{ promedio, pesajes, dia }], con `dia` el centro de sus pesajes.
   function semanas(log, desde) {
     const puntos = porDia(log, desde);
@@ -44,5 +51,5 @@
     return { ritmoKg: porDiaKg * 7, semanas: s };
   }
 
-  return { PESAJES_POR_SEMANA, SEMANAS_MINIMAS, semanas, ritmo };
+  return { PESAJES_POR_SEMANA, SEMANAS_MINIMAS, reciente, semanas, ritmo };
 });

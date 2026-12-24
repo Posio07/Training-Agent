@@ -19,8 +19,8 @@ Las páginas del NSCA son las impresas en el manual.
 | Iraki et al. 2019, Sports 7(7):154, PMID 31247944, doi 10.3390/sports7070154 | Partes del texto completo: calorías, resumen y tabla 1 |
 | Schoenfeld y Aragon 2018, J Int Soc Sports Nutr 15:10, PMID 29497353, doi 10.1186/s12970-018-0215-1 | Partes del texto completo |
 | Jäger et al. 2017 (ISSN, proteína), PMID 28642676, doi 10.1186/s12970-017-0177-8 | Partes del texto completo: dosis por comida |
-| Garthe et al. 2011, PMID 21558571, doi 10.1123/ijsnem.21.2.97 | Solo resumen |
-| Murphy y Koehler 2022, PMID 34623696, doi 10.1111/sms.14075 | Solo resumen |
+| Garthe et al. 2011, PMID 21558571, doi 10.1123/ijsnem.21.2.97 | Texto completo (leído después, para DEC-062) |
+| Murphy y Koehler 2022, PMID 34623696, doi 10.1111/sms.14075 | Texto completo (leído después, para DEC-062) |
 | Morton et al. 2018, PMID 28698222, doi 10.1136/bjsports-2017-097608 | Solo resumen |
 | Cunningham 1980, PMID 7435418, doi 10.1093/ajcn/33.11.2372, y 1991, PMID 1957828, doi 10.1093/ajcn/54.6.963 | Solo resúmenes |
 | O'Neill et al. 2023, PMID 37632665, doi 10.1007/s40279-023-01896-z | Solo resumen |
@@ -86,7 +86,7 @@ Las páginas del NSCA son las impresas en el manual.
 `mealTable`, en `app.js`, reparte carbohidrato y grasa por comida con porcentajes propios; la pantalla ya dice que es orientativo.
 
 ## Decisiones para Emanuel
-En orden de importancia. Ninguna está aplicada.
+En orden de importancia. Ninguna estaba aplicada al escribir esta revisión.
 1. Corregir el pollo a 29 g por 100 g (error).
 2. Corregir las citas del gasto en reposo y del "refeed", y quitar la baja de carbohidratos en descanso (textos).
 3. Avisar cuando el déficit pase de 500 kcal.
@@ -94,4 +94,4 @@ En orden de importancia. Ninguna está aplicada.
 5. Bajar un escalón el superávit.
 
 ## Qué falta leer
-Murphy y Koehler 2022, Garthe 2011, O'Neill 2023 y Morton 2018 completos: los dos primeros sostienen las decisiones 3 y 4.
+O'Neill 2023 y Morton 2018 completos. DEC-062 (propuesto) aplica las decisiones 1 a 4; queda la 5.

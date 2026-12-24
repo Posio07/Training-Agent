@@ -24,9 +24,9 @@
     },
     KATCH: {
       id: 'KATCH',
-      short: 'Katch-McArdle (Cunningham 1980)',
-      title: 'Cunningham JJ. A reanalysis of the factors influencing basal metabolic rate in normal adults. Am J Clin Nutr 1980;33:2372-4. Ecuación basada en masa libre de grasa, útil en personas con mucha masa muscular.',
-      url: 'https://pubmed.ncbi.nlm.nih.gov/7435418/',
+      short: 'Katch-McArdle (Cunningham 1991)',
+      title: 'Cunningham JJ. Body composition as a determinant of energy expenditure: a synthetic review and a proposed general prediction equation. Am J Clin Nutr 1991;54(6):963-9. Solo el resumen. Ecuación basada en masa libre de grasa, útil en personas con mucha masa muscular.',
+      url: 'https://pubmed.ncbi.nlm.nih.gov/1957828/',
       type: 'Artículo revisado por pares',
     },
     NAVY: {
@@ -84,6 +84,20 @@
       title: 'Mountjoy M et al. International Olympic Committee consensus statement on relative energy deficiency in sport (REDs). Br J Sports Med 2023;57:1073-1098. Texto completo. Recomienda medir la composición corporal antes de los 18 años solo por razones médicas; no quitarles calorías es criterio de la app.',
       url: 'https://doi.org/10.1136/bjsports-2023-106994',
       type: 'Consenso de expertos',
+    },
+    GARTHE: {
+      id: 'GARTHE',
+      short: 'Ritmo de pérdida de peso en deportistas (Garthe 2011)',
+      title: 'Garthe I et al. Effect of two different weight-loss rates on body composition and strength and power-related performance in elite athletes. Int J Sport Nutr Exerc Metab 2011;21(2):97-104. Texto completo. 24 deportistas de élite: el grupo de 0,7 % por semana ganó masa magra y el de 1,4 % previsto, no. El límite de 25 % es criterio de la app.',
+      url: 'https://pubmed.ncbi.nlm.nih.gov/21558571/',
+      type: 'Ensayo aleatorizado',
+    },
+    MURPHY: {
+      id: 'MURPHY',
+      short: 'Déficit y ganancia de músculo (Murphy y Koehler 2022)',
+      title: 'Murphy C, Koehler K. Energy deficiency impairs resistance training gains in lean mass but not strength: a meta-analysis and meta-regression. Scand J Med Sci Sports 2022;32(1):125-137. Texto completo. Un déficit de unas 500 kcal al día frenó la ganancia de masa magra, en promedio y sobre todo en personas sedentarias.',
+      url: 'https://pubmed.ncbi.nlm.nih.gov/34623696/',
+      type: 'Metaanálisis',
     },
     ISSN_CREATINE: {
       id: 'ISSN_CREATINE',

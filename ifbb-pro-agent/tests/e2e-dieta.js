@@ -5,8 +5,9 @@ const { abrir, perfil, leer } = require('./e2e-comun.js');
 
 (async () => {
   const hoy = new Date(), fecha = atras => { const d = new Date(hoy.getTime() - atras * 86400000); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-  const p = perfil('p1', { name: 'Prueba', bodyFatPct: 22, targetBf: 14 });
-  p.createdAt = fecha(60); p.log = Array.from({ length: 21 }, (_, i) => ({ date: fecha(i), weightKg: 85 }));
+  const p = perfil('p1', { name: 'Prueba', bodyFatPct: 22, targetBf: 14, activity: 'high' });
+  p.createdAt = fecha(60); p.log = Array.from({ length: 28 }, (_, i) => ({ date: fecha(i), weightKg: 85, waistCm: 90 }));
+  p.cumplimiento = Object.fromEntries(p.log.map(x => [x.date, 'si'])); // DEC-062: para bajar hacen falta 4 semanas, la dieta cumplida y la cintura
   const { page, errores, cerrar } = await abrir({ seed: { profiles: [p], activeId: 'p1' } });
   const dieta = async () => { await page.click('[data-tab=diet]'); await page.waitForSelector('#ajuste-dieta'); };
   const kcal = async () => Number((await page.locator('#kcal-dia').textContent()).replace(/\D/g, ''));

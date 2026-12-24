@@ -13,9 +13,12 @@
 })(typeof self !== 'undefined' ? self : this, function (K) {
   'use strict';
 
-  const DEFICIT_MAXIMO = 0.30; // guardrail de la app, del gasto diario
+  const DEFICIT_MAXIMO = 0.25; // DEC-062: del gasto diario. Criterio propio (E4) entre el 19 % que conservó mejor el músculo y el 30 % que no (GARTHE, pp. 100-101)
+  const DEFICIT_MODERADO_KCAL = 500; // DEC-062: por encima se avisa, sin bloquear (MURPHY, p. 133; NSCA 5.ª ed., p. 645)
+  const IMC_BAJO = 18.5; // DEC-062: por debajo es bajo peso (NSCA 5.ª ed., tabla 11.5) y no hay déficit
   const PISO_KCAL = 1200; // DEC-061: nunca menos, en ningún objetivo. Criterio propio (E4): hasta 1200 ya es una dieta de baja energía (ISSN_2026, p. 4)
   const MAYORIA_DE_EDAD = 18; // DEC-061: por debajo no hay déficit, % de grasa ni meta de peso (IOC_REDS, p. 1080)
+  const FRACCION_GRASA = { equilibrio: 0.25, carbohidrato: 0.20, grasa: 0.30 }; // DEC-062: de las calorías, dentro del 15-30 % de HELMS_NUT
   const KCAL_PER_KG_FAT = 7700; // aproximación clásica (Wishnofsky 1958) usada en HELMS_NUT e IRAKI
   const LB_PER_KG = 2.20462;
   const CM_PER_IN = 2.54;
@@ -127,6 +130,12 @@
     return (b - a) / (7 * 24 * 3600 * 1000);
   }
 
+  function sumarSemanas(today, semanas) {
+    const est = new Date(today);
+    est.setDate(est.getDate() + Math.ceil(semanas * 7));
+    return est.toISOString().slice(0, 10);
+  }
+
   function computeTargets(p, m, today) {
     const warnings = [];
     const div = K.DIVISIONS[p.division] || (p.sex === 'M' ? K.DIVISIONS.general_m : K.DIVISIONS.general_w);
@@ -155,7 +164,7 @@
     let ratePct;
     if (p.goal === 'cut') {
       const lean = p.sex === 'M' ? m.bodyFat <= 10 : m.bodyFat <= 18;
-      ratePct = p.level === 'advanced' || lean ? 0.5 : p.level === 'intermediate' ? 0.7 : 1.0;
+      ratePct = p.level === 'advanced' || lean ? 0.5 : 0.7; // DEC-062 (GARTHE, p. 104; ISSN_2026, p. 10)
     } else if (p.goal === 'bulk') {
       ratePct = p.level === 'advanced' ? 0.25 : p.level === 'intermediate' ? 0.35 : 0.5;
     } else ratePct = 0;
@@ -168,23 +177,21 @@
       const wk = weeksBetween(today, p.targetDate);
       if (wk != null && wk > 0) {
         const requiredPct = Math.abs(delta) / wk / p.weightKg * 100;
-        const maxPct = p.goal === 'cut' ? 1.0 : 0.5;
+        const maxPct = p.goal === 'cut' ? ratePct : 0.5; // DEC-062: una fecha no acelera la pérdida por encima del ritmo de la app
         if (requiredPct > maxPct) {
           dateFeasible = false;
-          warnings.push({ level: 'danger', text: `Para llegar en ${round(wk, 1)} semanas harían falta ${round(requiredPct, 2)} %/semana, por encima del máximo respaldado (${maxPct} %/semana). La fecha no es alcanzable de forma segura; se mantiene el ritmo máximo y se indica la fecha realista.` });
+          warnings.push({ level: 'danger', ritmo: true, text: `Para llegar en ${round(wk, 1)} semanas harían falta ${round(requiredPct, 2)} %/semana, por encima del máximo de la app (${maxPct} %/semana). La fecha no es alcanzable de forma segura; se mantiene ese ritmo y se indica la fecha realista.` });
           ratePct = maxPct;
         } else {
           dateFeasible = true;
           ratePct = Math.max(requiredPct, p.goal === 'cut' ? 0.3 : 0.2);
-          if (requiredPct < 0.3 && p.goal === 'cut') warnings.push({ level: 'info', text: 'Tienes tiempo de sobra: se usa un ritmo suave (0,3 %/semana) para conservar masa muscular. Puedes retrasar el inicio del déficit.' });
+          if (requiredPct < 0.3 && p.goal === 'cut') warnings.push({ level: 'info', ritmo: true, text: 'Tienes tiempo de sobra: se usa un ritmo suave (0,3 %/semana) para conservar masa muscular. Puedes retrasar el inicio del déficit.' });
         }
         rateKg = p.weightKg * ratePct / 100;
         weeksNeeded = rateKg > 0 ? Math.abs(delta) / rateKg : 0;
       }
     }
 
-    const est = new Date(today);
-    est.setDate(est.getDate() + Math.ceil(weeksNeeded * 7));
 
     let classic = null;
     if (div.weightLimit === 'classic') {
@@ -200,9 +207,50 @@
 
     return {
       division: div, targetBf, targetWeight, delta, ratePct, rateKg, weeksNeeded,
-      estimatedDate: est.toISOString().slice(0, 10), dateFeasible, classic, waistMaxHealth,
+      estimatedDate: sumarSemanas(today, weeksNeeded), dateFeasible, classic, waistMaxHealth,
       targetLbm: m.lbm, targetFatMass: targetWeight - m.lbm, warnings,
     };
+  }
+
+  // DEC-062: si un límite recorta el déficit, el ritmo, las semanas y la fecha salen del déficit que queda. `delta`: el de la dieta calculada, sin el ajuste
+  // por pesajes, que corrige el gasto estimado y no el ritmo buscado.
+  function ritmoSegunDeficit(p, t, delta, today) {
+    if (p.goal !== 'cut') return;
+    const real = Math.max(0, -delta * 7 / KCAL_PER_KG_FAT);
+    if (real >= t.rateKg - 0.005) return;
+    t.rateKg = real; t.ratePct = real / p.weightKg * 100;
+    t.weeksNeeded = real > 0 ? Math.abs(t.delta) / real : 0;
+    t.estimatedDate = sumarSemanas(today, t.weeksNeeded);
+    t.warnings = t.warnings.filter(w => !w.ritmo); // hablaban del ritmo sin recortar
+    if (t.dateFeasible === null) return;
+    t.dateFeasible = real > 0 && t.estimatedDate <= p.targetDate;
+    if (real > 0 && !t.dateFeasible) t.warnings.push({ level: 'warn', text: 'Con el límite de calorías de la app no llegas en la fecha que pusiste: se indica la fecha realista.' });
+  }
+
+  // DEC-062: señales de estar comiendo muy poco (IOC_REDS, tablas 2 a 4). Ninguna basta para un diagnóstico y todas pueden tener otra causa. Cuántas
+  // detienen el déficit es criterio propio (E4): una de las `fuerte`, o dos cualesquiera.
+  const SENALES = [
+    { id: 'regla', fuerte: true, sexo: 'F', texto: 'Llevo 3 meses o más sin la regla' },
+    { id: 'fractura', fuerte: true, texto: 'Tuve una fractura por estrés' },
+    { id: 'mareo', fuerte: true, texto: 'Me mareo al ponerme de pie' },
+    { id: 'recuperacion', texto: 'Rindo menos o no me recupero entre entrenamientos' },
+    { id: 'sueno', texto: 'Duermo mal desde que hago dieta' },
+    { id: 'animo', texto: 'Tengo el ánimo bajo, o ando irritable o ansioso' },
+    { id: 'enfermo', texto: 'Me enfermo más seguido' },
+    { id: 'deseo', texto: 'Tengo mucho menos deseo sexual' },
+  ];
+  const senalesDe = p => SENALES.filter(s => (!s.sexo || s.sexo === p.sex) && ((p.health && p.health.senales) || []).indexOf(s.id) !== -1);
+
+  // DEC-062: bajo peso con el peso del perfil o con el de los últimos pesajes: bajando es como se cruza ese límite.
+  const bajoPeso = (p, m, pesoReciente) => Math.min(m.bmi, pesoReciente > 0 ? pesoReciente / Math.pow(p.heightCm / 100, 2) : Infinity) < IMC_BAJO;
+
+  // DEC-062: cuándo un adulto en definición come lo que gasta, o null. Devuelve { motivo, texto }.
+  function pausaDeDeficit(p, m, pesoReciente) {
+    if (p.goal !== 'cut' || esMenor(p)) return null;
+    const s = senalesDe(p);
+    if (s.some(x => x.fuerte) || s.length >= 2) return { motivo: 'senales', texto: 'Marcaste señales que pueden aparecer cuando se come muy poco. La app detuvo el déficit: por ahora no comes menos de lo que gastas. No es un diagnóstico: consulta a un médico o nutricionista antes de volver a bajar.' };
+    if (bajoPeso(p, m, pesoReciente)) return { motivo: 'imc', texto: 'Tu peso es bajo para tu estatura. La app no te propone bajar más ni comer menos de lo que gastas. Consulta a un médico o nutricionista. Si ese ya no es tu peso, pésate o actualízalo en tus datos.' };
+    return null;
   }
 
   // `ajusteKcal` (DEC-056): lo que el usuario aceptó sumar o restar por sus pesajes. Se suma a las calorías ya limitadas y el
@@ -215,8 +263,8 @@
     if (p.goal === 'cut') {
       delta = -(t.rateKg * KCAL_PER_KG_FAT / 7);
       sources.push('HELMS_NUT', 'ISSN_PROT');
-      const maxDeficit = DEFICIT_MAXIMO * m.tdee; // guardrail de la app: no superar el 30 % del gasto
-      if (-delta > maxDeficit) { delta = -maxDeficit; warnings.push({ level: 'warn', text: 'El déficit se limita al 30 % del gasto diario (regla de seguridad de la app). El ritmo de pérdida real será algo menor que el objetivo.' }); }
+      const maxDeficit = DEFICIT_MAXIMO * m.tdee;
+      if (-delta > maxDeficit) { delta = -maxDeficit; sources.push('GARTHE'); warnings.push({ level: 'warn', text: `El déficit se limita al ${Math.round(DEFICIT_MAXIMO * 100)} % del gasto diario (regla de seguridad de la app). Por eso el ritmo de pérdida es más lento.` }); }
       deltaLabel = 'déficit';
     } else if (p.goal === 'bulk') {
       const pct = p.level === 'advanced' ? 0.10 : p.level === 'intermediate' ? 0.15 : 0.20;
@@ -230,9 +278,10 @@
 
     const piso = Math.max(m.bmr, PISO_KCAL); // DEC-061
     if (calories < piso) {
+      warnings.length = 0; // el piso manda sobre el déficit máximo: un solo aviso
       warnings.push({ level: 'warn', text: piso > m.bmr
         ? `Las calorías se elevan a ${PISO_KCAL} kcal, el mínimo de la app para cualquier persona. Para comer menos que eso hace falta la supervisión de un médico o nutricionista.`
-        : `Las calorías se elevan a tu gasto en reposo (${Math.round(m.bmr)} kcal) como regla de seguridad de la app. Por debajo de ese nivel aumenta la pérdida de masa muscular y el riesgo de RED-S.` });
+        : `Las calorías se elevan a tu gasto en reposo (${Math.round(m.bmr)} kcal) como regla de seguridad de la app.` });
       if (piso > m.bmr) sources.push('ISSN_2026');
       calories = piso;
       delta = calories - m.tdee;
@@ -244,21 +293,28 @@
       delta = calories - m.tdee;
       if (p.goal !== 'cut') deltaLabel = delta < 0 ? 'ajustado, bajo el gasto' : 'ajustado';
     }
+    if (p.goal === 'cut' && -delta > DEFICIT_MODERADO_KCAL) {
+      sources.push('MURPHY');
+      warnings.push({ level: 'info', text: `Tu déficit es de ${Math.round(-delta)} kcal al día. Cuando pasa de unas ${DEFICIT_MODERADO_KCAL}, cuesta más ganar músculo mientras bajas. Si eso te importa más que la rapidez, come un poco más.` });
+    }
 
     // Proteína
     let proteinG, proteinRule;
     if (p.goal === 'cut') {
-      proteinG = Math.max(2.7 * m.lbm, 1.8 * p.weightKg);
-      proteinRule = '2,3-3,1 g por kg de masa magra (se usa 2,7)';
+      // DEC-062: el mínimo por kg de peso se cuenta sobre el peso meta: con mucha grasa, el peso de hoy pide proteína de más (ISSN_2026, p. 4).
+      proteinG = Math.max(2.7 * m.lbm, 1.8 * Math.min(p.weightKg, t.targetWeight));
+      proteinRule = '2,3-3,1 g por kg de masa magra (se usa 2,7), con un mínimo de 1,8 g por kg de tu peso meta';
+      sources.push('ISSN_2026');
     } else {
       proteinG = 2.0 * p.weightKg;
       proteinRule = '1,6-2,2 g por kg de peso (se usa 2,0)';
     }
 
     // Grasa: 25 % de las kcal, dentro de 15-30 % (HELMS_NUT) y ≥0,5 g/kg (IRAKI)
-    let fatG = 0.25 * calories / 9;
+    // DEC-062: el usuario elige más carbohidrato (20 %) o más grasa (30 %): para bajar de peso da igual (ISSN_2026, p. 18).
+    let fatG = Math.max(FRACCION_GRASA[p.prefMacro] * calories / 9, p.prefMacro === 'carbohidrato' ? 0.5 * p.weightKg : 0);
     let carbsG = (calories - proteinG * 4 - fatG * 9) / 4;
-    if (carbsG < 1.0 * p.weightKg && p.goal === 'cut') {
+    if (carbsG < (p.prefMacro === 'grasa' ? 0 : 1.0 * p.weightKg) && p.goal === 'cut') {
       fatG = Math.max(0.20 * calories / 9, 0.5 * p.weightKg);
       carbsG = (calories - proteinG * 4 - fatG * 9) / 4;
     }
@@ -267,10 +323,8 @@
     if (p.goal === 'bulk' && carbsG < 3 * p.weightKg) warnings.push({ level: 'info', text: 'Carbohidratos por debajo de 3 g/kg en volumen: el rendimiento en el entrenamiento puede resentirse.' });
 
     const fiberG = 14 * calories / 1000; // FIBER
-    // DEC-061: en definición se sugiere bajar los carbohidratos al descansar solo si, bajando el 30 %, ese día no cruza el piso.
-    const cabeBajarAlDescansar = calories - 0.3 * carbsG * 4 >= Math.max(m.bmr, PISO_KCAL);
     const waterL = (p.sex === 'M' ? 2.5 : 2.0); // EFSA_WATER (DEC-019): ingesta ADECUADA de agua TOTAL (bebidas + alimentos), clima moderado y PAL 1,6; no es solo bebida ni un mínimo, y EFSA no cuantifica ningún ajuste por sudor
-    const meals = p.goal === 'cut' ? 4 : 4;
+    const meals = p.comidas; // DEC-062
     const proteinPerMeal = proteinG / meals;
     const perMealPerKg = proteinPerMeal / p.weightKg;
 
@@ -282,10 +336,10 @@
       fiber: Math.round(fiberG), waterL,
       meals, proteinPerMeal: Math.round(proteinPerMeal), perMealPerKg: round(perMealPerKg, 2),
       timing: [
-        `${meals} comidas al día con unos ${Math.round(proteinPerMeal)} g de proteína cada una (0,40-0,55 g por kg en cada comida).`,
+        `${meals} comidas al día con unos ${Math.round(proteinPerMeal)} g de proteína cada una. Lo que más cuenta es la proteína total del día.`,
         'Come proteína y carbohidratos 1-2 h antes de entrenar, y otra vez en las 1-2 h después.',
-        p.goal === 'cut' ? 'Come la mayor parte de los carbohidratos antes y después de entrenar.' + (cabeBajarAlDescansar ? ' Los días de descanso puedes bajarlos 20-30 % y comer más verduras.' : ' Los días de descanso come lo mismo: ya estás cerca del mínimo de la app.') : 'Reparte los carbohidratos de forma uniforme; sube un poco la ración pre y post entreno.',
-        p.goal === 'cut' ? 'Cada 7-14 días, una comida o un día con calorías de mantenimiento y más carbohidratos ayuda a sostener la dieta (evidencia moderada, HELMS_NUT).' : 'Pésate 3-4 veces por semana en ayunas: con 2 semanas de pesajes la app te propone ajustes si te sales del ritmo.',
+        p.goal === 'cut' ? 'Come la mayor parte de los carbohidratos antes y después de entrenar.' : 'Reparte los carbohidratos de forma uniforme; sube un poco la ración pre y post entreno.',
+        p.goal === 'cut' ? 'Si la dieta se te hace larga, una semana comiendo lo que gastas cada 3-5 kg perdidos puede ayudarte a sostenerla. Es un consejo práctico (ISSN 2026), no un resultado de estudios.' : 'Pésate 3-4 veces por semana en ayunas: con 2 semanas de pesajes la app te propone ajustes si te sales del ritmo.',
       ].slice(0, t ? 4 : 3), // DEC-061: sin metas de peso, no se le pide pesarse
       foodGuide: buildFoodGuide(p, Math.round(proteinG), Math.round(carbsG), Math.round(fatG)),
       sources: sources.concat(['FIBER', 'EFSA_WATER', 'SCHOENFELD_MEAL']), warnings,
@@ -296,7 +350,7 @@
     // Equivalencias prácticas (valores promedio de tablas de composición de alimentos).
     return {
       protein: [
-        `Pechuga de pollo o pavo: ~23 g de proteína por cada 100 g ya cocidos. Con ${Math.round(protein * 0.4 / 23 * 100)} g cubres el 40 %.`,
+        `Pechuga de pollo o pavo: ~29 g de proteína por cada 100 g ya cocidos. Con ${Math.round(protein * 0.4 / 29 * 100)} g cubres el 40 %.`,
         'Pescado blanco, atún, clara de huevo, res magra, yogur griego sin grasa, queso fresco sin grasa, tofu o tempeh, frijoles y lentejas.',
         'Proteína en polvo, solo para completar lo que falte.',
       ],
@@ -398,26 +452,39 @@
 
   /* ---------- Plan completo ---------- */
 
-  function buildPlan(profile, todayIso, ajusteKcal) {
+  // `pesoReciente` (DEC-062): el promedio de los últimos pesajes (peso.js), si hay.
+  function buildPlan(profile, todayIso, ajusteKcal, pesoReciente) {
     const today = todayIso || new Date().toISOString().slice(0, 10);
     let p = normalizeProfile(profile);
     // DEC-061: un menor en definición come lo que gasta. Es solo para la dieta y las medidas: el entrenamiento sale del perfil guardado.
     const menor = esMenor(p);
     if (menor && p.goal === 'cut') p = Object.assign({}, p, { goal: 'maintain' });
     const metrics = computeMetrics(p);
+    // DEC-062: con señales de comer muy poco o bajo peso, la dieta y las medidas también salen a mantenimiento.
+    const pausaDeficit = pausaDeDeficit(p, metrics, pesoReciente);
+    if (pausaDeficit) p = Object.assign({}, p, { goal: 'maintain', targetBf: 0 });
     const health = computeHealthScreen(p); // DEC-009
     // DEC-061: `targets` es null si no hay metas de peso ni de grasa (menores y condiciones de `dietBlock`), y `nutrition` es null si no hay dieta.
     const targets = menor || health.dietBlock ? null : computeTargets(p, metrics, today);
-    const nutrition = health.dietBlock ? null : computeNutrition(p, metrics, targets, menor ? 0 : ajusteKcal || 0);
+    let ajuste = menor || pausaDeficit ? 0 : ajusteKcal || 0;
+    let nutrition = null;
+    if (!health.dietBlock) {
+      nutrition = computeNutrition(p, metrics, targets, 0);
+      if (targets) { ritmoSegunDeficit(p, targets, nutrition.delta, today); targets.enMinimo = p.goal === 'cut' && nutrition.delta >= 0; } // `enMinimo`: ni sin ajuste cabe un déficit
+      if (bajoPeso(p, metrics, pesoReciente)) ajuste = Math.max(ajuste, Math.min(0, -nutrition.delta)); // DEC-062: con bajo peso, un ajuste guardado tampoco crea un déficit
+      if (ajuste) nutrition = computeNutrition(p, metrics, targets, ajuste);
+      // Sin déficit (por el mínimo de calorías o por un ajuste que llega al gasto) no se muestra ritmo ni fecha.
+      if (targets) targets.sinDeficit = p.goal === 'cut' && nutrition.delta >= 0;
+      if (pausaDeficit) nutrition.timing = nutrition.timing.slice(0, 3); // sin el consejo de pesarse para recibir ajustes
+      if (pausaDeficit) { nutrition.warnings.unshift({ level: 'danger', text: pausaDeficit.texto }); if (pausaDeficit.motivo === 'senales') nutrition.sources.push('IOC_REDS'); }
+    }
     // La casilla general del tamizaje no dice cuál condición es: se pide precisar, porque con diabetes o de los riñones no hay dieta.
     if (nutrition && p.health.screening.cvMetabolicRenal) nutrition.warnings.push({ level: 'warn', text: 'Marcaste una condición cardiovascular, metabólica o renal. Si es diabetes o de los riñones, no sigas esta dieta: indícalo en Salud, en tus datos. Si es del corazón, consulta con tu médico antes de seguirla.' });
-    // Si el piso se come todo el déficit, no hay ritmo de pérdida ni fecha que prometer.
-    if (targets) targets.sinDeficit = p.goal === 'cut' && nutrition.delta >= 0;
-    const supplements = health.dietBlock ? [] : K.SUPPLEMENTS.filter(s => p.goal !== 'bulk' || s.source !== 'HELMS_NUT');
+    const supplements = menor || health.dietBlock ? [] : K.SUPPLEMENTS.filter(s => p.goal !== 'bulk' || s.source !== 'HELMS_NUT');
     const warnings = [].concat(metrics.warnings, targets ? targets.warnings : [], nutrition ? nutrition.warnings : [], health.warnings);
     const sourcesUsed = unique([metrics.bmrMethod].concat(targets ? ['NAVY', 'KOURI', 'ACE_BF', 'ASHWELL', 'ROSSOW', 'IFBB_RULES'] : [], menor ? ['IOC_REDS'] : [], nutrition ? nutrition.sources : [], supplements.map(s => s.source), health.sources));
     return {
-      generatedAt: today, input: p, metrics, targets, nutrition, health, supplements, warnings, sourcesUsed,
+      generatedAt: today, input: p, metrics, targets, nutrition, health, pausaDeficit, supplements, warnings, sourcesUsed,
       disclaimer: 'Esta app aplica recomendaciones publicadas en revisiones por pares y posicionamientos oficiales de sociedades científicas. No sustituye la valoración de un médico, un dietista-nutricionista colegiado ni un entrenador certificado. Ante enfermedad, embarazo, trastornos alimentarios o uso de fármacos, consulta antes de aplicar cualquier plan.',
     };
   }
@@ -517,16 +584,16 @@
 
   function healthHasContent(h) {
     const s = (h && h.screening) || {}, d = (h && h.diabetes) || {}, c = (h && h.diet) || {};
-    return !!(s.regularExercise || s.cvMetabolicRenal || s.symptoms || s.medicalClearance || (d.type && d.type !== 'none') || d.medication || c.renal || c.pregnancy || c.eatingDisorder || ((h && h.injuries) || []).length);
+    return !!(s.regularExercise || s.cvMetabolicRenal || s.symptoms || s.medicalClearance || (d.type && d.type !== 'none') || d.medication || c.renal || c.pregnancy || c.eatingDisorder || ((h && h.senales) || []).length || ((h && h.injuries) || []).length);
   }
 
   // Copia del perfil lista para exportar: sin `health` (tamizaje, diabetes,
   // lesiones y fechas de autorización por zona), sin `painFlags` y sin el
-  // dolor registrado en cada serie (`workouts[].pain`). Tampoco lleva `ajusteDieta` (DEC-056), `descarga` (DEC-057) ni `planGuardado` (core-v2): el plan trae las lesiones declaradas
+  // dolor registrado en cada serie (`workouts[].pain`). Tampoco lleva `ajusteDieta` (DEC-056), `descarga` (DEC-057) `cumplimiento` (DEC-062) ni `planGuardado` (core-v2): el plan trae las lesiones declaradas
   // (`perfil.zonas`), que son salud; al importar se regenera. No muta el original.
   function exportProfile(profile) {
     const out = {};
-    Object.keys(profile).forEach(k => { if (k !== 'painFlags' && k !== 'planGuardado' && k !== 'ajusteDieta' && k !== 'descarga') out[k] = profile[k]; });
+    Object.keys(profile).forEach(k => { if (k !== 'painFlags' && k !== 'planGuardado' && k !== 'ajusteDieta' && k !== 'cumplimiento' && k !== 'descarga') out[k] = profile[k]; });
     out.data = stripHealthFields(profile.data || {});
     if (Array.isArray(profile.workouts)) out.workouts = profile.workouts.map(w => { const c = Object.assign({}, w); delete c.pain; return c; });
     // DEC-060: `conDolor` es dato de salud. DEC-058: la marca `cima` con series sin hacer delata que hubo dolor (DEC-009). Al importar, se vuelve a contar por las series.
@@ -599,6 +666,8 @@
       daysPerWeek: n(src.daysPerWeek) || 4,
       division, goal: ['cut', 'bulk', 'maintain'].includes(src.goal) ? src.goal : 'cut',
       targetDate: src.targetDate || '', targetBf: n(src.targetBf), classicLimitLb: n(src.classicLimitLb),
+      prefMacro: Object.prototype.hasOwnProperty.call(FRACCION_GRASA, src.prefMacro) ? src.prefMacro : 'equilibrio', // DEC-062
+      comidas: [3, 4, 5, 6].includes(n(src.comidas)) ? n(src.comidas) : 4, // DEC-062: 3 o más con proteína (ISSN_2026, p. 14)
       laggingMuscles, healthGoal: !!src.healthGoal,
       barbellRow: !!src.barbellRow, // DEC-022: el remo con barra solo entra si el usuario lo elige
       health: normalizeHealth(src), // DEC-009
@@ -627,5 +696,5 @@
 
   function unique(arr) { return arr.filter((v, i) => v && arr.indexOf(v) === i); }
 
-  return { bmrMifflin, bmrKatch, bodyFatNavy, ffmi, computeHealthScreen, buildPlan, normalizeProfile, validateProfile, carryOverInjuryClearances, reconcileInjuryClearances, zonesPendingReauthorization, exportProfile, prepareImportedProfile, localHealthConflicts, healthHasContent, PISO_KCAL };
+  return { bmrMifflin, bmrKatch, bodyFatNavy, ffmi, computeHealthScreen, buildPlan, normalizeProfile, validateProfile, carryOverInjuryClearances, reconcileInjuryClearances, zonesPendingReauthorization, exportProfile, prepareImportedProfile, localHealthConflicts, healthHasContent, PISO_KCAL, DEFICIT_MAXIMO, DEFICIT_MODERADO_KCAL, IMC_BAJO, SENALES };
 });

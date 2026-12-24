@@ -53,3 +53,11 @@ test('mediciones sin peso o con fecha rota no rompen nada', () => {
   const l = log(rango(0, 14), n => 100 - 0.1 * n).concat([{ date: 'x', weightKg: 90 }, { date: fecha(3), weightKg: null }, null]);
   cerca(P.ritmo(l).ritmoKg, -0.7);
 });
+
+test('el peso reciente es el promedio de los 7 días que terminan en el último pesaje (DEC-062)', () => {
+  const P = require('../js/peso.js');
+  assert.equal(P.reciente([]), null); assert.equal(P.reciente(null), null);
+  assert.equal(P.reciente([{ date: '2026-12-01', weightKg: 90 }, { date: '2026-12-14', weightKg: 80 }, { date: '2026-12-20', weightKg: 82 }]), 81);
+  assert.equal(P.reciente([{ date: '2026-12-13', weightKg: 90 }, { date: '2026-12-20', weightKg: 82 }]), 82);
+  assert.equal(P.reciente([{ date: '2026-12-20', weightKg: 58 }, { date: '2027-12-20', weightKg: 75 }], '2026-12-21'), 58, 'una fecha futura no cuenta');
+});

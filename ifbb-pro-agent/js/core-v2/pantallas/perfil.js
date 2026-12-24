@@ -145,6 +145,14 @@
           <p class="help">Por defecto el remo del plan es con apoyo de pecho, que carga menos la espalda baja. No hay estudios que muestren más hipertrofia de espalda con el remo con barra. Si lo incluyes, el plan puede avisarte cuando junte dos ejercicios de mucha demanda lumbar en un día.</p>
         </fieldset>
         <fieldset>
+          <legend>Dieta</legend>
+          <div class="row2">
+            <div><label>Prefiero comer</label><select name="prefMacro">${[['equilibrio', 'Equilibrado'], ['carbohidrato', 'Más carbohidratos'], ['grasa', 'Más grasas']].map(([v, l]) => `<option value="${v}" ${(d.prefMacro || 'equilibrio') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+            <div><label>Comidas al día</label><select name="comidas">${[3, 4, 5, 6].map(n => `<option value="${n}" ${(Number(d.comidas) || 4) === n ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+          </div>
+          <p class="help">Elige lo que te sea más fácil de sostener. Las calorías y la proteína del día no cambian.</p>
+        </fieldset>
+        <fieldset>
           <legend>Barra cargada</legend>
           <p class="help">Para que el modo sesión te muestre qué discos poner en cada lado, en los ejercicios de barra (sentadilla, press banca, press militar, peso muerto rumano, remo con barra, hip thrust).</p>
           <div class="row2">
@@ -216,6 +224,7 @@
     if (errores.length) return { errores, datos: null };
     const norm = ENGINE.normalizeProfile(data);
     norm.health = ENGINE.reconcileInjuryClearances(previo && previo.health, norm.health); // DEC-011
+    if (previo && previo.health && (previo.health.senales || []).length) norm.health.senales = previo.health.senales; // DEC-062: se marcan en Dieta, no en este formulario
     delete norm.longSessionAcceptedOn; delete norm.longSessionAcceptance; // DEC-016: la aceptación vive en el plan guardado
     if (tiempo) norm.tiempoDisponibleMin = tiempo;
     if (Object.keys(porDia).length) norm.tiempoPorDia = porDia;
