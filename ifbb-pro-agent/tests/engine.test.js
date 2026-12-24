@@ -832,10 +832,18 @@ test('B-001: un archivo con dolor por serie lo descarta al importar y avisa', ()
   assert.equal(back.workouts.length, 3, 'las series sí vuelven');
   assert.equal(back.droppedHealth, true, 'avisa que se ignoraron datos de salud / dolor');
   // Solo dolor en una serie (sin salud ni painFlags) también cuenta como dato descartado.
-  const onlyRowPain = E.prepareImportedProfile({ data: male, workouts: [{ setKey: 's:0:0', sessionId: 's', exercise: 'X', weight: 1, reps: 1, pain: 7 }] }, TODAY, 'n');
+  const onlyRowPain = E.prepareImportedProfile({ data: male, workouts: [{ setKey: 's:0:0', sessionId: 's', date: TODAY, exercise: 'X', weight: 1, reps: 1, pain: 7 }] }, TODAY, 'n');
   assert.equal(onlyRowPain.droppedHealth, true);
   assert.ok(!('pain' in onlyRowPain.workouts[0]));
   assert.equal(file.workouts[0].pain, 3, 'no muta el item de entrada');
+});
+
+test('B-080: al importar, una fecha que no es un día real cuenta como fila mal formada', () => {
+  const malas = ['2026-13-01', '2026-02-30', '01/10/2026', '2026-10-1', '', 20261001, null, {}, '2026-10-01T10:00:00Z'], fila = (date, i) => ({ setKey: `s:0:${i}`, sessionId: 's', date, weight: 1, reps: 1 });
+  const con = date => E.prepareImportedProfile({ createdAt: date, data: Object.assign({}, male, { targetDate: date }), log: [{ date, weightKg: 80 }], workouts: [fila(date, 0)], sessions: [{ sessionId: 's', date }] }, TODAY, 'n');
+  malas.forEach(f => { const r = con(f); assert.deepEqual([r.log, r.workouts, r.sessions, r.droppedRows, r.createdAt, r.data.targetDate], [[], [], [], 3, TODAY, ''], String(f)); });
+  const r = con('2028-02-29'); assert.deepEqual([r.log.length, r.workouts.length, r.sessions.length, r.droppedRows, r.createdAt, r.data.targetDate], [1, 1, 1, 0, '2028-02-29', '2028-02-29']);
+  assert.equal(E.prepareImportedProfile({ data: male, log: 'x', workouts: null }, TODAY, 'n').droppedRows, 0); assert.equal(E.prepareImportedProfile({ data: male, log: [null, 5, []] }, TODAY, 'n').droppedRows, 3);
 });
 
 test('B-001: remapea profileId al perfil nuevo y descarta filas mal formadas', () => {
@@ -847,7 +855,7 @@ test('B-001: remapea profileId al perfil nuevo y descarta filas mal formadas', (
   assert.equal(back.sessions[0].profileId, 'nuevo1');
   assert.ok(!('profileId' in back.workouts[1]), 'solo se remapea donde la fila lo traía');
   assert.equal(file.workouts[0].profileId, 'orig1', 'no muta el item de entrada');
-  const dirty = E.prepareImportedProfile({ data: male, workouts: [null, 'x', 5, [], {}, { sessionId: '' }, { sessionId: 's', exercise: 'sin setKey', weight: 1, reps: 1 }, { setKey: 's:0:0', sessionId: 's', exercise: 'ok', weight: 1, reps: 1 }], sessions: [null, { status: 'x' }, { sessionId: 's' }] }, TODAY, 'n');
+  const dirty = E.prepareImportedProfile({ data: male, workouts: [null, 'x', 5, [], {}, { sessionId: '' }, { sessionId: 's', date: TODAY, exercise: 'sin setKey', weight: 1, reps: 1 }, { setKey: 's:0:0', sessionId: 's', date: TODAY, exercise: 'ok', weight: 1, reps: 1 }], sessions: [null, { status: 'x' }, { sessionId: 's', date: TODAY }] }, TODAY, 'n');
   assert.equal(dirty.workouts.length, 1, 'solo entra la fila con setKey (DEC-023: una fila sin setKey no se podría editar ni borrar)');
   assert.equal(dirty.workouts[0].exercise, 'ok');
   assert.equal(dirty.sessions.length, 1);
