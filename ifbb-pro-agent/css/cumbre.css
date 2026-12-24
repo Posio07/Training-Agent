@@ -89,6 +89,7 @@ details.card > summary h3 { margin: 0; line-height: 1.1; }
 /* ---------- Dieta y progreso ---------- */
 .macros { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--esp-3); margin-bottom: var(--esp-3); }
 .macros-2 { grid-template-columns: 1fr 1fr; margin-bottom: 0; }
+#comidas .macros-2 { gap: 12px; margin-bottom: 14px; }
 .macros .cifra { display: block; font-size: 1.9rem; }
 .macros span { display: flex; align-items: center; gap: var(--esp-2); font-size: var(--txt-s); }
 .macros small { display: block; font-size: var(--txt-xs); line-height: 1.3; }
@@ -343,7 +344,7 @@ button.franja { cursor: pointer; }
 #alergias label[for="quitar-otro"], #alergias label[for="celiaquia"] { display: block; margin: var(--esp-4) 0 var(--esp-2); }
 #alergias .alert { margin-top: var(--esp-4); }
 /* Dibujos de los alimentos y medidas caseras (DEC-065). */
-.ali { flex: none; width: 46px; height: 46px; margin: 0 0 0 calc(-1 * var(--esp-1)); background: url(../iconos/alimentos.webp) 0 0 / 600% 500% no-repeat; }
+.ali { flex: none; width: 46px; height: 46px; margin: 0 0 0 calc(-1 * var(--esp-1)); background: url(../iconos/alimentos.webp) 0 0 / 600% 1400% no-repeat; }
 .comida-item .ali + span { flex: 1; min-width: 0; }
 .comida .btn + .btn { margin-top: var(--esp-2); }
 div.comida-item { background: none; border: 1px solid var(--linea); cursor: default; }
