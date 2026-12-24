@@ -563,7 +563,7 @@
       <div class="card plegables" id="suplementos">
         <h3>Suplementos con respaldo</h3>
         <p class="help">Ninguno es obligatorio: la comida y el descanso importan mucho más. Solo están los que respalda la International Society of Sports Nutrition o una revisión de estudios.</p>
-        ${alergias.length ? `<div class="alert warn">Tienes alergias marcadas: revisa la etiqueta de cualquier suplemento.${alergias.includes('leche') ? ' El suero y la caseína son leche: no los tomes.' : ''}</div>` : ''}
+        ${alergias.length ? `<div class="alert warn">${alergias.includes('gluten') ? 'No puedes comer gluten' : 'Tienes alergias marcadas'}: revisa la etiqueta de cualquier suplemento.${alergias.includes('leche') ? ' El suero y la caseína son leche: no los tomes.' : ''}</div>` : ''}
         ${plan.supplements.map(s => `<details><summary>${esc(s.name)}</summary><p><b>${esc(s.dose)}</b></p><p class="muted">${esc(s.note)} ${cite(s.source)}</p></details>`).join('')}
         <details><summary>Qué no incluye este plan y por qué</summary><ul>
           <li>Quemagrasas, "boosters" hormonales, BCAA solos o glutamina: no tienen un efecto demostrado en quienes ya comen suficiente proteína.</li>

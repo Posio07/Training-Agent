@@ -583,7 +583,7 @@
   }
 
   function healthHasContent(h) {
-    const s = (h && h.screening) || {}, d = (h && h.diabetes) || {}, c = (h && h.diet) || {}, al = (h && h.alergias) || {}, conAlergias = ['marcadas', 'quitados', 'tolerados', 'etiquetas'].some(k => (al[k] || []).length);
+    const s = (h && h.screening) || {}, d = (h && h.diabetes) || {}, c = (h && h.diet) || {}, al = (h && h.alergias) || {}, conAlergias = ['marcadas', 'quitados', 'tolerados', 'etiquetas'].some(k => (al[k] || []).length) || !!al.sospecha;
     return !!(s.regularExercise || s.cvMetabolicRenal || s.symptoms || s.medicalClearance || (d.type && d.type !== 'none') || d.medication || c.renal || c.pregnancy || c.eatingDisorder || ((h && h.senales) || []).length || conAlergias || ((h && h.injuries) || []).length);
   }
 

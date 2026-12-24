@@ -340,5 +340,5 @@ button.franja { cursor: pointer; }
 .hoja-cuerpo label { display: block; font-size: var(--txt-s); color: var(--texto-suave); margin: 0 0 var(--esp-1); }
 .hoja-cuerpo .fuerte, .hoja-cuerpo .gran, .hoja-cuerpo .help { margin: var(--esp-4) 0; }
 #resultados { margin-top: var(--esp-4); }
-#alergias label[for="quitar-otro"] { display: block; margin: var(--esp-4) 0 var(--esp-2); }
+#alergias label[for="quitar-otro"], #alergias label[for="celiaquia"] { display: block; margin: var(--esp-4) 0 var(--esp-2); }
 #alergias .alert { margin-top: var(--esp-4); }
