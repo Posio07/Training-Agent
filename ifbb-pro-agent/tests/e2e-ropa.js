@@ -13,7 +13,7 @@ const C = require('./e2e-comun.js');
     await page.click('[data-look=nina]'); assert.deepEqual(await ketti(0), { piel: 'crema', color: 'rosa', rasgo: 'pestanas', cabeza: 'lazo', lentes: 'nada', ropa: 'falda' }); assert.ok(await lleva('.vest-mini', '#f781ae'));
     await page.click('[data-parte=cabeza][data-id=pintao]'); await foto(page, `ropa-cerca-${tresD}`); await page.click('[data-parte=ropa][data-id=capa]'); await page.click('[data-parte=piel][data-id=menta]');
     assert.equal(await page.locator('[data-look][aria-pressed=true]').count(), 0, 'ya no es un look'); assert.deepEqual(await puestos(), ['pintao', 'capa', 'nada', 'pestanas', 'rosa', 'menta']); await foto(page, `ropa-capa-${tresD}`);
-    if (tresD) { await page.click('[data-parte=ropa][data-id=capa]'); await page.waitForTimeout(1500); assert.ok(await page.evaluate(() => Math.cos(CUMBRE_CUERPO.giro) < -0.5), 'la capa se ve por detrás'); await page.click('[data-look=playa]'); await page.waitForTimeout(1500); assert.ok(await page.evaluate(() => Math.cos(CUMBRE_CUERPO.giro) > 0.9), 'un look se ve de frente'); for (const [k, v] of [['cabeza', 'pintao'], ['lentes', 'nada'], ['rasgo', 'pestanas'], ['color', 'rosa'], ['piel', 'menta'], ['ropa', 'capa']]) await page.click(`[data-parte=${k}][data-id=${v}]`); }
+    if (tresD) { await page.click('[data-parte=ropa][data-id=capa]'); await page.waitForFunction(() => Math.cos(CUMBRE_CUERPO.giro) < -0.5); /* la capa se ve por detrás */ await page.click('[data-look=playa]'); await page.waitForFunction(() => Math.cos(CUMBRE_CUERPO.giro) > 0.9, null, { timeout: 8000 }); /* y un look, de frente */ for (const [k, v] of [['cabeza', 'pintao'], ['lentes', 'nada'], ['rasgo', 'pestanas'], ['color', 'rosa'], ['piel', 'menta'], ['ropa', 'capa']]) await page.click(`[data-parte=${k}][data-id=${v}]`); }
     if (tresD) { // el 3D cambia de verdad con cada prenda, y quieto no gasta batería
       const img = () => page.evaluate(() => { CUMBRE_CUERPO.gira(CUMBRE_CUERPO.giro, true); return document.querySelector('#probador canvas').toDataURL().length; });
       await page.waitForTimeout(1500); const a = await img(); await page.click('[data-parte=ropa][data-id=nada]'); await page.waitForTimeout(1500); assert.notEqual(await img(), a); await page.click('[data-parte=ropa][data-id=capa]'); await page.waitForTimeout(1500);
@@ -46,6 +46,11 @@ const C = require('./e2e-comun.js');
     await page.click('[data-tab=progress]'); await page.waitForTimeout(900); assert.deepEqual(await vistas('#cuerpo .cuerpo-caja'), bien, 'en Progreso');
     await page.click('[data-tab=plan]'); await page.locator('[data-start-session]:visible').click(); await page.click('#sm-duele'); await page.waitForSelector('.hoja canvas.c3'); assert.deepEqual(await vistas('.hoja .cuerpo-caja'), bien, 'al marcar dónde duele');
     await cerrar();
+  }
+  // Lo mismo con lo que pintan las propias pantallas: la capa guardada no aparece en Progreso.
+  {
+    const lienzo = async ropa => { const p = C.perfil('p1', { name: 'Ana' }); p.ketti = { ropa }; const { page, cerrar } = await C.abrir({ seed: { profiles: [p] }, tresD: true }); await page.click('[data-tab=progress]'); await page.waitForSelector('#cuerpo canvas'); await page.waitForTimeout(900); const r = await page.evaluate(() => { CUMBRE_CUERPO.gira(0.35, true); return document.querySelector('#cuerpo canvas').toDataURL(); }); await cerrar(); return r; };
+    assert.equal(await lienzo('capa') === await lienzo('nada'), true, 'Progreso no pinta la capa');
   }
   // Exportar e importar: la ropa vuelve, y un valor que no existe queda en el clásico.
   {
