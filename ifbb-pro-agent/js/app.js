@@ -164,7 +164,7 @@
       <div class="lienzo"><button class="gran med" id="btn-edit">Editar mis datos</button></div>
       ${hs.anyCondition ? `<p class="nota lienzo">${esc(hs.disclaimer)}</p>` : ''}
       ${avisosDeSalud(plan)}
-      ${hs.blocked ? '' : htmlTargets(plan)}
+      ${hs.blocked || !plan.targets ? '' : htmlTargets(plan)}
       <div class="card plegables">
         <details id="d-perfiles" ${state.profiles.length > 1 ? 'open' : ''}><summary>Perfiles (${state.profiles.length})</summary>
           <p class="help">Puedes guardar varios: tú en distintas fases u otras personas.</p>
@@ -173,7 +173,7 @@
         <details id="d-copia"><summary>Copia de seguridad</summary>
           <p class="help">Todo se guarda en este teléfono. La copia no incluye tus datos de salud.</p>
           <div class="btn-row btn-row-2"><button class="btn" id="btn-export">Exportar copia</button>${importar}</div>
-          ${hs.blocked ? '' : '<div class="btn-row"><button class="btn" id="btn-share">Compartir un resumen del plan</button></div>'}
+          ${hs.blocked || !plan.targets ? '' : '<div class="btn-row"><button class="btn" id="btn-share">Compartir un resumen del plan</button></div>'}
           <div class="btn-row"><button class="btn btn-danger" id="btn-del">Eliminar este perfil</button></div></details>
         ${GUIA.htmlLista()}
         ${htmlFuentes()}
@@ -247,7 +247,7 @@
           count++;
         });
         if (count) { state.activeId = state.profiles[state.profiles.length - 1].id; save(); }
-        toast(count ? `${count} perfil(es) importado(s)${restoredSets ? ` · ${restoredSets} series restauradas` : ''}${droppedHealth ? ' · se ignoraron los datos de salud del archivo' : ''}` : cancelled ? 'Importación cancelada' : 'El archivo no contiene perfiles válidos');
+        toast(count ? `${count} perfil(es) importado(s)${restoredSets ? ` · ${restoredSets} series restauradas` : ''}${droppedHealth ? ' · se ignoraron los datos de salud del archivo' : ''} · vuelve a llenar Salud en tus datos` : cancelled ? 'Importación cancelada' : 'El archivo no contiene perfiles válidos');
         render();
       } catch (e) { toast('Archivo JSON no válido'); }
     };
@@ -274,6 +274,7 @@
     if (!p) { sinPerfil('Tu dieta sale de tus datos', 'Primero crea tu perfil.'); return; }
     const plan = planDe(p);
     if (enPausa(p, plan)) return;
+    if (!plan.nutrition) { view.innerHTML = htmlSinDieta(plan) + notaDeSalud(plan); $('#btn-edit-health').onclick = () => { ui.editingId = p.id; go('data'); }; return; }
     view.innerHTML = htmlNutrition(plan, htmlAjusteDieta(p), semanaDe(p).numero) + htmlSupps(plan) + notaDeSalud(plan);
     wireAjusteDieta(p);
   }
@@ -357,9 +358,21 @@
   function evTag(level) { return `<span class="ev-tag">${esc(level)} · ${level === 'E3' ? 'preprint' : 'heurística'}</span>`; }
   function alerts(list) { return list.map(w => `<div class="alert ${w.level}">${esc(w.text)}${w.evidence ? ' ' + evTag(w.evidence) : ''}</div>`).join(''); }
 
+  // DEC-061: con diabetes, enfermedad renal, embarazo o un trastorno alimentario no hay dieta: se deriva. No hay botón para saltarlo.
+  function htmlSinDieta(plan) {
+    return `${ESCENAS.cielo({ alto: 230, semana: 1, x: 195, escala: 0.9, tres: { lugar: 'mirador', altura: 0.12, libre: 0 }, comp: { mov: 'saluda', cara: 'neutro' }, alt: 'Tu compañero te acompaña: la dieta la define un profesional' })}
+      <div class="card card-aviso" id="sin-dieta">
+        <h2>Tu dieta va con un profesional</h2>
+        <p>${esc(plan.health.dietBlock.texto)}</p>
+        <p>Habla con tu médico y pídele que te refiera a un nutricionista. Puedes seguir registrando tu entrenamiento aquí.</p>
+        <div class="btn-row"><button class="btn" id="btn-edit-health">Revisar mis respuestas</button></div>
+      </div>`;
+  }
+
   /* DEC-056: la propuesta de ajuste, arriba de la dieta. Solo propone: las calorías cambian cuando el usuario confirma. */
   function htmlAjusteDieta(p) {
     const r = AJUSTE_DIETA.proponer(p, todayIso()), e = AJUSTE_DIETA.estado(p);
+    if (r.tipo === 'menor') return ''; // DEC-061: a un menor no se le ajustan las calorías
     const cambio = v => (Math.abs(v) < 0.05 ? 'tu peso no cambia' : `${v < 0 ? 'bajas' : 'subes'} ${n2(Math.abs(v))} kg por semana`);
     const aceptado = e.kcal ? `<p class="help">Tu dieta incluye un ajuste de ${e.kcal > 0 ? '+' : '−'}${n0(Math.abs(e.kcal))} kcal desde el ${fmtDate(e.desde)}.</p><div class="btn-row"><button class="btn" id="ajuste-quitar">Quitar el ajuste</button></div>` : '';
     if (r.tipo === 'propuesta') {
@@ -378,7 +391,6 @@
       'tope-arriba': () => `Bajas más rápido de lo recomendado y ya comes tu gasto calculado (${n0(r.de)} kcal). Come un poco más y, si sigue, consulta a un médico o nutricionista.`,
       meta: () => 'Ya llegaste a tu meta de peso. Cambia el objetivo en tu perfil cuando quieras.',
       'bajo-peso': () => 'Tu peso es bajo para tu estatura: la app no te propone comer menos.',
-      menor: () => '',
     }[r.tipo]();
     return texto || aceptado ? `<div class="card" id="ajuste-dieta">${texto ? `<p>${texto}</p>` : ''}${aceptado}</div>` : '';
   }
@@ -429,15 +441,15 @@
           <b>Carbohidratos</b><ul>${n.foodGuide.carbs.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
           <b>Grasas</b><ul>${n.foodGuide.fat.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>
         <details><summary>Horarios</summary><ul>${n.timing.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>
-        <details><summary>Cómo ajustar cada semana</summary><ul>
+        ${!t || t.sinDeficit ? '' : `<details><summary>Cómo ajustar cada semana</summary><ul>
           <li>Pésate en ayunas 3-4 días por semana y usa el promedio de la semana, no un día suelto.</li>
           <li>${p.goal === 'cut' ? `Objetivo: −${n0(t.rateKg * 1000)} g por semana. Si en 2 semanas bajas menos de la mitad, la app te propone restar ${AJUSTE_DIETA.PASO_KCAL} kcal (también puedes sumar 10 min de cardio por sesión). Si bajas más de 1 % de tu peso por semana, te propone sumarlas.` : p.goal === 'bulk' ? `Objetivo: +${n0(t.rateKg * 1000)} g por semana. Si subes más del doble, la app te propone restar ${AJUSTE_DIETA.PASO_KCAL} kcal; si no subes en 2 semanas, sumarlas.` : `Si el peso se desvía más de 1 % en 2 semanas, la app te propone sumar o restar ${AJUSTE_DIETA.PASO_KCAL} kcal.`}</li>
           <li>Mantén la proteína fija. Ajusta las calorías con los carbohidratos y, después, con la grasa.</li>
-          <li>Mide tu cintura cada 2 semanas y anótala en Progreso: si baja el peso pero no la cintura, revisa qué tan exacta es la dieta.</li></ul></details>
+          <li>Mide tu cintura cada 2 semanas y anótala en Progreso: si baja el peso pero no la cintura, revisa qué tan exacta es la dieta.</li></ul></details>`}
         <details id="d-calculo"><summary>Cómo se calculó</summary><ul>
-          <li>Gasto en reposo: <b>${n0(m.bmr)} kcal</b> (${m.bmrMethod === 'KATCH' ? 'Katch-McArdle sobre masa magra' : 'Mifflin-St Jeor'}) ${cite(m.bmrMethod)}. Mifflin: ${n0(m.bmrMifflin)} · Katch: ${n0(m.bmrKatch)}.</li>
+          <li>Gasto en reposo: <b>${n0(m.bmr)} kcal</b> (${m.bmrMethod === 'KATCH' ? 'Katch-McArdle sobre masa magra' : 'Mifflin-St Jeor'}) ${cite(m.bmrMethod)}. ${m.bmrKatch == null ? '' : `Mifflin: ${n0(m.bmrMifflin)} · Katch: ${n0(m.bmrKatch)}.`}</li>
           <li>Gasto total: ${n0(m.bmr)} × ${n2(m.activityFactor)} (${esc(m.activityLabel)}) = <b>${n0(m.tdee)} kcal</b>.</li>
-          <li>${p.goal === 'cut' ? `Ritmo de pérdida: ${n2(t.ratePct)} % del peso por semana (${n0(t.rateKg * 1000)} g), un déficit de ${n0(-n.delta)} kcal al día ${cite('HELMS_NUT')}.` : p.goal === 'bulk' ? `Superávit de ${n0(n.delta)} kcal al día para subir cerca de ${n2(t.ratePct)} % del peso por semana ${cite('IRAKI')}.` : 'Calorías de mantenimiento. Para ganar músculo y perder grasa a la vez hacen falta proteína alta y subir de peso en tus ejercicios.'}</li>
+          <li>${t && t.sinDeficit ? 'Tu gasto ya está en el mínimo de la app, así que no hay déficit.' : p.goal === 'cut' ? `Ritmo de pérdida: ${n2(t.ratePct)} % del peso por semana (${n0(t.rateKg * 1000)} g), un déficit de ${n0(-n.delta)} kcal al día ${cite('HELMS_NUT')}.` : p.goal === 'bulk' ? `Superávit de ${n0(n.delta)} kcal al día${t ? ` para subir cerca de ${n2(t.ratePct)} % del peso por semana` : ''} ${cite('IRAKI')}.` : !t ? 'Comes lo que gastas.' : 'Calorías de mantenimiento. Para ganar músculo y perder grasa a la vez hacen falta proteína alta y subir de peso en tus ejercicios.'}</li>
           <li>Proteína: ${esc(n.proteinRule)}.</li></ul>
           <p class="src">Fuentes: ${cite(n.sources)}</p></details>
       </div>`;
@@ -479,7 +491,7 @@
       </div>` : ''}
       <div class="card">
         <h3>Cuánto falta</h3>
-        ${p.goal === 'maintain' ? '<p>Fase de mantenimiento: vuelve a medirte cada 4 semanas.</p>' : `
+        ${p.goal === 'maintain' ? '<p>Fase de mantenimiento: vuelve a medirte cada 4 semanas.</p>' : t.sinDeficit ? '<p>Tu gasto ya está en el mínimo de calorías de la app, así que no hay déficit ni fecha estimada. Para bajar de peso, consulta a un nutricionista.</p>' : `
         <ul>
           <li>Ritmo: ${n2(t.ratePct)} % del peso por semana (${n0(t.rateKg * 1000)} g).</li>
           <li>Duración estimada: <b>${n0(t.weeksNeeded)} semanas</b> → ${fmtDate(t.estimatedDate)}.</li>
@@ -508,7 +520,7 @@
     const n = plan.nutrition, t = plan.targets;
     const text = `Training Agent · ${plan.input.name}\n${t.division.label} · ${plan.input.goal}\n` +
       `Calorías: ${n.calories} kcal (P ${n.protein} g · C ${n.carbs} g · G ${n.fat} g)\n` +
-      `Grasa ${Math.round(plan.metrics.bodyFat * 10) / 10} % → ${t.targetBf} % · Peso ${plan.input.weightKg} → ${Math.round(t.targetWeight * 10) / 10} kg en ~${Math.round(t.weeksNeeded)} semanas\n` +
+      `Grasa ${Math.round(plan.metrics.bodyFat * 10) / 10} % → ${t.targetBf} % · Peso ${plan.input.weightKg} → ${Math.round(t.targetWeight * 10) / 10} kg${t.sinDeficit ? '' : ` en ~${Math.round(t.weeksNeeded)} semanas`}\n` +
       `Entreno: ${profile.planGuardado.plan.sesiones.length} días/semana`;
     if (navigator.share) navigator.share({ title: 'Plan Training Agent', text }).catch(() => {});
     else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast('Resumen copiado'));
@@ -529,14 +541,14 @@
     }
     const fmtKg = v => v == null ? '—' : `${v > 0 ? '+' : ''}${n1(v)} kg`;
     const fmtRate = v => v == null ? '—' : `${v > 0 ? '+' : ''}${n2(v)} kg/sem`;
-    const previstoLabel = plan.input.goal === 'maintain' ? 'previsto 0' : `previsto ${plan.input.goal === 'cut' ? '−' : '+'}${n2(Math.abs(t.rateKg))} kg/sem`;
+    const previstoLabel = !t ? '' : plan.input.goal === 'maintain' || t.sinDeficit ? 'previsto 0' : `previsto ${plan.input.goal === 'cut' ? '−' : '+'}${n2(Math.abs(t.rateKg))} kg/sem`;
     return `<div class="grid">
       <div class="stat"><div class="v">${avg7 != null ? n1(avg7) + ' kg' : '—'}</div><div class="l">peso actual</div><div class="s">promedio 7 días</div></div>
       <div class="stat"><div class="v">${fmtKg(totalChange)}</div><div class="l">cambio desde el inicio</div></div>
       <div class="stat"><div class="v">${fmtRate(realRate)}</div><div class="l">ritmo real</div><div class="s">${previstoLabel}</div></div>
-      <div class="stat"><div class="v">${plan.input.goal === 'maintain' ? '—' : n0(t.weeksNeeded) + ' sem'}</div><div class="l">estimado al objetivo</div></div>
+      ${t ? `<div class="stat"><div class="v">${plan.input.goal === 'maintain' || t.sinDeficit ? '—' : n0(t.weeksNeeded) + ' sem'}</div><div class="l">estimado al objetivo</div></div>` : ''}
     </div>
-    <p class="help" id="promedios-semanales">${realRate == null
+    <p class="help" id="promedios-semanales">${realRate == null && !t ? '' : realRate == null
     ? `Para medir tu ritmo hacen falta ${PESO.PESAJES_POR_SEMANA} pesajes por semana, ${PESO.SEMANAS_MINIMAS} semanas.`
     : `Promedios semanales: ${tendencia.semanas.map(s => n1(s.promedio)).join(' → ')} kg. El ritmo real sale de aquí, no de un día suelto.`}</p>`;
   }
@@ -563,18 +575,18 @@
             <div><label for="log-peso">Peso (kg)</label><input id="log-peso" name="weightKg" type="number" step="0.1" inputmode="decimal" placeholder="En ayunas" required></div>
             <div><label for="log-cintura">Cintura (cm)</label><input id="log-cintura" name="waistCm" type="number" step="0.5" inputmode="decimal" placeholder="Opcional"></div>
           </div>
-          <details><summary>Fecha, grasa, cuello, cadera y notas</summary>
+          <details><summary>Fecha${plan.metrics.bodyFat == null ? '' : ', grasa'}, cuello, cadera y notas</summary>
             <div class="row2">
               <div><label for="log-fecha">Fecha</label><input id="log-fecha" name="date" type="date" value="${todayIso()}" required></div>
-              <div><label for="log-grasa">Grasa (%)</label><input id="log-grasa" name="bodyFatPct" type="number" step="0.1" inputmode="decimal"></div>
+              ${plan.metrics.bodyFat == null ? '' : '<div><label for="log-grasa">Grasa (%)</label><input id="log-grasa" name="bodyFatPct" type="number" step="0.1" inputmode="decimal"></div>'}
               <div><label for="log-cuello">Cuello (cm)</label><input id="log-cuello" name="neckCm" type="number" step="0.5" inputmode="decimal"></div>
               <div><label for="log-cadera">Cadera (cm)</label><input id="log-cadera" name="hipCm" type="number" step="0.5" inputmode="decimal"></div>
             </div>
             <label for="log-notas">Notas</label><input id="log-notas" name="notes" placeholder="Energía, fuerza, sueño…"></details>
           <button class="gran med" type="submit">Guardar medidas</button>
         </form>
-        ${log.length ? `<details id="d-medidas"><summary>Medidas anotadas (${log.length})</summary><table><tr><th>Fecha</th><th class="num">Peso</th><th class="num">Grasa</th><th class="num">Cintura</th><th></th></tr>
-        ${log.slice().reverse().map((e, i) => `<tr><td>${fmtDate(e.date)}<br><small>${esc(e.notes || '')}</small></td><td class="num">${n1(e.weightKg)} kg</td><td class="num">${e.bodyFatPct ? n1(e.bodyFatPct) + ' %' : '—'}</td><td class="num">${e.waistCm ? n1(e.waistCm) : '—'}</td><td class="num"><button class="btn btn-ghost" data-del="${log.length - 1 - i}" title="Eliminar" aria-label="Eliminar medición">✕</button></td></tr>`).join('')}</table></details>
+        ${log.length ? `<details id="d-medidas"><summary>Medidas anotadas (${log.length})</summary><table><tr><th>Fecha</th><th class="num">Peso</th>${plan.metrics.bodyFat == null ? '' : '<th class="num">Grasa</th>'}<th class="num">Cintura</th><th></th></tr>
+        ${log.slice().reverse().map((e, i) => `<tr><td>${fmtDate(e.date)}<br><small>${esc(e.notes || '')}</small></td><td class="num">${n1(e.weightKg)} kg</td>${plan.metrics.bodyFat == null ? '' : `<td class="num">${e.bodyFatPct ? n1(e.bodyFatPct) + ' %' : '—'}</td>`}<td class="num">${e.waistCm ? n1(e.waistCm) : '—'}</td><td class="num"><button class="btn btn-ghost" data-del="${log.length - 1 - i}" title="Eliminar" aria-label="Eliminar medición">✕</button></td></tr>`).join('')}</table></details>
         <div class="btn-row"><button class="btn" id="btn-apply">Usar la última medida y recalcular el plan</button></div>` : ''}
       </div>`;
     // Volver a pintar no cierra la lista que se estaba usando.
@@ -598,7 +610,7 @@
     montarNucleo('progreso', null, $('#progreso-variante'));
     const apply = $('#btn-apply');
     if (apply) apply.onclick = async () => {
-      const ok = await confirmModal('Esto recalcula calorías y proteína del plan. ¿Continuar?', { confirmLabel: 'Recalcular', cancelLabel: 'Cancelar' });
+      const ok = await confirmModal(plan.nutrition ? 'Esto recalcula calorías y proteína del plan. ¿Continuar?' : 'Esto actualiza las medidas de tu perfil. ¿Continuar?', { confirmLabel: 'Recalcular', cancelLabel: 'Cancelar' });
       if (!ok) return;
       const last = log[log.length - 1], antes = Object.assign({}, p.data);
       p.data.weightKg = last.weightKg;
@@ -612,6 +624,8 @@
   }
 
   function rateLabel(plan) {
+    if (!plan.targets) return ''; // DEC-061: sin metas de peso
+    if (plan.targets.sinDeficit) return 'Sin déficit: tu gasto ya está en el mínimo de la app.';
     if (plan.input.goal === 'maintain') return 'Mantenimiento: sin ritmo de cambio de peso proyectado.';
     const sign = plan.input.goal === 'cut' ? '−' : '+';
     return `Ritmo previsto: ${sign}${n2(Math.abs(plan.targets.rateKg))} kg/semana · objetivo ${n1(plan.targets.targetWeight)} kg.`;
@@ -619,12 +633,12 @@
 
   function weightChart(log, plan) {
     const W = 340, H = 180, L = 40, R = 10, T = 10, B = 24;
-    if (log.length < 2) return `<p class="muted">Registra tu peso 3-4 veces por semana, en ayunas, para ver la tendencia.</p>`;
-    const target = plan.targets.targetWeight;
+    if (log.length < 2) return !plan.targets ? '' : `<p class="muted">Registra tu peso 3-4 veces por semana, en ayunas, para ver la tendencia.</p>`;
+    const t = plan.targets, target = t && t.targetWeight; // DEC-061: sin metas, solo la línea de lo registrado
     const xs = log.map(e => new Date(e.date + 'T00:00:00').getTime());
     const ys = log.map(e => e.weightKg);
-    const projecting = plan.input.goal !== 'maintain';
-    const estDate = new Date(plan.targets.estimatedDate + 'T00:00:00').getTime();
+    const projecting = !!t && !t.sinDeficit && plan.input.goal !== 'maintain';
+    const estDate = projecting ? new Date(t.estimatedDate + 'T00:00:00').getTime() : null;
     const x0 = Math.min(...xs), x1 = Math.max(...xs, x0 + 7 * 86400000, projecting ? estDate : x0);
     const yVals = projecting ? [...ys, target] : ys;
     const yMin = Math.min(...yVals) - 1, yMax = Math.max(...yVals) + 1;
@@ -656,7 +670,7 @@
     const ticks = [yMin + 1, (yMin + yMax) / 2, yMax - 1].map(v => `<text x="${L - 4}" y="${Y(v) + 3}" text-anchor="end">${n1(v)}</text>`).join('');
     return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución del peso">
       <line class="axis" x1="${L}" y1="${T}" x2="${L}" y2="${H - B}"/><line class="axis" x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}"/>
-      <line class="target" x1="${L}" y1="${Y(target)}" x2="${W - R}" y2="${Y(target)}"/>
+      ${t ? `<line class="target" x1="${L}" y1="${Y(target)}" x2="${W - R}" y2="${Y(target)}"/>` : ''}
       ${projection}
       ${ticks}<path class="line" pathLength="100" d="${mainPath}"/>${dotsHtml}
       <text x="${L}" y="${H - 6}">${fmtDate(log[0].date)}</text><text x="${W - R}" y="${H - 6}" text-anchor="end">${fmtDate(log[log.length - 1].date)}</text>
@@ -673,7 +687,8 @@
           <li>Los rangos de grasa "en tarima" por división son estimaciones basadas en estudios de caso y no un criterio oficial de la IFBB.</li>
           <li>La tabla de peso de Classic Physique es la de 2023 y puede haber cambiado: revísala en el reglamento vigente.</li>
           <li>Las ecuaciones de gasto energético tienen un error individual de ±10 %: mandan la báscula y el ajuste semanal.</li>
-          <li>Son reglas de seguridad propias de la app el límite de déficit al 30 % y no bajar del gasto en reposo.</li>
+          <li>Son reglas de seguridad propias de la app el límite de déficit al 30 %, no bajar del gasto en reposo ni de 1200 kcal, y no quitarle calorías a un menor de 18 años.</li>
+          <li>No arma dieta con diabetes, enfermedad renal, embarazo, lactancia o un trastorno alimentario: solo lo sabe si lo marcas en Salud.</li>
           <li>La app no sustituye a un médico, un nutricionista ni un entrenador certificado.</li></ul></details>`;
   }
 

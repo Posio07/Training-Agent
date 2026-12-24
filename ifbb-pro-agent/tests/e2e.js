@@ -71,6 +71,8 @@ const { salir, anotarDolor, irAEjercicio, abrir } = require('./e2e-comun.js');
   await page.waitForSelector('#session-mode-root', { state: 'detached' });
   await page.waitForSelector('#entreno');
   // Con el Día 1 registrado (aunque haya terminado temprano), "Siguiente" pasa al Día 2.
+  // El plan se vuelve a pintar justo después de cerrar la sesión: se espera a que cambie antes de leerlo (si no cambia, falla la comprobación).
+  await page.waitForFunction(() => /medias/.test(document.querySelector('[data-toggle-day="0"]').textContent), null, { timeout: 5000 }).catch(() => {});
   const tagsDespues = await page.$$eval('[data-toggle-day]', els => els.map(e => e.dataset.toggleDay + ':' + e.querySelector('span').textContent.trim()).filter(t => /Siguiente|medias|Hecho/.test(t)));
   if (tagsDespues.join() !== '0:A medias,1:Siguiente') throw new Error('tras registrar el Día 1 a medias, debía quedar marcado y "Siguiente" pasar al Día 2: ' + tagsDespues.join());
   // Elegir otro día a mano: se abre el Día 1 y se empieza ese (la segunda sesión necesita el mismo ejercicio).

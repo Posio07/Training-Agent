@@ -42,9 +42,10 @@
       const sexo = q('#sex'), division = q('#division');
       const divisiones = Object.values(K.DIVISIONS);
       const opciones = (lista, val) => lista.map(x => `<option value="${esc(x.id)}" ${x.id === val ? 'selected' : ''}>${esc(x.label)}</option>`).join('');
+      const edad = q('input[name="age"]'), esMenor = () => Number(edad.value) > 0 && Number(edad.value) < 18; // DEC-061
       const ayuda = () => {
         const dv = K.DIVISIONS[division.value];
-        q('#division-help').textContent = dv ? `${dv.judging} Grasa en tarima estimada: ${dv.stageBf[0]}-${dv.stageBf[1]} %.` : '';
+        q('#division-help').textContent = dv ? dv.judging + (esMenor() ? '' : ` Grasa en tarima estimada: ${dv.stageBf[0]}-${dv.stageBf[1]} %.`) : '';
         q('#classic-wrap').hidden = division.value !== 'classic_m';
       };
       sexo.onchange = () => {
@@ -52,7 +53,14 @@
         division.innerHTML = opciones(divisiones.filter(x => x.sex === sexo.value), K.DIVISIONS[actual] && K.DIVISIONS[actual].sex === sexo.value ? actual : (sexo.value === 'M' ? 'classic_m' : 'bikini_w'));
         ayuda();
       };
-      division.onchange = ayuda; ayuda();
+      // DEC-061: a un menor no se le pide el % de grasa ni una meta de grasa; la pregunta de embarazo es solo para mujeres.
+      const porPersona = () => {
+        const menor = esMenor();
+        raiz.querySelectorAll('[data-solo-adulto]').forEach(el => { el.hidden = menor; });
+        q('#nota-menor').hidden = !menor; q('#pregunta-embarazo').hidden = sexo.value !== 'F'; ayuda();
+      };
+      edad.oninput = porPersona; sexo.addEventListener('change', porPersona); porPersona();
+      division.onchange = ayuda;
       q('#plateUnit').onchange = () => { const u = q('#plateUnit').value; q('#barWeight').placeholder = u === 'lb' ? '45' : '20'; q('#plates-wrap').innerHTML = PERFIL.platesCheckboxes(u, null); };
       raiz.querySelectorAll('.injury-toggle').forEach(cb => cb.onchange = () => { cb.closest('.injury-zone').querySelector('.injury-sub').style.display = cb.checked ? 'flex' : 'none'; });
       // El tiempo por día solo muestra tantos días como tenga el split elegido.
@@ -61,7 +69,7 @@
       const borrar = q('#btn-clear-health');
       if (borrar) borrar.onclick = async () => {
         if (!(await ctx.confirmar('¿Borrar todos los datos de salud de este perfil? No afecta el resto de los datos.'))) return;
-        editando.data.health = { screening: { regularExercise: false, cvMetabolicRenal: false, symptoms: false, medicalClearance: false }, diabetes: { type: 'none', medication: false }, injuries: [] };
+        editando.data.health = { screening: { regularExercise: false, cvMetabolicRenal: false, symptoms: false, medicalClearance: false }, diabetes: { type: 'none', medication: false }, diet: { renal: false, pregnancy: false, eatingDisorder: false }, injuries: [] };
         editando.updatedAt = ctx.ahora(); guardar(); ctx.aviso('Datos de salud borrados'); renderPerfil();
       };
       q('#btn-cancel').onclick = () => ir(alm.profiles.length ? 'plan' : 'perfil');

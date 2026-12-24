@@ -24,6 +24,7 @@ node ifbb-pro-agent/tests/e2e-progresion.js           # sugerencia de carga: sin
 node ifbb-pro-agent/tests/e2e-descarga.js             # aviso de descarga: recomienda y no cambia el plan (DEC-057)
 node ifbb-pro-agent/tests/e2e-peso.js                 # ritmo de peso con promedios semanales (DEC-055)
 node ifbb-pro-agent/tests/e2e-dieta.js                # dieta que se ajusta: propone y espera confirmación (DEC-056)
+node ifbb-pro-agent/tests/e2e-dieta-segura.js         # menores, piso de 1200 kcal y condiciones sin dieta (DEC-061)
 node ifbb-pro-agent/tests/e2e-agua.js                 # tarjeta de agua (DEC-019)
 node ifbb-pro-agent/tests/e2e-import.js               # export → import con entrenamiento (B-001)
 node ifbb-pro-agent/tests/e2e-telefono.js             # uso en el teléfono: fecha local, posición de la sesión y borrado con confirmación (DEC-041 y DEC-042)
