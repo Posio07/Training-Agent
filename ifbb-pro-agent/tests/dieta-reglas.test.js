@@ -39,10 +39,11 @@ test('DEC-066: el aviso de déficit alto solo manda al ritmo suave si con él el
 });
 
 test('DEC-066: cambiar de ritmo reinicia la cuenta de pesajes desde 100 kcal de cambio (DEC-056) y conserva el ajuste', () => {
-  const A = require('../js/ajusteDieta.js'), desde = (weightKg, activity) => {
-    const antes = Object.assign({}, BASE, { weightKg, heightCm: 165, activity }), perfil = { data: Object.assign({}, antes, { ritmo: 'suave' }), log: [], ajusteDieta: { kcal: -100, desde: '2026-11-01' } };
+  const A = require('../js/ajusteDieta.js'), desde = (weightKg, heightCm, kcal) => {
+    const antes = Object.assign({}, BASE, { weightKg, heightCm, activity: 'veryhigh' }), perfil = { data: Object.assign({}, antes, { ritmo: 'suave' }), log: [], ajusteDieta: { kcal: -100, desde: '2026-11-01' } };
+    assert.ok(Math.abs(E.buildPlan(perfil.data, HOY, -100).nutrition.calories - E.buildPlan(antes, HOY, -100).nutrition.calories - kcal) <= 1, `cambia ${kcal}`);
     A.alCambiarDatos(perfil, antes, HOY); return [perfil.ajusteDieta.desde, perfil.ajusteDieta.kcal]; };
-  assert.deepEqual(desde(60, 'veryhigh'), [HOY, -100], '132 kcal'); assert.deepEqual(desde(40, 'veryhigh'), ['2026-11-01', -100], '88 kcal');
+  assert.deepEqual(desde(60, 165, 132), [HOY, -100]); assert.deepEqual(desde(40, 145, 88), ['2026-11-01', -100]);
 });
 
 test('DEC-066: el ritmo se guarda desde el formulario y viaja en el export', () => {
