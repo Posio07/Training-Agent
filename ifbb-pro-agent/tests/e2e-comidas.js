@@ -15,13 +15,16 @@ const { abrir, perfil, leer } = require('./e2e-comun.js');
   await agregar(0, 'huevo', 'huevo', 150); await agregar(0, 'avena', 'avena_seca'); await agregar(1, 'arroz', 'arroz_blanco', 235); await agregar(1, 'pechuga de pollo', 'pollo_pechuga', 200);
   assert.deepEqual((await mio()).platos[1], [{ id: 'arroz_blanco', g: 235 }, { id: 'pollo_pechuga', g: 200 }]);
   assert.ok(Math.abs(await num('#comidas-kcal') - (155 * 1.5 + 379 * 0.81 + 130 * 2.35 + 330)) < 15, await page.textContent('#comidas-kcal'));
+  // Total del día (DEC-068): también carbohidratos y grasa, sumados de lo que hay en la lista.
+  const dia = await page.evaluate(() => { const C = window.COMIDAS || COMIDAS; return C.sumar([{ id: 'huevo', g: 150 }, { id: 'avena_seca', g: 81 }, { id: 'arroz_blanco', g: 235 }, { id: 'pollo_pechuga', g: 200 }]); });
+  assert.ok(Math.abs(await num('#comidas-carb') - dia.carbohidrato) <= 1 && Math.abs(await num('#comidas-grasa') - dia.grasa) <= 1); assert.match(await page.textContent('#comidas'), /de \d+ g de carbohidratos.*de \d+ g de grasa/s);
   assert.match(await page.textContent('#comidas'), /cambia una de estas proteínas por pescado/); await foto(page, 'comidas', true);
 
   // Medidas caseras (DEC-065): se ven en la lista, y el contador y los gramos se mueven juntos.
   assert.match(await page.textContent('[data-item="0,0"]'), /3 huevos · 150 g/); assert.match(await page.textContent('[data-item="1,0"]'), /cerca de 1½ tazas/);
   await page.click('[data-item="0,0"]'); assert.equal(await page.textContent('#medida'), '3 huevos'); await page.click('.hoja [data-mover="1"]'); assert.equal(await page.inputValue('#gramos'), '175'); assert.equal(await page.textContent('#medida'), '3½ huevos'); await page.waitForTimeout(400); await foto(page, 'medida');
   await page.fill('#gramos', '100'); assert.equal(await page.textContent('#medida'), '2 huevos'); await page.click('.hoja [data-mover="-1"]'); await page.click('.hoja button[type=submit]'); assert.equal((await mio()).platos[0][0].g, 75); await page.click('[data-item="0,0"]'); await page.fill('#gramos', '150'); await page.click('.hoja button[type=submit]');
-  assert.ok(await page.evaluate(async () => { const f = getComputedStyle(document.querySelector('.ali')).backgroundImage, i = new Image(); i.src = f.slice(5, -2); await i.decode(); return i.naturalWidth === 864 && i.naturalHeight === 720; }), 'el dibujo carga');
+  assert.ok(await page.evaluate(async () => { const f = getComputedStyle(document.querySelector('.ali')).backgroundImage, i = new Image(); i.src = f.slice(5, -2); await i.decode(); return i.naturalWidth === 864 && i.naturalHeight === 2016; }), 'el dibujo carga');
   // Copiar una comida y repetir lo que ya usa.
   await page.click('[data-copiar="2"]'); await page.waitForTimeout(400); await foto(page, 'copiar'); await page.click('.hoja [data-de="0"]'); assert.deepEqual((await mio()).platos[2], (await mio()).platos[0]); assert.equal(await page.locator('[data-copiar="2"]').count(), 0);
   for (let i = 0; i < 2; i++) { await page.click('[data-item="2,0"]'); await page.click('#quitar-item'); }

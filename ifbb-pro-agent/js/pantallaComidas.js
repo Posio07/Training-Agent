@@ -30,8 +30,10 @@
     const pescado = todo.length && !todo.some(C.esPescado) && !al.marcadas.includes('pescado') ? `<p class="help">Dos días por semana, cambia una de estas proteínas por pescado que no sea frito. ${ctx.cite('AHA_2021')}</p>` : '';
     return `<div class="card" id="comidas"><h3>Tus comidas</h3>
       <p class="help">Arma aquí un día normal. Se queda guardado hasta que lo cambies.</p>
-      ${todo.length ? `<div class="macros macros-2"><div><b class="cifra" id="comidas-kcal">${n0(t.kcal)}</b><span>de ${n0(n.calories)} kcal</span></div><div><b class="cifra" id="comidas-prot">${n0(t.proteina)} g</b><span>de ${n.protein} g de proteína</span></div></div>
-      <p class="fuerte" id="comidas-falta">${falta >= C.FALTA_MINIMA ? `Te faltan unos ${n0(falta)} g de proteína. Al agregar un alimento te propongo con qué.` : 'Tu proteína del día está cubierta.'}</p>` : ''}
+      ${todo.length ? `<div class="macros macros-2"><div><b class="cifra" id="comidas-kcal">${n0(t.kcal)}</b><span>de ${n0(n.calories)} kcal</span></div><div><b class="cifra" id="comidas-prot">${n0(t.proteina)} g</b><span>de ${n.protein} g de proteína</span></div>
+      <div><b class="cifra" id="comidas-carb">${n0(t.carbohidrato)} g</b><span>de ${n.carbs} g de carbohidratos</span></div><div><b class="cifra" id="comidas-grasa">${n0(t.grasa)} g</b><span>de ${n.fat} g de grasa</span></div></div>
+      <p class="fuerte" id="comidas-falta">${falta >= C.FALTA_MINIMA ? `Te faltan unos ${n0(falta)} g de proteína. Al agregar un alimento te propongo con qué.` : 'Tu proteína del día está cubierta.'}</p>
+      <p class="help">Los carbohidratos y la grasa son una guía: lo que manda son las calorías y la proteína.</p>` : ''}
       ${bloques}${pescado}
       <p class="help">Las cifras son promedios de USDA: tu plato real cambia un poco. ${ctx.cite('USDA_SR')}</p></div>
       ${htmlAlergias(p, ctx, abiertas, true)}`;
