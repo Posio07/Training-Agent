@@ -17,6 +17,16 @@ const { abrir, perfil, leer } = require('./e2e-comun.js');
   assert.ok(Math.abs(await num('#comidas-kcal') - (155 * 1.5 + 379 * 0.81 + 130 * 2.35 + 330)) < 15, await page.textContent('#comidas-kcal'));
   assert.match(await page.textContent('#comidas'), /cambia una de estas proteínas por pescado/); await foto(page, 'comidas', true);
 
+  // Medidas caseras (DEC-065): se ven en la lista, y el contador y los gramos se mueven juntos.
+  assert.match(await page.textContent('[data-item="0,0"]'), /3 huevos · 150 g/); assert.match(await page.textContent('[data-item="1,0"]'), /cerca de 1½ tazas/);
+  await page.click('[data-item="0,0"]'); assert.equal(await page.textContent('#medida'), '3 huevos'); await page.click('.hoja [data-mover="1"]'); assert.equal(await page.inputValue('#gramos'), '175'); assert.equal(await page.textContent('#medida'), '3½ huevos'); await page.waitForTimeout(400); await foto(page, 'medida');
+  await page.fill('#gramos', '100'); assert.equal(await page.textContent('#medida'), '2 huevos'); await page.click('.hoja [data-mover="-1"]'); await page.click('.hoja button[type=submit]'); assert.equal((await mio()).platos[0][0].g, 75); await page.click('[data-item="0,0"]'); await page.fill('#gramos', '150'); await page.click('.hoja button[type=submit]');
+  assert.ok(await page.evaluate(async () => { const f = getComputedStyle(document.querySelector('.ali')).backgroundImage, i = new Image(); i.src = f.slice(5, -2); await i.decode(); return i.naturalWidth === 864 && i.naturalHeight === 720; }), 'el dibujo carga');
+  // Copiar una comida y repetir lo que ya usa.
+  await page.click('[data-copiar="2"]'); await page.waitForTimeout(400); await foto(page, 'copiar'); await page.click('.hoja [data-de="0"]'); assert.deepEqual((await mio()).platos[2], (await mio()).platos[0]); assert.equal(await page.locator('[data-copiar="2"]').count(), 0);
+  for (let i = 0; i < 2; i++) { await page.click('[data-item="2,0"]'); await page.click('#quitar-item'); }
+  await page.click('[data-agregar="2"]'); assert.match(await page.textContent('#resultados'), /Los que ya usas/); await page.click('#resultados [data-op=arroz_blanco]'); assert.equal(await page.inputValue('#gramos'), '235'); await page.click('[data-cerrar]');
+
   // Cambiar la pechuga: misma proteína y otra cifra de calorías.
   const prot = await num('#comidas-prot'); await page.click('[data-item="1,1"]'); await page.waitForTimeout(400); await foto(page, 'cambiar');
   await page.click('.hoja [data-op=corvina]'); assert.ok(Math.abs(await num('#comidas-prot') - prot) <= 1); assert.doesNotMatch(await page.textContent('#comidas'), /por pescado que no/);
@@ -28,6 +38,7 @@ const { abrir, perfil, leer } = require('./e2e-comun.js');
   assert.match(await page.textContent('[data-item="1,1"]'), /Tiene pescado/); assert.match(await page.textContent('[data-item="0,0"]'), /Tiene huevo/); assert.match(await page.textContent('[data-item="0,1"]'), /Revisa la etiqueta/);
   assert.equal(await page.getByText('Qué alimentos elegir').count(), 0, 'la guía general no conoce las alergias'); await foto(page, 'alergias', true);
   await page.click('[data-agregar="2"]'); await page.fill('#buscar-alimento', 'atun'); assert.equal(await page.locator('#resultados [data-op]').count(), 0);
+  await page.click('[data-cerrar]'); await page.click('[data-copiar="2"]'); assert.match(await page.textContent('.hoja [data-sin="0"]'), /porque tiene algo que marcaste o lo quitaste: Huevo duroNo se copia sin revisarlo. Agrégalo a mano: Avena/); (await page.locator('.hoja small').allTextContents()).filter(t => /a mano/.test(t)).forEach(t => assert.doesNotMatch(t, /Huevo|Corvina/, 'nunca invita a agregar lo que tiene su alérgeno')); await page.waitForTimeout(400); await foto(page, 'copiar-alergia'); await page.click('[data-cerrar]'); await page.click('[data-agregar="2"]'); await page.fill('#buscar-alimento', ''); assert.match(await page.textContent('#resultados [data-op=avena_seca]'), /revisa la etiqueta/, '«Los que ya usas» avisa antes'); assert.equal(await page.locator('#resultados [data-op=huevo]').count(), 0);
   // Un producto con etiqueta no entra sin confirmar.
   await page.fill('#buscar-alimento', 'chocolate'); await page.click('#resultados [data-op=chocolate_oscuro]'); await page.click('#modal-cancel'); assert.equal(await page.locator('#gramos').count(), 0);
   // Escape responde que no y deja la hoja abierta.

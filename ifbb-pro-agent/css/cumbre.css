@@ -342,3 +342,13 @@ button.franja { cursor: pointer; }
 #resultados { margin-top: var(--esp-4); }
 #alergias label[for="quitar-otro"], #alergias label[for="celiaquia"] { display: block; margin: var(--esp-4) 0 var(--esp-2); }
 #alergias .alert { margin-top: var(--esp-4); }
+/* Dibujos de los alimentos y medidas caseras (DEC-065). */
+.ali { flex: none; width: 46px; height: 46px; margin: 0 0 0 calc(-1 * var(--esp-1)); background: url(../iconos/alimentos.webp) 0 0 / 600% 500% no-repeat; }
+.comida-item .ali + span { flex: 1; min-width: 0; }
+.comida .btn + .btn { margin-top: var(--esp-2); }
+div.comida-item { background: none; border: 1px solid var(--linea); cursor: default; }
+.con-ali { display: flex; align-items: center; gap: var(--esp-3); }
+.con-ali .ali { width: 76px; height: 76px; }
+.contador { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); margin: var(--esp-4) 0; padding: var(--esp-2); border-radius: var(--radio-m); background: var(--superficie-2); }
+.contador button { appearance: none; flex: none; width: 56px; height: 56px; border: 0; border-radius: var(--radio-m); background: var(--superficie); color: var(--texto); font: inherit; font-size: 1.7rem; cursor: pointer; }
+.contador output { flex: 1; text-align: center; font-size: 1.15rem; font-weight: 700; }
