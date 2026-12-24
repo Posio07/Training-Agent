@@ -37,7 +37,13 @@ test('gluten y alérgenos: ningún alimento con trigo, leche, huevo, soya o man�
   ['avena_seca', 'avena_cocida', 'corn_flakes', 'jamon', 'salchicha_res'].forEach(id => assert.equal(de(id).gluten, 'revisar', id));
 });
 
+test('lo que cambia según la marca queda como posible, nunca como libre', () => {
+  const puede = (id, x) => assert.ok(de(id).posibles.includes(x), `${id}: falta ${x}`);
+  [['chocolate_oscuro', 'leche'], ['chocolate_oscuro', 'mani'], ['pan_sin_gluten', 'huevo'], ['helado', 'huevo'], ['jamon', 'leche'], ['almendra', 'mani'], ['mani', 'nueces'], ['avena_seca', 'trigo']].forEach(([id, x]) => puede(id, x));
+  A.filter(a => a.grupo === 'platos' || /^(Pan|Bagel|Galletas)\b/.test(a.nombre)).forEach(a => assert.ok(a.revisarEtiqueta && a.posibles.length, a.nombre));
+});
+
 test('la validación detecta los errores que importan', () => {
   const roto = cambios => { const f = csv(); Object.assign(f[0], cambios); return B.validar(f, usda()).length; };
-  [{ grupo: 'x' }, { gluten: 'quizas' }, { alergenos: 'polvo' }, { alergenos: 'trigo' }, { gluten: 'revisar' }, { porcionG: '87' }, { fdcId: '1' }, { nombre: csv()[1].nombre }, { id: csv()[1].id }].forEach(c => assert.ok(roto(c) > 0, JSON.stringify(c)));
+  [{ grupo: 'x' }, { gluten: 'quizas' }, { alergenos: 'polvo' }, { alergenos: 'trigo' }, { gluten: 'revisar' }, { posibles: 'soya' }, { posibles: 'polvo', revisarEtiqueta: '1' }, { posibles: 'trigo', revisarEtiqueta: '1' }, { alergenos: 'leche', posibles: 'leche', revisarEtiqueta: '1' }, { porcionG: '87' }, { fdcId: '1' }, { nombre: csv()[1].nombre }, { id: csv()[1].id }].forEach(c => assert.ok(roto(c) > 0, JSON.stringify(c)));
 });

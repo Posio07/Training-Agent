@@ -12,7 +12,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const COLUMNAS = ['id', 'fdcId', 'nombre', 'otrosNombres', 'grupo', 'estado', 'gluten', 'alergenos', 'revisarEtiqueta', 'porcion', 'porcionG'];
+const COLUMNAS = ['id', 'fdcId', 'nombre', 'otrosNombres', 'grupo', 'estado', 'gluten', 'alergenos', 'posibles', 'revisarEtiqueta', 'porcion', 'porcionG'];
 const COLUMNAS_USDA = ['fdcId', 'descripcion', 'kcal', 'proteina', 'carbohidrato', 'grasa', 'fibra', 'porcionesUsda'];
 const GRUPOS = ['carnes', 'pescados', 'huevos', 'lacteos', 'granos', 'tuberculos', 'legumbres', 'frutas', 'verduras', 'grasas', 'extras', 'platos'];
 const ESTADOS = ['crudo', 'cocido', 'listo'];
@@ -63,6 +63,9 @@ function validar(alimentos, usda) {
     if (!['0', '1'].includes(a.revisarEtiqueta)) mal('revisarEtiqueta debe ser 0 o 1');
     const al = a.alergenos ? a.alergenos.split(';') : []; al.filter(x => !ALERGENOS.includes(x)).forEach(x => mal(`alérgeno «${x}»`));
     if (al.includes('trigo') && a.gluten !== 'si') mal('tiene trigo y no dice gluten «si»');
+    const pos = a.posibles ? a.posibles.split(';') : []; pos.filter(x => !ALERGENOS.includes(x) || al.includes(x)).forEach(x => mal(`alérgeno posible «${x}» desconocido o ya marcado como seguro`));
+    if (pos.length && a.revisarEtiqueta !== '1') mal('tiene alérgenos posibles sin revisarEtiqueta');
+    if (pos.includes('trigo') && a.gluten === 'no') mal('puede tener trigo y dice gluten «no»');
     if (a.gluten === 'revisar' && a.revisarEtiqueta !== '1') mal('gluten «revisar» sin revisarEtiqueta');
     if (!u) { mal(`falta ${a.fdcId} en alimentos-usda.csv`); return; }
     ['kcal', 'proteina', 'carbohidrato', 'grasa'].forEach(k => { if (u[k] === '' || !(Number(u[k]) >= 0)) mal(`sin ${k}`); });
@@ -77,11 +80,12 @@ function construir(alimentos, usda) {
   const por = Object.fromEntries(usda.map(u => [u.fdcId, u]));
   const lista = alimentos.map(a => { const u = por[a.fdcId]; return {
     id: a.id, fdcId: Number(a.fdcId), nombre: a.nombre, otrosNombres: a.otrosNombres ? a.otrosNombres.split(';') : [], grupo: a.grupo, estado: a.estado,
-    gluten: a.gluten, alergenos: a.alergenos ? a.alergenos.split(';') : [], revisarEtiqueta: a.revisarEtiqueta === '1', porcion: a.porcion, porcionG: Number(a.porcionG),
+    gluten: a.gluten, alergenos: a.alergenos ? a.alergenos.split(';') : [], posibles: a.posibles ? a.posibles.split(';') : [], revisarEtiqueta: a.revisarEtiqueta === '1', porcion: a.porcion, porcionG: Number(a.porcionG),
     kcal: Number(u.kcal), proteina: Number(u.proteina), carbohidrato: Number(u.carbohidrato), grasa: Number(u.grasa), fibra: u.fibra === '' ? null : Number(u.fibra) }; });
   return `/* GENERADO por scripts/build-alimentos.js desde data/alimentos.csv y data/alimentos-usda.csv. No editar a mano.
  * Cifras por 100 g de parte comestible: USDA FoodData Central, SR Legacy (abril de 2018). \`fibra\` es null si USDA no la midió.
- * \`alergenos\` son los del alimento en sí. Con \`revisarEtiqueta\`, el producto comprado puede traer otros. */
+ * \`alergenos\` son los del alimento en sí. \`posibles\` son los que suele traer según la marca o por contacto.
+ * Con \`revisarEtiqueta\`, ninguna lista vacía significa libre de alérgenos: hay que leer el producto comprado. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.ALIMENTOS = factory();

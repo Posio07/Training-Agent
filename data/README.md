@@ -86,8 +86,8 @@ Mismo formato y mismas reglas que `perfil-articular.csv`, pero con una fila por 
 ## `alimentos.csv` y `alimentos-usda.csv` · base de alimentos (B-086)
 205 alimentos comunes con nombre en español. Las cifras son de USDA FoodData Central, SR Legacy (abril de 2018), publicadas bajo CC0 1.0: no hace falta permiso y USDA pide citarla (https://fdc.nal.usda.gov/api-guide).
 
-- **`alimentos.csv` se edita a mano.** `fdcId` es el alimento de USDA; `otrosNombres` van separados por `;`; `estado` es `crudo`, `cocido` o `listo` (las cifras son de ese estado); `gluten` es `si`, `no` o `revisar`; `alergenos` son los del alimento en sí; `revisarEtiqueta` vale 1 en productos envasados, que pueden traer otros. `porcionG` tiene que salir de una porción de USDA.
+- **`alimentos.csv` se edita a mano.** `fdcId` es el alimento de USDA; `otrosNombres` van separados por `;`; `estado` es `crudo`, `cocido` o `listo` (las cifras son de ese estado); `gluten` es `si`, `no` o `revisar`; `alergenos` son los del alimento en sí; `posibles` son los que suele traer según la marca o por contacto (solo con `revisarEtiqueta`, y si incluyen trigo el gluten es `revisar`); `revisarEtiqueta` vale 1 en productos envasados, que pueden traer otros. `porcionG` tiene que salir de una porción de USDA.
 - **`alimentos-usda.csv` no se edita.** Lo copia el script desde los CSV de USDA.
 - `node scripts/build-alimentos.js` regenera `ifbb-pro-agent/js/alimentos.js`, `--check` lo comprueba y `--usda <carpeta>` vuelve a copiar las cifras.
 
-Las marcas de gluten y alérgenos son criterio propio a partir del alimento, no un dato de USDA: faltan revisión y la regla de uso (DEC pendiente). La app todavía no carga este módulo.
+Las marcas de gluten y alérgenos son criterio propio a partir del alimento, no un dato de USDA: tienen una primera revisión, producto por producto, y falta la regla de uso (DEC pendiente). La app todavía no carga este módulo.
