@@ -42,6 +42,11 @@ const { abrir, perfil, leer } = require('./e2e-comun.js');
     const macros = await page.$$eval('.macros:not(.macros-2) b', els => els.map(b => parseInt(b.textContent, 10)));
     assert.equal(filas.length, Number(c)); macros.forEach((m, i) => assert.ok(Math.abs(filas.reduce((s, f) => s + f[i], 0) - m) <= 3, `${c} comidas, columna ${i}`));
   }
+  // DEC-066: con el ritmo suave come más, y la pantalla aclara de qué son los gramos.
+  assert.match(await page.textContent('#gramos-de-que'), /no lo que pesa la comida/); const conNormal = await kcal();
+  await ir('profiles'); await page.click('#btn-edit'); assert.equal(await page.inputValue('#ritmo'), 'normal'); await page.selectOption('#ritmo', 'suave'); await foto(page, 'ritmo'); await page.click('#form button[type=submit]'); await page.waitForTimeout(300);
+  await ir('diet'); assert.ok(await kcal() > conNormal + 50, `${await kcal()} contra ${conNormal}`); await foto(page, 'dieta-suave'); assert.equal((await guardado()).data.ritmo, 'suave');
+  await ir('profiles'); await page.click('#btn-edit'); assert.equal(await page.inputValue('#ritmo'), 'suave'); await page.selectOption('#ritmo', 'normal'); await page.click('#form button[type=submit]'); await page.waitForTimeout(300); await ir('diet'); assert.equal(await kcal(), conNormal);
   // «Borrar datos de salud» también borra las señales.
   await ir('profiles'); await page.click('#btn-edit'); await page.click('#btn-clear-health'); await page.click('#modal-confirm'); await page.waitForSelector('#btn-clear-health', { state: 'detached' });
   assert.ok(!(((await guardado()).data.health.senales) || []).length);

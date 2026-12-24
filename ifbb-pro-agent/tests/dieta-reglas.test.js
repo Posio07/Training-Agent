@@ -18,6 +18,36 @@ test('ritmo de pérdida: 0,7 % también para principiantes, 0,5 % si es avanzado
   assert.equal(plan({ activity: 'veryhigh', targetDate: '2027-01-20' }).targets.dateFeasible, false);
 });
 
+test('DEC-066: el ritmo suave baja 0,5 % por semana, y quien no elige sigue igual', () => {
+  const alto = { weightKg: 104, heightCm: 188, bodyFatPct: 17.8, activity: 'moderate', division: 'mens_physique' }, normal = plan(alto), suave = plan(Object.assign({ ritmo: 'suave' }, alto));
+  assert.equal(normal.input.ritmo, 'normal'); assert.deepEqual(plan(Object.assign({ ritmo: 'normal' }, alto)), normal); [undefined, '', 'rapido', 'toString', 0.9].forEach(ritmo => assert.equal(plan({ ritmo }).input.ritmo, 'normal'));
+  assert.equal(Math.round(-normal.nutrition.delta), 801); assert.equal(Math.round(-suave.nutrition.delta), 572); assert.equal(suave.targets.ratePct, 0.5);
+  assert.equal(suave.nutrition.protein, normal.nutrition.protein); assert.equal(suave.targets.targetWeight, normal.targets.targetWeight); assert.ok(suave.targets.weeksNeeded > normal.targets.weeksNeeded);
+  // No cambia otras fases ni a quien ya iba con el suave; una fecha tampoco lo acelera.
+  [{ goal: 'bulk' }, { goal: 'maintain' }, { level: 'advanced' }, { bodyFatPct: 9 }].forEach(d => { const a = plan(d), b = plan(Object.assign({ ritmo: 'suave' }, d)); assert.deepEqual([b.nutrition, b.targets], [a.nutrition, a.targets], JSON.stringify(d)); });
+  const fecha = plan({ ritmo: 'suave', activity: 'veryhigh', targetDate: '2027-01-20' }); assert.equal(fecha.targets.ratePct, 0.5); assert.equal(fecha.targets.dateFeasible, false); assert.ok(fecha.warnings.some(w => /por encima del ritmo de tu plan \(0.5/.test(w.text)));
+});
+
+test('DEC-066: el aviso de déficit alto solo manda al ritmo suave si con él el déficit baja', () => {
+  let si = 0, no = 0;
+  [70, 90, 104, 130, 160].forEach(weightKg => ['sedentary', 'light', 'moderate', 'veryhigh'].forEach(activity => ['novice', 'advanced'].forEach(level => ['normal', 'suave'].forEach(ritmo => [15, 35, 50].forEach(bodyFatPct => [0, -150].forEach(ajuste => {
+    const d = { weightKg, activity, level, ritmo, bodyFatPct, heightCm: 175 }, n = plan(d, ajuste).nutrition, aviso = n.warnings.find(w => /Cuando pasa de unas 500/.test(w.text)); if (!aviso) return;
+    const baja = -plan(Object.assign({}, d, { ritmo: 'suave' })).nutrition.delta < -plan(d).nutrition.delta - 1, manda = /elige el ritmo suave/.test(aviso.text);
+    assert.equal(manda, baja, JSON.stringify(d) + ajuste); manda ? si++ : no++;
+  }))))));
+  assert.ok(si > 0 && no > 0);
+});
+
+test('DEC-066: el ritmo se guarda desde el formulario y viaja en el export', () => {
+  const { datos } = PERFIL.leerPerfil(Object.assign({}, BASE, { diabetesType: 'none', ritmo: 'suave' }), null); assert.equal(datos.ritmo, 'suave');
+  assert.equal(E.exportProfile({ id: 'p', data: datos }).data.ritmo, 'suave'); assert.equal(E.prepareImportedProfile({ data: datos }, HOY, 'n').data.ritmo, 'suave');
+});
+
+test('DEC-066: el ejemplo de la taza de arroz sale de la base de USDA', () => {
+  const a = require('../js/alimentos.js').find(x => x.id === 'arroz_blanco'), app = require('fs').readFileSync(require('path').join(__dirname, '../js/app.js'), 'utf8');
+  assert.equal(a.porcion, '1 taza'); assert.ok(app.includes(`pesa ${a.porcionG} g y tiene unos ${Math.round(a.porcionG * a.carbohidrato / 100 / 5) * 5} g de carbohidratos`));
+});
+
 test('el déficit nunca pasa del 25 % del gasto, tampoco con un ajuste, y pasa a avisar por encima de 500 kcal', () => {
   let enTope = 0, avisa = 0, calla = 0;
   [55, 70, 90, 110, 140].forEach(weightKg => ['sedentary', 'moderate', 'veryhigh'].forEach(activity => [12, 25, 40].forEach(bodyFatPct => [0, -400].forEach(ajuste => {

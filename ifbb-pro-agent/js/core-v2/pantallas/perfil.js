@@ -151,6 +151,8 @@
             <div><label>Comidas al día</label><select name="comidas">${[3, 4, 5, 6].map(n => `<option value="${n}" ${(Number(d.comidas) || 4) === n ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
           </div>
           <p class="help">Elige lo que te sea más fácil de sostener. Las calorías y la proteína del día no cambian.</p>
+          <div data-solo-adulto><label for="ritmo">Ritmo para bajar de peso</label><select id="ritmo" name="ritmo">${[['normal', 'Normal: 0,7 % de tu peso por semana'], ['suave', 'Suave: 0,5 % de tu peso por semana']].map(([v, l]) => `<option value="${v}" ${(d.ritmo || 'normal') === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+            <p class="help">Solo cuenta en definición. Con el suave comes más y tardas más. Si eres avanzado o ya tienes poca grasa, la app usa el suave aunque elijas normal.</p></div>
         </fieldset>
         <fieldset>
           <legend>Barra cargada</legend>

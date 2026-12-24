@@ -19,6 +19,7 @@
   const PISO_KCAL = 1200; // DEC-061: nunca menos, en ningún objetivo. Criterio propio (E4): hasta 1200 ya es una dieta de baja energía (ISSN_2026, p. 4)
   const MAYORIA_DE_EDAD = 18; // DEC-061: por debajo no hay déficit, % de grasa ni meta de peso (IOC_REDS, p. 1080)
   const FRACCION_GRASA = { equilibrio: 0.25, carbohidrato: 0.20, grasa: 0.30 }; // DEC-062: de las calorías, dentro del 15-30 % de HELMS_NUT
+  const RITMO_CUT = { normal: 0.7, suave: 0.5 }; // DEC-062 y DEC-066: % del peso por semana (GARTHE, p. 104; ISSN_2026, p. 10). Avanzados o ya magros van siempre con el suave
   const KCAL_PER_KG_FAT = 7700; // aproximación clásica (Wishnofsky 1958) usada en HELMS_NUT e IRAKI
   const LB_PER_KG = 2.20462;
   const CM_PER_IN = 2.54;
@@ -164,7 +165,7 @@
     let ratePct;
     if (p.goal === 'cut') {
       const lean = p.sex === 'M' ? m.bodyFat <= 10 : m.bodyFat <= 18;
-      ratePct = p.level === 'advanced' || lean ? 0.5 : 0.7; // DEC-062 (GARTHE, p. 104; ISSN_2026, p. 10)
+      ratePct = RITMO_CUT[p.level === 'advanced' || lean ? 'suave' : p.ritmo];
     } else if (p.goal === 'bulk') {
       ratePct = p.level === 'advanced' ? 0.25 : p.level === 'intermediate' ? 0.35 : 0.5;
     } else ratePct = 0;
@@ -180,7 +181,7 @@
         const maxPct = p.goal === 'cut' ? ratePct : 0.5; // DEC-062: una fecha no acelera la pérdida por encima del ritmo de la app
         if (requiredPct > maxPct) {
           dateFeasible = false;
-          warnings.push({ level: 'danger', ritmo: true, text: `Para llegar en ${round(wk, 1)} semanas harían falta ${round(requiredPct, 2)} %/semana, por encima del máximo de la app (${maxPct} %/semana). La fecha no es alcanzable de forma segura; se mantiene ese ritmo y se indica la fecha realista.` });
+          warnings.push({ level: 'danger', ritmo: true, text: `Para llegar en ${round(wk, 1)} semanas harían falta ${round(requiredPct, 2)} %/semana, por encima del ${p.goal === 'cut' && maxPct < RITMO_CUT.normal ? 'ritmo de tu plan' : 'máximo de la app'} (${maxPct} %/semana). La fecha no es alcanzable de forma segura; se mantiene ese ritmo y se indica la fecha realista.` });
           ratePct = maxPct;
         } else {
           dateFeasible = true;
@@ -295,7 +296,9 @@
     }
     if (p.goal === 'cut' && -delta > DEFICIT_MODERADO_KCAL) {
       sources.push('MURPHY');
-      warnings.push({ level: 'info', text: `Tu déficit es de ${Math.round(-delta)} kcal al día. Cuando pasa de unas ${DEFICIT_MODERADO_KCAL}, cuesta más ganar músculo mientras bajas. Si eso te importa más que la rapidez, come un poco más.` });
+      // DEC-066: solo se manda a elegir el ritmo suave si de verdad achica el déficit: no lo usa ya y los límites no lo dejan igual.
+      const suave = RITMO_CUT.suave / 100 * p.weightKg * KCAL_PER_KG_FAT / 7, sirve = t.ratePct > RITMO_CUT.suave && m.tdee - Math.max(piso, (1 - DEFICIT_MAXIMO) * m.tdee) > suave;
+      warnings.push({ level: 'info', text: `Tu déficit es de ${Math.round(-delta)} kcal al día. Cuando pasa de unas ${DEFICIT_MODERADO_KCAL}, cuesta más ganar músculo mientras bajas. Si eso te importa más que la rapidez, ${sirve ? 'elige el ritmo suave en tus datos' : 'come un poco más'}.` });
     }
 
     // Proteína
@@ -666,6 +669,7 @@
       daysPerWeek: n(src.daysPerWeek) || 4,
       division, goal: ['cut', 'bulk', 'maintain'].includes(src.goal) ? src.goal : 'cut',
       targetDate: src.targetDate || '', targetBf: n(src.targetBf), classicLimitLb: n(src.classicLimitLb),
+      ritmo: Object.prototype.hasOwnProperty.call(RITMO_CUT, src.ritmo) ? src.ritmo : 'normal', // DEC-066
       prefMacro: Object.prototype.hasOwnProperty.call(FRACCION_GRASA, src.prefMacro) ? src.prefMacro : 'equilibrio', // DEC-062
       comidas: [3, 4, 5, 6].includes(n(src.comidas)) ? n(src.comidas) : 4, // DEC-062: 3 o más con proteína (ISSN_2026, p. 14)
       laggingMuscles, healthGoal: !!src.healthGoal,
