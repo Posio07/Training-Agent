@@ -19,7 +19,7 @@ const seed = { profiles: [p] };
   await page.click('#cuerpo summary'); await page.click('[data-musculo="5"]'); await page.waitForTimeout(900);
   assert.ok(await page.evaluate(() => Math.cos(CUMBRE_CUERPO.giro) < -0.25), 'los glúteos están atrás: el cuerpo se da vuelta'); assert.match(await page.textContent('#musculo-elegido'), /Glúteos/);
   const antes = await page.evaluate(() => CUMBRE_CUERPO.giro); await page.focus('canvas.c3'); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(900); assert.ok(Math.abs((await page.evaluate(() => CUMBRE_CUERPO.giro)) - antes) > 0.5, 'gira con el teclado');
-  await page.click('[data-medalla=nieve]'); assert.match(await page.textContent('#medalla-raiz'), /Llevas 0 de 8 semanas/); await page.keyboard.press('Escape'); assert.equal(await page.locator('#medalla-raiz').count(), 0);
+  assert.equal(await page.locator('#d-medallas [data-medalla]').count(), 35); await page.click('#d-medallas summary'); await page.click('#d-medallas [data-medalla=nieve]'); assert.match(await page.textContent('#medalla-raiz'), /Llevas 0 de 8 semanas/); await page.keyboard.press('Escape'); assert.equal(await page.locator('#medalla-raiz').count(), 0);
 
   // El dolor: el cuerpo y los botones hacen lo mismo, y con los botones son los mismos tres toques de antes.
   await page.click('[data-tab=plan]'); await page.locator('[data-start-session]:visible').click();
@@ -41,14 +41,14 @@ const seed = { profiles: [p] };
   await page.waitForSelector('.hoja', { state: 'detached' });
   assert.match(await page.textContent('.sm-exname'), /Press banca con barra/);
   await page.fill('[data-sm-weight]', '45'); await page.click('[data-sm-done]'); await page.waitForTimeout(700); await page.click('#sm-close'); await page.click('#sm-finish');
-  const premios = await page.locator('.premio h3').allTextContents(); assert.deepEqual(premios, ['Primer peso nuevo']);
-  await page.waitForFunction(() => /medallas\/escalon/.test(document.querySelector('.premio .med-grande').style.backgroundImage));
+  const premios = (await page.locator('.premio h3').allTextContents()).filter(t => !/Madrugón|Luz de luna/.test(t)); /* según la hora a la que corra */ assert.deepEqual(premios, ['Primer peso nuevo']);
+  await page.waitForFunction(() => [...document.querySelectorAll('.premio .med-grande')].some(e => /medallas\/escalon/.test(e.style.backgroundImage)));
   assert.equal((await C.leer(page)).profiles[0].sessions[1].diasPlan, 4);
-  await page.click('#sm-back-to-plan'); await page.click('[data-tab=progress]'); assert.ok(!(await page.locator('[data-medalla=escalon]').getAttribute('class')), 'ya está ganada en Progreso');
+  await page.click('#sm-back-to-plan'); await page.click('[data-tab=progress]'); assert.ok(!(await page.locator('#d-medallas [data-medalla=escalon]').getAttribute('class')), 'ya está ganada en Progreso');
   // Con dolor no se festeja: ni medalla en el cierre ni en Progreso.
   assert.deepEqual(a.errores, []); await a.cerrar();
   a = await C.abrir({ seed, tresD: true }); page = a.page; await page.locator('[data-start-session]:visible').click(); await page.fill('[data-sm-weight]', '45'); await page.click('[data-sm-done]'); await C.anotarDolor(page, 'hombro', 7); await C.salir(page, 'sm-finish');
-  assert.equal(await page.locator('.premio').count(), 0); await page.click('#sm-back-to-plan'); await page.click('[data-tab=progress]'); assert.equal(await page.locator('[data-medalla=escalon]').getAttribute('class'), 'falta');
+  assert.equal(await page.locator('.premio').count(), 0); await page.click('#sm-back-to-plan'); await page.click('[data-tab=progress]'); assert.equal(await page.locator('#d-medallas [data-medalla=escalon]').getAttribute('class'), 'falta');
   assert.deepEqual(a.errores, []); await a.cerrar();
   // El dolor en una serie que no llegó a registrar también cuenta, y una medalla de constancia ganada ese día no se anuncia: aparece en Progreso.
   const q = JSON.parse(JSON.stringify(p)), i4 = [0, 1, 2, 3];
@@ -56,8 +56,13 @@ const seed = { profiles: [p] };
   a = await C.abrir({ seed: { profiles: [q] }, tresD: true }); page = a.page; await page.locator('[data-toggle-day="0"]').click(); await page.locator('[data-start-session]:visible').click();
   await page.fill('[data-sm-weight]', '45'); await page.click('[data-sm-done]'); await page.waitForTimeout(700); await page.click('#sm-timer-skip'); await C.anotarDolor(page, 'hombro', 3); await C.salir(page, 'sm-finish');
   assert.equal((await C.leer(page)).profiles[0].sessions.pop().conDolor, true); assert.equal(await page.locator('.premio').count(), 0);
-  await page.click('#sm-back-to-plan'); await page.click('[data-tab=progress]'); assert.deepEqual(await page.evaluate(() => ['bosque', 'escalon'].map(m => document.querySelector(`[data-medalla=${m}]`).className)), ['', 'falta']);
+  await page.click('#sm-back-to-plan'); await page.click('[data-tab=progress]'); assert.deepEqual(await page.evaluate(() => ['bosque', 'escalon'].map(m => document.querySelector(`#d-medallas [data-medalla=${m}]`).className)), ['', 'falta']);
   assert.deepEqual(a.errores, []); await a.cerrar();
+
+  // En la semana de descarga la sesión guarda de cuál fue (DEC-069), y las medallas nuevas también salen en el cierre, con la prenda que traen.
+  const d = JSON.parse(JSON.stringify(p)); d.descarga = { inicio: dia(1) }; d.sessions = Array.from({ length: 9 }, (_, i) => Object.assign({}, p.sessions[0], { sessionId: 'n' + i, date: dia(20 - i), finishedAt: i + 2 }));
+  a = await C.abrir({ seed: { profiles: [d] } }); page = a.page; await page.locator('[data-start-session]:visible').click(); await page.fill('[data-sm-weight]', '30'); await page.click('[data-sm-done]'); await C.salir(page, 'sm-finish');
+  assert.equal((await C.leer(page)).profiles[0].sessions.pop().descarga, dia(1)); assert.match(await page.textContent('.sm-fin'), /10 entrenos.*Ketti ganó: Orejas de gato/s); assert.deepEqual(a.errores, []); await a.cerrar();
 
   // Sin 3D: la lista, abierta, y la hoja de dolor de siempre
   a = await C.abrir({ seed }); page = a.page;

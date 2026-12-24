@@ -1,4 +1,4 @@
-"""Dibuja con Blender los íconos de la ropa de Ketti (DEC-067), con las mismas herramientas de iconos-alimentos.py.
+"""Dibuja con Blender los íconos de la ropa de Ketti (DEC-067 y DEC-069), con las mismas herramientas de iconos-alimentos.py.
 
   python scripts/blender/iconos-ropa.py [salida.webp] [--solo gorra,capa]
 
@@ -74,9 +74,32 @@ def falda():
 def capa():
     losa('naranja', suave2d([(-0.3, 0.72), (0.3, 0.72), (0.5, 0.1), (0.86, -0.72), (0.45, -0.62), (0.05, -0.82), (-0.4, -0.64), (-0.86, -0.74), (-0.5, 0.1)]), 0.16, redondo=0.06); aro('naranja', 0.34, 0.1, 0.76, sy=0.7); bola('corona', (0, -0.3, 0.7), (0.13, 0.08, 0.13))
     for x in (-0.26, 0.2): tubo('oscuro', [(x * 0.6, -0.1, 0.3), (x, -0.1, -0.1), (x * 1.5, -0.1, -0.5)], [0.015, 0.025, 0.015], 0)
+def gato():
+    aro('naranja', 0.78, 0.07, -0.42, sy=0.5)
+    for s in (-1, 1): losa('naranja', suave2d([(s * 0.12, -0.36), (s * 0.24, 0.24), (s * 0.62, 0.78), (s * 0.82, 0.3), (s * 0.78, -0.3)]), 0.26, redondo=0.08); losa('crema', suave2d([(s * 0.32, -0.2), (s * 0.42, 0.18), (s * 0.6, 0.48), (s * 0.68, 0.18), (s * 0.64, -0.18)]), 0.3, redondo=0.04, linea=0)
+def casco():
+    domo('naranja', -0.3, 0.8); aro('naranja', 0.8, 0.08, -0.3); bola('amarillo', (0, -0.8, 0.04), (0.2, 0.12, 0.2)); bola('tiza', (0, -0.9, 0.04), (0.1, 0.05, 0.1), linea=0)
+    for x in (-0.36, 0.36): tubo('oscuro', [(x, -0.72, -0.1), (x * 0.92, -0.56, 0.24), (x * 0.6, -0.2, 0.46)], [0.02] * 3, 0)
+def laurel():
+    for s in (-1, 1):
+        for i in range(6):
+            a = rad(-70 + 29 * i); x, z = 0.72 * math.cos(a), 0.72 * math.sin(a); g = a + rad(60); c, d = math.cos(g), math.sin(g); losa('verde' if i % 2 else 'hoja', suave2d([(s * (x + u * c - v * d), z + u * d + v * c) for u, v in ((-0.22, 0), (0, 0.13), (0.26, 0), (0, -0.13))]), 0.12, (0, -0.05 * (i % 2), 0), redondo=0.03)
+def dormir():
+    domo('naranja', -0.36, 0.72); tubo('naranja', [(-0.1, 0, 0.1), (0.1, 0, 0.42), (0.5, 0, 0.46), (0.8, 0, 0.1)], [0.52, 0.36, 0.2, 0.08]); aro('crema', 0.68, 0.15, -0.38); bola('crema', (0.82, 0, -0.04), (0.17, 0.17, 0.17))
+def estrella():
+    patillas('naranja'); p = lambda r1, r2: [((r1 if i % 2 == 0 else r2) * math.sin(math.pi * i / 5), (r1 if i % 2 == 0 else r2) * math.cos(math.pi * i / 5)) for i in range(10)]
+    for s in (-1, 1): losa('naranja', [(x, z) for x, z in p(0.52, 0.26)], 0.16, (s * 0.48, -0.1, 0), redondo=0.03); losa('amarillo', p(0.34, 0.17), 0.2, (s * 0.48, -0.1, 0), redondo=0.02, linea=0)
+def nieve():
+    patillas('naranja'); f = suave2d([(-0.86, 0.32), (0, 0.4), (0.86, 0.32), (0.88, -0.14), (0.5, -0.38), (0.12, -0.26), (0, -0.14), (-0.12, -0.26), (-0.5, -0.38), (-0.88, -0.14)]); losa('naranja', f, 0.26, redondo=0.07); losa('8fc7e8', [(x * 0.84, z * 0.78) for x, z in f], 0.3, (0, -0.02, 0), redondo=0.03, linea=0)
+    for x in (-0.5, 0.36): tubo('tiza', [(x, -0.2, -0.04), (x + 0.2, -0.2, 0.14)], [0.04] * 2, 0)
+def cinturon():
+    torno('naranja', [(0.86, -0.22), (0.92, -0.18), (0.92, 0.18), (0.86, 0.22), (0.8, 0.2), (0.8, -0.2)]).scale = (1, 0.8, 1); caja('corona', (0.5, 0.14, 0.52), (0, -0.76, 0), redondo=0.06); caja('naranja', (0.28, 0.16, 0.28), (0, -0.78, 0), redondo=0.04, linea=0.02); caja('corona', (0.08, 0.1, 0.34), (0.02, -0.88, 0), redondo=0.03, linea=0.015)
+def medalla():
+    for s in (-1, 1): losa('naranja', [(s * 0.66, 0.86), (s * 0.34, 0.86), (s * -0.06, -0.06), (s * 0.2, -0.1)], 0.1, (0, 0.03 * s, 0), redondo=0.02)
+    aro('corona', 0.4, 0.09, -0.4, (rad(90), 0, 0)); losa('corona', suave2d([(0.42 * math.cos(rad(a)), 0.42 * math.sin(rad(a))) for a in range(0, 360, 45)]), 0.12, (0, 0, -0.4)); losa('crema', [((0.27 if i % 2 == 0 else 0.12) * math.sin(math.pi * i / 5), (0.27 if i % 2 == 0 else 0.12) * math.cos(math.pi * i / 5)) for i in range(10)], 0.2, (0, 0, -0.4), redondo=0.02, linea=0)
 
 
-ICONOS = [nada, lazo, gorra, flor, lana, pintao, corona, audifonos, pestanas, rubor, pecas, redondos, sol, corazon, short, falda, capa]
+ICONOS = [nada, lazo, gorra, flor, lana, pintao, corona, audifonos, pestanas, rubor, pecas, redondos, sol, corazon, short, falda, capa, gato, casco, laurel, dormir, estrella, nieve, cinturon, medalla]
 if __name__ == '__main__':
     if not [a for a in sys.argv[1:] if a.endswith('.webp')]: sys.argv.insert(1, os.path.join(aqui, '..', '..', 'ifbb-pro-agent', 'iconos', 'ropa.webp'))
     B.ICONOS = ICONOS; B.main()

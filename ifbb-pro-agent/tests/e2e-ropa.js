@@ -52,6 +52,15 @@ const C = require('./e2e-comun.js');
     const lienzo = async ropa => { const p = C.perfil('p1', { name: 'Ana' }); p.ketti = { ropa }; const { page, cerrar } = await C.abrir({ seed: { profiles: [p] }, tresD: true }); await page.click('[data-tab=progress]'); await page.waitForSelector('#cuerpo canvas'); await page.waitForTimeout(900); const r = await page.evaluate(() => { CUMBRE_CUERPO.gira(0.35, true); return document.querySelector('#cuerpo canvas').toDataURL(); }); await cerrar(); return r; };
     assert.equal(await lienzo('capa') === await lienzo('nada'), true, 'Progreso no pinta la capa');
   }
+  // Lo que se gana (DEC-069): cerrado dice con qué medalla llega y no se pone; con la medalla, sí, y Sorpréndeme no lo toca antes.
+  {
+    const p = C.perfil('p1', { name: 'Ana' }), q = C.perfil('p2', { name: 'Luis' }); q.sessions = Array.from({ length: 10 }, (_, i) => ({ sessionId: 'z' + i, status: 'completada', date: `2026-11-${10 + i}`, dayIndex: 0, dayName: 'x', short: false, startedAt: 1, finishedAt: 2, setsDone: 3, setsTotal: 3 }));
+    const { page, errores, cerrar } = await C.abrir({ seed: { profiles: [p, q], activeId: 'p1' }, tresD: true });
+    await page.click('[data-tab=profiles]'); await page.click('#btn-vestir'); assert.equal(await page.locator('.cerrada').count(), 8); assert.match(await page.textContent('.vest-tit'), /Faltan 8 prendas/); assert.match(await page.textContent('[data-id=gato]'), /Con «10 entrenos»/);
+    await page.click('[data-id=gato]'); await page.waitForFunction(() => /Llega con la medalla «10 entrenos»/.test(document.body.textContent)); assert.equal((await C.leer(page)).profiles[0].ketti, null); await foto(page, 'ropa-cerrada');
+    await page.click('[data-tab=profiles]'); await page.click('.profile-item[data-id=p2] [data-act=open]'); await page.waitForTimeout(250); await page.click('[data-tab=profiles]'); await page.click('#btn-vestir'); assert.equal(await page.locator('.cerrada').count(), 7); await page.click('[data-id=gato]'); assert.equal((await C.leer(page)).profiles[1].ketti.cabeza, 'gato');
+    assert.deepEqual(errores, []); await cerrar();
+  }
   // Exportar e importar: la ropa vuelve, y un valor que no existe queda en el clásico.
   {
     const p = C.perfil('p1', { name: 'Ana' }); p.ketti = { piel: 'lila', color: 'verde', rasgo: 'pecas', cabeza: 'corona', lentes: 'sol', ropa: 'capa' };

@@ -212,8 +212,9 @@
   // DEC-067: el vestuario del compañero. Se guarda con cada toque.
   function renderRopa() {
     const p = active(); if (!p) { ui.tab = 'profiles'; renderProfiles(); return; }
-    view.innerHTML = VESTUARIO.html(p.ketti);
-    VESTUARIO.conectar(view, p.ketti, x => { p.ketti = x; save(); }, () => go('profiles'));
+    const medallas = window.LOGROS.medallas(p);
+    view.innerHTML = VESTUARIO.html(p.ketti, medallas);
+    VESTUARIO.conectar(view, p.ketti, medallas, x => { p.ketti = x; save(); }, () => go('profiles'), toast);
   }
 
   function exportJson() {

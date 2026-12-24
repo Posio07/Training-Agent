@@ -627,6 +627,7 @@
       SS.complete(sm, perfil.sessions, perfil.workouts, ctx.reloj(), ctx.ahora());
       const meta = perfil.sessions.find(s => s.sessionId === sm.sessionId);
       meta.cima = c.tipo === 'cima'; meta.diasPlan = perfil.planGuardado.plan.sesiones.length; // DEC-060: para saber si la semana quedó completa aunque después cambie el plan
+      if (enDescarga()) meta.descarga = perfil.descarga.inicio; // DEC-069: para la medalla de la descarga. No sale en el export (DEC-057)
       if (c.dolor) meta.conDolor = true; // DEC-060: esta sesión no da medallas de peso. Es dato de salud: no sale en el export (DEC-009)
       perfil.updatedAt = ctx.ahora(); ctx.guardar(); SS.clearActive(ctx.storage);
       corregirSubidas(); sm.finished = true; sm.cierre = c; abierta = null; render();
