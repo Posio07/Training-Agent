@@ -46,6 +46,14 @@ const { abrir, perfil, leer } = require('./e2e-comun.js');
   await page.check('[data-alergeno=crustaceos]'); await page.click('[data-agregar="1"]'); await page.fill('#buscar-alimento', 'pulpo'); await page.click('#resultados [data-op=pulpo]'); assert.match(await page.textContent('.modal-card'), /a veces también reacciona/); await foto(page, 'pariente');
   await page.click('#modal-cancel'); assert.equal(await page.locator('#gramos').count(), 0); await page.click('#resultados [data-op=pulpo]'); await page.click('#modal-confirm'); await page.click('.hoja button[type=submit]'); assert.equal((await mio()).platos[1][1].id, 'pulpo'); await page.uncheck('[data-alergeno=crustaceos]');
 
+  // Celiaquía: la sospecha no quita nada y avisa; el diagnóstico filtra, y la avena pide que diga «sin gluten».
+  await page.selectOption('#celiaquia', 'sospecha'); assert.match(await page.textContent('#celiaquia-nota'), /No quites el gluten todavía/); assert.equal((await mio()).data.health.alergias.marcadas.includes('gluten'), false);
+  await page.click('[data-agregar="1"]'); await page.fill('#buscar-alimento', 'pan blanco'); assert.equal(await page.locator('#resultados [data-op=pan_blanco]').count(), 1); await page.click('[data-cerrar]');
+  await page.selectOption('#celiaquia', 'si'); assert.match(await page.textContent('#celiaquia-nota'), /médico y un nutricionista/); assert.equal((await mio()).data.health.alergias.sospecha, false); await foto(page, 'celiaquia', true);
+  await page.click('[data-agregar="1"]'); for (const x of ['pan blanco', 'cebada', 'cerveza']) { await page.fill('#buscar-alimento', x); assert.equal(await page.locator('#resultados [data-op]').count(), 0, x); }
+  await page.fill('#buscar-alimento', 'avena en'); await page.click('#resultados [data-op=avena_seca]'); assert.match(await page.textContent('.modal-card'), /¿El paquete dice «sin gluten»/); await foto(page, 'avena'); await page.click('#modal-cancel'); assert.equal(await page.locator('#gramos').count(), 0); await page.click('[data-cerrar]');
+  await page.reload({ waitUntil: 'networkidle' }); await ir('diet'); assert.equal(await page.inputValue('#celiaquia'), 'si'); await page.selectOption('#celiaquia', '');
+
   // Sobrevive a recargar y a editar el perfil; «Borrar datos de salud» quita las alergias y deja las comidas.
   await page.reload({ waitUntil: 'networkidle' }); await ir('diet'); assert.ok(await page.isChecked('[data-alergeno=huevo]'));
   await ir('profiles'); await page.click('#btn-edit'); await page.click('#form button[type=submit]'); await page.waitForTimeout(300); assert.deepEqual((await mio()).data.health.alergias.marcadas, ['pescado', 'huevo']);

@@ -33,6 +33,25 @@ test('ningún otro nombre es un plato preparado con más ingredientes', () => {
   ['ropa vieja', 'carne mechada', 'encebollado', 'pollo asado', 'puerco asado', 'natilla', 'tentacion', 'callos'].forEach(x => assert.deepEqual(C.buscar(x, nada).map(a => a.id), [], x));
 });
 
+test('celiaquía: nada con gluten sale, y todo producto con etiqueta se revisa', () => {
+  const al = con('gluten'), ops = pescaTodo(al); assert.ok(ops.length);
+  ops.forEach(o => assert.ok(o.a.gluten === 'no' && !o.a.revisarEtiqueta, o.a.nombre));
+  A.filter(a => a.gluten === 'si').forEach(a => { assert.equal(C.estado(a, al), 'no', a.nombre); assert.ok(!C.buscar(a.nombre, al, 999).includes(a), a.nombre); });
+  A.filter(a => a.gluten === 'revisar' || (a.gluten !== 'si' && a.revisarEtiqueta)).forEach(a => assert.equal(C.estado(a, al), 'etiqueta', a.nombre));
+  ['cebada', 'cerveza', 'salsa_soya', 'pan_blanco'].forEach(id => assert.equal(est(id, al), 'no', id)); // la cebada y la cerveza no tienen trigo
+  assert.deepEqual(C.puedeTraer(C.POR_ID.avena_seca, al), ['gluten']); assert.equal(est('avena_seca', C.alternar(al, 'etiquetas', 'avena_seca', true)), 'si');
+});
+
+test('el gluten no se puede «tolerar», aunque el trigo sí', () => {
+  const al = C.alternar(con('trigo', 'gluten'), 'tolerados', 'pan_blanco', true); assert.equal(est('pan_blanco', al), 'no'); assert.deepEqual(C.impide(C.POR_ID.pan_blanco, al), ['gluten']);
+  assert.notEqual(est('pan_blanco', C.alternar(con('trigo'), 'tolerados', 'pan_blanco', true)), 'no');
+});
+
+test('sospechar celiaquía no quita ningún alimento y cuenta como dato de salud', () => {
+  const al = Object.assign({}, nada, { sospecha: true }); A.forEach(a => assert.equal(C.estado(a, al), 'si'));
+  assert.equal(E.healthHasContent({ alergias: al }), true); assert.equal(E.healthHasContent({ alergias: nada }), false);
+});
+
 test('un producto con etiqueta pide revisarla aunque no tenga ningún alérgeno anotado', () => {
   assert.equal(est('tocino', con('leche')), 'etiqueta'); assert.equal(est('chocolate_oscuro', con('mani')), 'etiqueta'); assert.equal(est('chocolate_oscuro', C.alternar(con('mani'), 'etiquetas', 'chocolate_oscuro', true)), 'si');
 });

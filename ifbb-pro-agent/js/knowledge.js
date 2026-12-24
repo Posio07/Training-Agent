@@ -99,6 +99,13 @@
       url: 'https://doi.org/10.1111/all.16345',
       type: 'Guía clínica',
     },
+    ACG_2023: {
+      id: 'ACG_2023',
+      short: 'Guía de celiaquía del Colegio Americano de Gastroenterología (Rubio-Tapia 2023)',
+      title: 'Rubio-Tapia A et al. American College of Gastroenterology Guidelines Update: Diagnosis and Management of Celiac Disease. Am J Gastroenterol 2023;118(1):59-76. Texto completo. Tiene una corrección (doi 10.14309/ajg.0000000000002210) que no se ha podido leer.',
+      url: 'https://doi.org/10.14309/ajg.0000000000002075',
+      type: 'Guía clínica',
+    },
     LIM_2021: {
       id: 'LIM_2021',
       short: 'Proteína animal o vegetal y músculo (Lim 2021)',

@@ -90,4 +90,4 @@ Mismo formato y mismas reglas que `perfil-articular.csv`, pero con una fila por 
 - **`alimentos-usda.csv` no se edita.** Lo copia el script desde los CSV de USDA.
 - `node scripts/build-alimentos.js` regenera `ifbb-pro-agent/js/alimentos.js`, `--check` lo comprueba y `--usda <carpeta>` vuelve a copiar las cifras.
 
-Las marcas de gluten y alérgenos son criterio propio a partir del alimento, no un dato de USDA: tienen una primera revisión, producto por producto. Cómo se usan está en DEC-063: un producto con `revisarEtiqueta` nunca se propone a quien tiene una alergia hasta que confirme que leyó la etiqueta.
+Las marcas de gluten y alérgenos son criterio propio a partir del alimento, no un dato de USDA: tienen una primera revisión, producto por producto. Cómo se usan está en DEC-063 y, para la celiaquía, en DEC-064: un producto con `revisarEtiqueta` nunca se propone a quien tiene una alergia hasta que confirme que leyó la etiqueta.
