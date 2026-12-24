@@ -80,6 +80,18 @@
   }
   const paraCompletar = (falta, al) => (falta < FALTA_MINIMA ? [] : opciones(Math.min(falta, PROTEINA_POR_SUGERENCIA), al));
 
+  // Lo que ya anotó en las otras comidas, con la cantidad que le puso (DEC-065); si está en varias, la de la última. Pasa por las mismas preguntas que un alimento nuevo.
+  function usados(platos, c, al) {
+    const vistos = {}, aqui = ((platos || [])[c] || []).map(i => i.id);
+    (platos || []).forEach((l, i) => { if (i !== c) (l || []).forEach(it => { const a = POR_ID[it.id]; if (a && !aqui.includes(it.id) && estado(a, al) !== 'no') vistos[it.id] = { a, g: it.g, kcal: de(a, it.g).kcal }; }); });
+    return Object.values(vistos).slice(0, OPCIONES);
+  }
+  // Al copiar una comida solo pasa lo que hoy se puede comer sin preguntar nada. `revisar` se puede agregar a mano, tras la pregunta; `no`, no: tiene lo que marcó o lo quitó.
+  function copiables(items, al) {
+    const l = items.filter(it => POR_ID[it.id]), con = (...e) => l.filter(it => e.includes(estado(POR_ID[it.id], al)));
+    return { van: con('si').map(it => ({ id: it.id, g: it.g })), revisar: con('etiqueta', 'pariente'), no: con('no') };
+  }
+
   const llano = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const INDICE = ALIMENTOS.map(a => ({ a, nombre: llano(a.nombre), todo: llano([a.nombre].concat(a.otrosNombres).join(' ')) }));
   // Lo que se puede anotar: todo menos lo que quitó o lo que contiene su alérgeno.
@@ -89,5 +101,5 @@
   }
 
   const esPescado = i => !!POR_ID[i.id] && POR_ID[i.id].grupo === 'pescados';
-  return { ALERGENOS, NOMBRES, AVENA, POR_ID, impide, puedeTraer, conGluten, alergiasDe, hay, estado, choca, pariente, porBuscar, marcar, alternar, de, sumar, esProteina, esPescado, cambios, paraCompletar, buscar, PORCION_MAXIMA_G, FALTA_MINIMA };
+  return { ALERGENOS, NOMBRES, AVENA, POR_ID, impide, puedeTraer, conGluten, alergiasDe, hay, estado, choca, pariente, porBuscar, marcar, alternar, de, sumar, esProteina, esPescado, cambios, paraCompletar, usados, copiables, buscar, PORCION_MAXIMA_G, FALTA_MINIMA };
 });
