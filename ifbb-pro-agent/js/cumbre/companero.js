@@ -2,17 +2,17 @@
  *
  * Todo sale de una tabla de movimientos (`MOV`). Cada uno es una función de t (0 = inicio, 1 = máximo esfuerzo) que dice dónde van cuerpo, manos y
  * pies; brazos y piernas se doblan solos. El suelo es y = 0 y hacia arriba es negativo. `companero(o)` devuelve el SVG y `posa(nodo, t)` lo coloca.
+ * Los colores y la ropa salen de `ropa.js` (DEC-067).
  * Es solo dibujo: no lee ni cambia el plan, las reglas ni los registros. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.CUMBRE_COMPANERO = factory();
-})(typeof self !== 'undefined' ? self : this, function () {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./ropa.js'));
+  else root.CUMBRE_COMPANERO = factory(root.CUMBRE_ROPA);
+})(typeof self !== 'undefined' ? self : this, function (ROPA) {
   'use strict';
   const TAU = Math.PI * 2,
     mix = (a, b, t) => a + (b - a) * t,
     f1 = (v) => Math.round(v * 10) / 10;
   const TINTA = '#0b2a33',
-    PIEL = '#dccbb3',
     CREMA = '#fff8ee',
     FUEGO = '#ff8a4c';
   const hueso = (a, b, l, s) => {
@@ -1007,28 +1007,36 @@
       m = (x, y, t) => x.map((v, i) => Math.round(v + (y[i] - v) * t));
     return `rgb(${(q < 0.7 ? m(a, b, q / 0.7) : m(b, c, (q - 0.7) / 0.3)).join()})`;
   };
-  const miembro = (c, w) => `<path class="${c}" fill="none" stroke="#0b2a33" stroke-width="${w + 8}"/><path class="${c}" fill="none" stroke="${PIEL}" stroke-width="${w}"/>`;
-  const zapato = `<path d="M-10 8V-1Q-8 -9 1 -8Q18 -5 20 8Z" fill="#ff8a4c" stroke="#0b2a33" stroke-width="4.5"/><path d="M-10 8H20" stroke="#fff8ee" stroke-width="3"/>`;
-  const brazo = (l) => `<g class="b${l}">${miembro('br', 14)}</g>`,
-    pierna = (l) => `<g class="q${l}">${miembro('pi', 15)}<g class="pie">${zapato}</g></g>`,
-    mano = (l) => `<circle class="mn${l}" r="10.5" fill="#fff8ee" stroke="#0b2a33" stroke-width="4"/>`;
-  /* Dibuja el compañero. o = {mov, cara, asa (0-1, qué tan caliente), sem (semanas: largo de la cinta), discos} */
+  const miembro = (c, w, k) => `<path class="${c}" fill="none" stroke="#0b2a33" stroke-width="${w + 8}"/><path class="${c}" fill="none" stroke="${k.brazo}" stroke-width="${w}"/>`;
+  const zapato = (k) => `<path d="M-10 8V-1Q-8 -9 1 -8Q18 -5 20 8Z" fill="${k.tela}" stroke="#0b2a33" stroke-width="4.5"/><path d="M-10 8H20" stroke="#fff8ee" stroke-width="3"/>`;
+  const partes = (k) => ({
+    brazo: (l) => `<g class="b${l}">${miembro('br', 14, k)}</g>`,
+    pierna: (l) => `<g class="q${l}">${miembro('pi', 15, k)}<g class="pie">${zapato(k)}</g></g>`,
+    mano: (l) => `<circle class="mn${l}" r="10.5" fill="${k.cuerpo}" stroke="#0b2a33" stroke-width="4"/>`,
+  });
+  /* Dibuja el compañero. o = {mov, cara, asa (0-1, qué tan caliente), sem (semanas: largo de la cinta), discos, ropa (lo que lleva puesto; si no se dice, lo del perfil abierto)} */
   function companero(o) {
     const M = MOV[o.mov] || MOV.quieto,
       lado = M.f(0).v === 's',
       col = calor(o.asa || 0),
       n = Math.min(8, o.sem || 1),
       cola = 10 + n * 4.5,
-      prop = objeto(M, o, lado);
+      prop = objeto(M, o, lado),
+      puesta = o.ropa || ROPA.actual(),
+      k = ROPA.colores(puesta),
+      ropa = ROPA.capas(puesta, lado),
+      { brazo, pierna, mano } = partes(k),
+      aLado = lado ? 'transform="translate(17 1) scale(.8 1)"' : '';
     const cuerpo = `<g class="cu"><path d="M-25 -30C-40 -84 40 -84 25 -30" fill="none" stroke="#0b2a33" stroke-width="22"/><path d="M-25 -30C-40 -84 40 -84 25 -30" fill="none" stroke="${col}" stroke-width="14"/>
- <g class="cola"><path d="M-46 -20q${-cola * 0.6} -8 ${-cola} 3l5 5l-7 5q${cola * 0.5} -4 ${cola} -3Z" fill="#ff8a4c" stroke="#0b2a33" stroke-width="4"/></g>
- <circle r="50" fill="#fff8ee"/><path d="M-20 46A50 50 0 0 0 48 -14Q46 34 -20 46Z" fill="#e6d6bf"/><path d="M-47 -20Q0 -8 47 -20" fill="none" stroke="#ff8a4c" stroke-width="12"/><circle r="50" fill="none" stroke="#0b2a33" stroke-width="4.5"/><g class="cara" ${lado ? 'transform="translate(17 1) scale(.8 1)"' : ''}>${CARA[o.cara] || CARA.neutro}</g></g>`;
+ <g class="cola"><path d="M-46 -20q${-cola * 0.6} -8 ${-cola} 3l5 5l-7 5q${cola * 0.5} -4 ${cola} -3Z" fill="${k.tela}" stroke="#0b2a33" stroke-width="4"/></g>
+ <circle r="50" fill="${k.cuerpo}"/><path d="M-20 46A50 50 0 0 0 48 -14Q46 34 -20 46Z" fill="${k.sombra}"/><path d="M-47 -20Q0 -8 47 -20" fill="none" stroke="${k.tela}" stroke-width="12"/><circle r="50" fill="none" stroke="#0b2a33" stroke-width="4.5"/>${ropa.ropa}<g class="cara" ${aLado}>${CARA[o.cara] || CARA.neutro}</g>${ropa.cara ? `<g ${aLado}>${ropa.cara}</g>` : ''}${ropa.cabeza}</g>`,
+      capa = ropa.detras ? `<g class="capa">${ropa.detras}</g>` : '';
     const orden = lado
       ? `${brazo(1)}${mano(1)}${pierna(1)}${cuerpo}${pierna(0)}${prop.medio}${brazo(0)}${mano(0)}`
       : M.f(0).cruza || 0
         ? `${pierna(0)}${pierna(1)}${cuerpo}${brazo(0)}${mano(0)}${brazo(1)}${mano(1)}`
         : `${prop.atras}${pierna(0)}${pierna(1)}${cuerpo}${prop.medio}${brazo(0)}${brazo(1)}${mano(0)}${mano(1)}`;
-    return `<g class="comp" data-m="${o.mov}" data-c="${o.cara || ''}" data-auto="${o.auto ? 1 : ''}" data-pesado="${o.pesado ? 1 : ''}" stroke-linecap="round" stroke-linejoin="round">${M.tras || ''}${lado ? prop.atras : ''}<path class="cab" fill="none" stroke="#fff8ee" stroke-width="3"/>${orden}${prop.del}${M.del || ''}</g>`;
+    return `<g class="comp" data-m="${o.mov}" data-c="${o.cara || ''}" data-auto="${o.auto ? 1 : ''}" data-pesado="${o.pesado ? 1 : ''}" stroke-linecap="round" stroke-linejoin="round">${M.tras || ''}${lado ? prop.atras : ''}${capa}<path class="cab" fill="none" stroke="#fff8ee" stroke-width="3"/>${orden}${prop.del}${M.del || ''}</g>`;
   }
   function objeto(M, o, lado) {
     const v = lado ? 's' : 'f',
@@ -1127,6 +1135,7 @@
         lm: a('.lm'),
         cara: q('.cara'),
         cola: q('.cola'),
+        capa: q('.capa'),
         ojos: q('.ojos'),
         tela: q('.tela'),
       };
@@ -1178,6 +1187,7 @@
     }
     for (const q of n.lm) q.setAttribute('d', `M112 -6L${f1(o.m[0][0])} ${f1(o.m[0][1])}`);
     if (n.cola) n.cola.setAttribute('transform', `rotate(${f1(6 * Math.sin(ahora / 420))} -46 -20)`);
+    if (n.capa) n.capa.setAttribute('transform', `${n.cu.getAttribute('transform')} skewX(${f1(3 * Math.sin(ahora / 520))})`);
     if (n.tela) n.tela.setAttribute('transform', `skewY(${f1(3 * Math.sin(ahora / 300))})`);
     if (n.ojos) n.ojos.setAttribute('transform', ahora % 3700 < 130 ? 'translate(0 -4) scale(1 .12) translate(0 4)' : '');
   }

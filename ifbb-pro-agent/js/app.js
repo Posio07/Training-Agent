@@ -19,6 +19,7 @@
   const CIERRE = window.CORE_V2_CIERRE;
   const ESCENAS = window.CUMBRE_ESCENAS;
   const GUIA = window.CORE_V2_GUIA;
+  const ROPA = window.CUMBRE_ROPA, VESTUARIO = window.CORE_V2_VESTUARIO;
   const $ = sel => document.querySelector(sel);
   const view = $('#view');
 
@@ -84,7 +85,7 @@
   /* ---------- Navegación ---------- */
   const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Cuatro pestañas (DEC-058): Entreno (plan), Progreso, Dieta y Perfil. El formulario de datos y las fuentes se abren desde Perfil.
-  const PESTANA_DE = { data: 'profiles' };
+  const PESTANA_DE = { data: 'profiles', ropa: 'profiles' };
   document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => go(b.dataset.tab)));
   // El ícono de la pestaña a la que llegas da una vuelta: 16 cuadros dibujados antes en Blender.
   function girar(b) {
@@ -119,7 +120,8 @@
   }
   function render() {
     const p = active(); if (p) ESCENAS.fijarMundo(mundoDe(p));
-    ({ profiles: renderProfiles, data: renderData, plan: renderPlan, progress: renderProgress, diet: renderDiet })[ui.tab]();
+    ROPA.usar(p && p.ketti); // DEC-067: cada perfil viste a Ketti a su gusto
+    ({ profiles: renderProfiles, ropa: renderRopa, data: renderData, plan: renderPlan, progress: renderProgress, diet: renderDiet })[ui.tab]();
     ESCENAS.animar();
   }
 
@@ -162,7 +164,7 @@
     } else {
       const sem = semanaDe(p).numero, div = KNOWLEDGE.DIVISIONS[p.data.division], hs = plan.health;
       view.innerHTML = `${ESCENAS.cielo({ alto: 236, semana: sem, tres: { lugar: 'carpa', alto: 290 }, comp: { mov: 'saluda', cara: 'neutro', asa: Math.min(1, sem / 10) }, alt: 'Tu compañero saluda en el mirador', texto: `<h2 class="tit" id="active-profile-label">${esc(p.data.name)}</h2><p class="fuerte corto">${FASE[p.data.goal] || ''}${plan.pausaDeficit ? ' en pausa' : ''}, semana ${sem}<br>${esc(div ? div.label : '')}</p>` })}
-      <div class="lienzo"><button class="gran med" id="btn-edit">Editar mis datos</button></div>
+      <div class="lienzo"><button class="gran med" id="btn-edit">Editar mis datos</button><button class="seg ancho vest-abrir" id="btn-vestir">${ROPA.icono('gorra')}Vestir a Ketti</button></div>
       ${hs.anyCondition ? `<p class="nota lienzo">${esc(hs.disclaimer)}</p>` : ''}
       ${avisosDeSalud(plan)}
       ${hs.blocked || !plan.targets ? '' : htmlTargets(plan)}
@@ -191,10 +193,11 @@
     view.querySelectorAll('.profile-item').forEach(el => {
       el.querySelector('[data-act="open"]').onclick = () => { state.activeId = el.dataset.id; save(); go('plan'); };
     });
+    $('#btn-vestir').onclick = () => go('ropa');
     $('#btn-edit').onclick = () => { ui.editingId = state.activeId; go('data'); };
     $('#btn-dup').onclick = () => {
       const copy = ALMACEN.crearPerfil(Object.assign({}, p.data, { name: p.data.name + ' (copia)' }), { id: uid(), planId: uid(), ahora: todayIso() });
-      state.profiles.push(copy); state.activeId = copy.id; save(); toast('Perfil duplicado'); render();
+      copy.ketti = p.ketti; state.profiles.push(copy); state.activeId = copy.id; save(); toast('Perfil duplicado'); render();
     };
     $('#btn-export').onclick = exportJson;
     const share = $('#btn-share'); if (share) share.onclick = () => sharePlan(plan, p);
@@ -204,6 +207,13 @@
       state.activeId = state.profiles.length ? state.profiles[0].id : null;
       save(); toast('Perfil eliminado'); render();
     };
+  }
+
+  // DEC-067: el vestuario del compañero. Se guarda con cada toque.
+  function renderRopa() {
+    const p = active(); if (!p) { ui.tab = 'profiles'; renderProfiles(); return; }
+    view.innerHTML = VESTUARIO.html(p.ketti);
+    VESTUARIO.conectar(view, p.ketti, x => { p.ketti = x; save(); }, () => go('profiles'));
   }
 
   function exportJson() {
@@ -239,7 +249,7 @@
           droppedHealth = droppedHealth || prepared.droppedHealth;
           const imported = ALMACEN.crearPerfil(prepared.data, { id: newId, planId: uid(), ahora: todayIso() });
           imported.createdAt = prepared.createdAt; imported.updatedAt = prepared.updatedAt;
-          imported.log = prepared.log;
+          imported.log = prepared.log; imported.ketti = ROPA.leer(item.ketti);
           imported.ajusteDieta = { kcal: 0, desde: todayIso() }; // DEC-056: el ajuste no se exporta, así que los pesajes del archivo no dicen cómo va esta dieta
           // B-001: el entrenamiento registrado (series y sesiones, sin dolor) vuelve con el perfil.
           imported.workouts = prepared.workouts; imported.sessions = prepared.sessions;
