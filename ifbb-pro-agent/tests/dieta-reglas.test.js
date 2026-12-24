@@ -30,12 +30,19 @@ test('DEC-066: el ritmo suave baja 0,5 % por semana, y quien no elige sigue igua
 
 test('DEC-066: el aviso de déficit alto solo manda al ritmo suave si con él el déficit baja', () => {
   let si = 0, no = 0;
-  [70, 90, 104, 130, 160].forEach(weightKg => ['sedentary', 'light', 'moderate', 'veryhigh'].forEach(activity => ['novice', 'advanced'].forEach(level => ['normal', 'suave'].forEach(ritmo => [15, 35, 50].forEach(bodyFatPct => [0, -150].forEach(ajuste => {
+  [60, 70, 90, 104, 130, 160].forEach(weightKg => ['sedentary', 'light', 'moderate', 'veryhigh'].forEach(activity => ['novice', 'advanced'].forEach(level => ['normal', 'suave'].forEach(ritmo => [15, 35, 50].forEach(bodyFatPct => [0, -150, -300, 200].forEach(ajuste => {
     const d = { weightKg, activity, level, ritmo, bodyFatPct, heightCm: 175 }, n = plan(d, ajuste).nutrition, aviso = n.warnings.find(w => /Cuando pasa de unas 500/.test(w.text)); if (!aviso) return;
-    const baja = -plan(Object.assign({}, d, { ritmo: 'suave' })).nutrition.delta < -plan(d).nutrition.delta - 1, manda = /elige el ritmo suave/.test(aviso.text);
+    const baja = -plan(Object.assign({}, d, { ritmo: 'suave' }), ajuste).nutrition.delta < -n.delta - 1, manda = /elige el ritmo suave/.test(aviso.text);
     assert.equal(manda, baja, JSON.stringify(d) + ajuste); manda ? si++ : no++;
   }))))));
   assert.ok(si > 0 && no > 0);
+});
+
+test('DEC-066: cambiar de ritmo reinicia la cuenta de pesajes desde 100 kcal de cambio (DEC-056) y conserva el ajuste', () => {
+  const A = require('../js/ajusteDieta.js'), desde = (weightKg, activity) => {
+    const antes = Object.assign({}, BASE, { weightKg, heightCm: 165, activity }), perfil = { data: Object.assign({}, antes, { ritmo: 'suave' }), log: [], ajusteDieta: { kcal: -100, desde: '2026-11-01' } };
+    A.alCambiarDatos(perfil, antes, HOY); return [perfil.ajusteDieta.desde, perfil.ajusteDieta.kcal]; };
+  assert.deepEqual(desde(60, 'veryhigh'), [HOY, -100], '132 kcal'); assert.deepEqual(desde(40, 'veryhigh'), ['2026-11-01', -100], '88 kcal');
 });
 
 test('DEC-066: el ritmo se guarda desde el formulario y viaja en el export', () => {

@@ -186,7 +186,7 @@
         } else {
           dateFeasible = true;
           ratePct = Math.max(requiredPct, p.goal === 'cut' ? 0.3 : 0.2);
-          if (requiredPct < 0.3 && p.goal === 'cut') warnings.push({ level: 'info', ritmo: true, text: 'Tienes tiempo de sobra: se usa un ritmo suave (0,3 %/semana) para conservar masa muscular. Puedes retrasar el inicio del déficit.' });
+          if (requiredPct < 0.3 && p.goal === 'cut') warnings.push({ level: 'info', ritmo: true, text: 'Tienes tiempo de sobra: se usa un ritmo más lento (0,3 %/semana) para conservar masa muscular. Puedes retrasar el inicio del déficit.' });
         }
         rateKg = p.weightKg * ratePct / 100;
         weeksNeeded = rateKg > 0 ? Math.abs(delta) / rateKg : 0;
@@ -296,8 +296,9 @@
     }
     if (p.goal === 'cut' && -delta > DEFICIT_MODERADO_KCAL) {
       sources.push('MURPHY');
-      // DEC-066: solo se manda a elegir el ritmo suave si de verdad achica el déficit: no lo usa ya y los límites no lo dejan igual.
-      const suave = RITMO_CUT.suave / 100 * p.weightKg * KCAL_PER_KG_FAT / 7, sirve = t.ratePct > RITMO_CUT.suave && m.tdee - Math.max(piso, (1 - DEFICIT_MAXIMO) * m.tdee) > suave;
+      // DEC-066: solo se manda a elegir el ritmo suave si con él come más, con los mismos límites y el mismo ajuste de arriba.
+      const minimo = Math.max(piso, (1 - DEFICIT_MAXIMO) * m.tdee), suave = Math.max(m.tdee - RITMO_CUT.suave / 100 * p.weightKg * KCAL_PER_KG_FAT / 7, minimo);
+      const sirve = Math.max(suave + (ajusteKcal || 0), minimo) > calories + 1;
       warnings.push({ level: 'info', text: `Tu déficit es de ${Math.round(-delta)} kcal al día. Cuando pasa de unas ${DEFICIT_MODERADO_KCAL}, cuesta más ganar músculo mientras bajas. Si eso te importa más que la rapidez, ${sirve ? 'elige el ritmo suave en tus datos' : 'come un poco más'}.` });
     }
 
