@@ -60,7 +60,8 @@
     h.screening = h.screening || {};
     const injuriesByZone = {};
     (h.injuries || []).forEach(inj => { injuriesByZone[inj.zone] = inj; });
-    const hasHealthData = !!(h.screening.regularExercise || h.screening.cvMetabolicRenal || h.screening.symptoms || h.screening.medicalClearance || h.diabetes.type !== 'none' || h.diabetes.medication || (h.injuries || []).length);
+    const dieta = h.diet || {}; // DEC-061
+    const hasHealthData = ENGINE.healthHasContent(h);
     return `
       <form id="form" novalidate>
         <div class="card accent">
@@ -78,9 +79,9 @@
           </div>
           <div class="row2">
             <div><label>Peso (kg) *</label><input name="weightKg" type="number" inputmode="decimal" step="0.1" value="${esc(d.weightKg || '')}"></div>
-            <div><label>% grasa medido (si lo sabes)</label><input name="bodyFatPct" type="number" inputmode="decimal" step="0.1" value="${esc(d.bodyFatPct || '')}" placeholder="DXA, plicometría…"></div>
+            <div data-solo-adulto><label>% grasa medido (si lo sabes)</label><input name="bodyFatPct" type="number" inputmode="decimal" step="0.1" value="${esc(d.bodyFatPct || '')}" placeholder="DXA, plicometría…"></div>
           </div>
-          <p class="help">Si no tienes % de grasa medido, rellena las circunferencias y se estimará con el método de la US Navy (±3-4 %).</p>
+          <p class="help" data-solo-adulto>Si no tienes % de grasa medido, rellena las circunferencias y se estimará con el método de la US Navy (±3-4 %).</p>
           <div class="row3">
             <div><label>Cuello (cm)</label><input name="neckCm" type="number" inputmode="decimal" step="0.5" value="${esc(d.neckCm || '')}"></div>
             <div><label>Cintura (cm)</label><input name="waistCm" type="number" inputmode="decimal" step="0.5" value="${esc(d.waistCm || '')}"></div>
@@ -128,9 +129,10 @@
             <option value="bulk" ${d.goal === 'bulk' ? 'selected' : ''}>Volumen / off-season (ganar músculo)</option>
             <option value="maintain" ${d.goal === 'maintain' ? 'selected' : ''}>Mantenimiento / recomposición</option>
           </select>
+          <p class="help" id="nota-menor" hidden>Con menos de 18 años la app no te propone comer menos de lo que gastas, ni metas de peso o de grasa.</p>
           <div class="row2">
             <div><label>Fecha objetivo (opcional)</label><input name="targetDate" type="date" value="${esc(d.targetDate || '')}"></div>
-            <div><label>% grasa objetivo (opcional)</label><input name="targetBf" type="number" inputmode="decimal" step="0.5" value="${esc(d.targetBf || '')}" placeholder="auto según división"></div>
+            <div data-solo-adulto><label>% grasa objetivo (opcional)</label><input name="targetBf" type="number" inputmode="decimal" step="0.5" value="${esc(d.targetBf || '')}" placeholder="auto según división"></div>
           </div>
           <div id="classic-wrap" ${d.division === 'classic_m' ? '' : 'hidden'}>
             <label>Límite oficial Classic Physique para tu estatura (lb, opcional)</label>
@@ -168,6 +170,12 @@
             <option value="type2" ${h.diabetes.type === 'type2' ? 'selected' : ''}>Tipo 2</option>
           </select>
           <label class="check"><input type="checkbox" name="healthDiabetesMed" ${h.diabetes.medication ? 'checked' : ''}> Uso insulina u otro fármaco que baja la glucosa</label>
+
+          <label>¿Alguna de estas?</label>
+          <label class="check"><input type="checkbox" name="healthRenal" ${dieta.renal ? 'checked' : ''}> Tengo una enfermedad de los riñones</label>
+          <label class="check" id="pregunta-embarazo" ${d.sex === 'F' ? '' : 'hidden'}><input type="checkbox" name="healthPregnancy" ${dieta.pregnancy ? 'checked' : ''}> Estoy embarazada o dando pecho</label>
+          <label class="check"><input type="checkbox" name="healthEatingDisorder" ${dieta.eatingDisorder ? 'checked' : ''}> Tengo o he tenido un trastorno alimentario</label>
+          <p class="help">Con diabetes o cualquiera de estas, la app no arma tu dieta: la define un profesional. Tus respuestas no salen de este teléfono.</p>
 
           <label>Lesiones (marca la zona si tienes una)</label>
           <div id="injury-zones">${K.INJURY_ZONES.map(z => injuryZoneRow(z, K.INJURY_LABELS[z], injuriesByZone[z])).join('')}</div>

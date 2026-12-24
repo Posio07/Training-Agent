@@ -1,6 +1,6 @@
 /* Dieta que se ajusta con los pesajes (DEC-056). Compara el ritmo real de peso (peso.js) con el previsto y PROPONE sumar o restar calorías.
  *
- * Nunca cambia nada sola: `proponer` solo lee, y `aplicar` se llama cuando el usuario confirma. El piso (gasto en reposo) y el déficit máximo (30 %)
+ * Nunca cambia nada sola: `proponer` solo lee, y `aplicar` se llama cuando el usuario confirma. El piso (gasto en reposo y 1200 kcal, DEC-061) y el déficit máximo (30 %)
  * son los de engine.js: la propuesta se calcula pasando por ellos, así que no los puede cruzar.
  *
  * Estado, en `perfil.ajusteDieta`: { kcal: lo sumado o restado a las calorías calculadas, desde: la fecha desde la que se come así, ahoraNo: la fecha en que
@@ -39,6 +39,7 @@
    *     déficit que resulta si pasa de lo moderado;
    *   'tope' { de }: tocaría bajar, pero ya se está en el piso o en el déficit máximo;
    *   'tope-arriba' { de }: tocaría subir, pero en definición ya se come el gasto calculado;
+   *   'sin-dieta': la app no le arma dieta por una condición de salud (DEC-061);
    *   'en-ritmo' | 'faltan-pesajes' | 'pesaje-viejo' | 'menor' (de edad) | 'bajo-peso' | 'meta' (alcanzada) | 'en-pausa' (respondió "Ahora no"). */
   function proponer(perfil, hoy) {
     const e = estado(perfil), plan = planCon(perfil, hoy, e.kcal), p = plan.input;
@@ -46,6 +47,7 @@
     const fechas = log.map(x => x.date).sort();
     const tendencia = PESO.ritmo(log);
     const s = tendencia.semanas, ritmoKg = tendencia.ritmoKg;
+    if (!plan.nutrition) return { tipo: 'sin-dieta', ritmoKg };
     if (p.age < 18) return { tipo: 'menor', ritmoKg };
     if (ritmoKg === null || dias(fechas[0], fechas[fechas.length - 1]) < DIAS_MINIMOS - 1) return { tipo: 'faltan-pesajes', ritmoKg };
     if (dias(fechas[fechas.length - 1], hoy) > PESAJE_VIGENTE_DIAS) return { tipo: 'pesaje-viejo', ritmoKg };
@@ -74,7 +76,8 @@
   // va la dieta nueva y la cuenta de 2 semanas empieza de nuevo. `antes`: los datos anteriores.
   function alCambiarDatos(perfil, antes, hoy) {
     const e = estado(perfil), otro = ENGINE.normalizeProfile(antes).goal !== ENGINE.normalizeProfile(perfil.data).goal;
-    const cal = data => ENGINE.buildPlan(data, hoy, e.kcal).nutrition.calories;
+    // DEC-061: sin dieta (0) o al volver a tenerla, la cuenta también empieza de nuevo.
+    const cal = data => { const n = ENGINE.buildPlan(data, hoy, e.kcal).nutrition; return n ? n.calories : 0; };
     if (otro) perfil.ajusteDieta = { kcal: 0, desde: hoy };
     else if (Math.abs(cal(perfil.data) - cal(antes)) >= PASO_KCAL) perfil.ajusteDieta = { kcal: e.kcal, desde: hoy };
   }

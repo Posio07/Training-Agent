@@ -14,6 +14,8 @@
   'use strict';
 
   const DEFICIT_MAXIMO = 0.30; // guardrail de la app, del gasto diario
+  const PISO_KCAL = 1200; // DEC-061: nunca menos, en ningún objetivo. Criterio propio (E4): hasta 1200 ya es una dieta de baja energía (ISSN_2026, p. 4)
+  const MAYORIA_DE_EDAD = 18; // DEC-061: por debajo no hay déficit, % de grasa ni meta de peso (IOC_REDS, p. 1080)
   const KCAL_PER_KG_FAT = 7700; // aproximación clásica (Wishnofsky 1958) usada en HELMS_NUT e IRAKI
   const LB_PER_KG = 2.20462;
   const CM_PER_IN = 2.54;
@@ -66,13 +68,19 @@
 
   /* ---------- Plan ---------- */
 
+  const esMenor = p => p.age < MAYORIA_DE_EDAD;
+
   function computeMetrics(p) {
     const warnings = [];
     const h = p.heightCm / 100;
     const bmi = p.weightKg / (h * h);
 
+    // DEC-061: a un menor no se le estima la composición corporal. El gasto sale de Mifflin, que no la necesita.
+    const menor = esMenor(p);
     let bodyFat = null, bfMethod = null;
-    if (p.bodyFatPct > 0) {
+    if (menor) {
+      bfMethod = 'sin calcular (menor de 18)';
+    } else if (p.bodyFatPct > 0) {
       bodyFat = p.bodyFatPct; bfMethod = 'medido (DXA, plicometría, BIA…)';
       // DEC-004: si además hay circunferencias, se contrasta con el método
       // Navy (error típico ±3-4 %, Hodgdon & Beckett 1984). Una diferencia
@@ -85,24 +93,24 @@
       const navy = bodyFatNavy(p.sex, p.heightCm, p.neckCm, p.waistCm, p.hipCm);
       if (navy != null) { bodyFat = navy; bfMethod = 'estimada con tus medidas (método Navy ±3-4 %)'; }
     }
-    if (bodyFat == null) {
+    if (bodyFat == null && !menor) {
       bodyFat = p.sex === 'M' ? 18 : 26;
       bfMethod = 'supuesto por defecto (sin datos)';
       warnings.push({ level: 'warn', text: 'No indicaste % de grasa ni circunferencias de cuello/cintura(/cadera). Se usa un valor supuesto y el plan será menos preciso. Añade esas medidas para mejorar el cálculo.' });
     }
 
-    const lbm = p.weightKg * (1 - bodyFat / 100);
-    const fatMass = p.weightKg - lbm;
+    const lbm = menor ? null : p.weightKg * (1 - bodyFat / 100);
+    const fatMass = menor ? null : p.weightKg - lbm;
     const mifflin = bmrMifflin(p.sex, p.weightKg, p.heightCm, p.age);
-    const katch = bmrKatch(lbm);
-    const useKatch = bfMethod !== 'supuesto por defecto (sin datos)';
+    const katch = menor ? null : bmrKatch(lbm);
+    const useKatch = !menor && bfMethod !== 'supuesto por defecto (sin datos)';
     const bmr = useKatch ? katch : mifflin;
     const act = K.ACTIVITY.find(a => a.id === p.activity) || K.ACTIVITY[2];
     const tdee = bmr * act.factor;
-    const f = ffmi(lbm, p.heightCm);
+    const f = menor ? { raw: null, normalized: null } : ffmi(lbm, p.heightCm);
     const whtr = p.waistCm > 0 ? p.waistCm / p.heightCm : null;
 
-    if (p.age < 18) warnings.push({ level: 'danger', text: 'Menor de 18 años: las recomendaciones de preparación competitiva no están validadas en menores. Consulta a un médico deportivo.' });
+    if (menor) warnings.push({ level: 'danger', text: 'Menor de 18 años: la app no te propone comer menos de lo que gastas, ni metas de peso o de grasa. Todavía estás creciendo: para cambiar tu peso, ve con tu familia a un médico o nutricionista.' });
     if (bmi < 17) warnings.push({ level: 'danger', text: 'IMC muy bajo. No se debe iniciar un déficit calórico sin supervisión médica.' });
     if (f.normalized > 25 && useKatch) warnings.push({ level: 'info', text: `FFMI normalizado ${round(f.normalized, 1)}: por encima del techo observado en atletas naturales (25,0). Revisa la medición de grasa; si es correcta, tu masa magra es excepcional.` });
 
@@ -220,15 +228,19 @@
     }
     calories = m.tdee + delta;
 
-    if (calories < m.bmr) {
-      warnings.push({ level: 'warn', text: `Las calorías se elevan a tu gasto en reposo (${Math.round(m.bmr)} kcal) como regla de seguridad de la app. Por debajo de ese nivel aumenta la pérdida de masa muscular y el riesgo de RED-S.` });
-      calories = m.bmr;
+    const piso = Math.max(m.bmr, PISO_KCAL); // DEC-061
+    if (calories < piso) {
+      warnings.push({ level: 'warn', text: piso > m.bmr
+        ? `Las calorías se elevan a ${PISO_KCAL} kcal, el mínimo de la app para cualquier persona. Para comer menos que eso hace falta la supervisión de un médico o nutricionista.`
+        : `Las calorías se elevan a tu gasto en reposo (${Math.round(m.bmr)} kcal) como regla de seguridad de la app. Por debajo de ese nivel aumenta la pérdida de masa muscular y el riesgo de RED-S.` });
+      if (piso > m.bmr) sources.push('ISSN_2026');
+      calories = piso;
       delta = calories - m.tdee;
     }
 
     if (ajusteKcal) {
-      calories = Math.max(calories + ajusteKcal, m.bmr, (1 - DEFICIT_MAXIMO) * m.tdee);
-      if (p.goal === 'cut') calories = Math.min(calories, m.tdee);
+      calories = Math.max(calories + ajusteKcal, piso, (1 - DEFICIT_MAXIMO) * m.tdee);
+      if (p.goal === 'cut') calories = Math.min(calories, Math.max(m.tdee, piso));
       delta = calories - m.tdee;
       if (p.goal !== 'cut') deltaLabel = delta < 0 ? 'ajustado, bajo el gasto' : 'ajustado';
     }
@@ -272,7 +284,7 @@
         'Come proteína y carbohidratos 1-2 h antes de entrenar, y otra vez en las 1-2 h después.',
         p.goal === 'cut' ? 'Come la mayor parte de los carbohidratos antes y después de entrenar. Los días de descanso puedes bajarlos 20-30 % y comer más verduras.' : 'Reparte los carbohidratos de forma uniforme; sube un poco la ración pre y post entreno.',
         p.goal === 'cut' ? 'Cada 7-14 días, una comida o un día con calorías de mantenimiento y más carbohidratos ayuda a sostener la dieta (evidencia moderada, HELMS_NUT).' : 'Pésate 3-4 veces por semana en ayunas: con 2 semanas de pesajes la app te propone ajustes si te sales del ritmo.',
-      ],
+      ].slice(0, t ? 4 : 3), // DEC-061: sin metas de peso, no se le pide pesarse
       foodGuide: buildFoodGuide(p, Math.round(proteinG), Math.round(carbsG), Math.round(fatG)),
       sources: sources.concat(['FIBER', 'EFSA_WATER', 'SCHOENFELD_MEAL']), warnings,
     };
@@ -322,8 +334,8 @@
       warnings.push({ level: 'warn', text: 'Autorización médica recomendada antes de entrenar a intensidad vigorosa (vigente en los últimos 12 meses), por la condición cardiovascular, metabólica o renal indicada.' });
     }
 
-    // Capa 2 (ADA/Colberg 2016, ACSM/Kanaley 2022): solo informa, nunca
-    // cambia volumen, calorías ni ejercicios.
+    // Capa 2 (ADA/Colberg 2016, ACSM/Kanaley 2022): para entrenar solo informa, nunca
+    // cambia volumen ni ejercicios. La dieta no se arma (DEC-061, más abajo).
     let diabetesWarning = null, weightLossMedWarning = null;
     if (h.diabetes.type !== 'none' && h.diabetes.medication) {
       sources.push('COLBERG_2016', 'KANALEY_2022');
@@ -334,6 +346,17 @@
         warnings.push({ level: 'warn', text: weightLossMedWarning });
       }
     }
+
+    // DEC-061: con estas condiciones la app no arma dieta ni metas de peso, y ninguna autorización lo desbloquea: la dieta la hace un profesional.
+    const d = h.diet || {}, motivos = [];
+    if (h.diabetes.type !== 'none' || h.diabetes.medication) motivos.push('diabetes');
+    if (d.renal) motivos.push('enfermedad renal');
+    if (d.pregnancy) motivos.push('embarazo o lactancia');
+    if (d.eatingDisorder) motivos.push('trastorno alimentario');
+    const dietBlock = motivos.length ? { motivos, texto: `Por lo que declaraste en Salud (${motivos.join(', ')}), la app no arma tu dieta ni te pone metas de peso. Lo que necesitas comer lo define un profesional que conozca tu caso.` } : null;
+    // Principio rector: sin una regla cargada para entrenar con la condición, no se ajusta nada y se deriva.
+    if (d.pregnancy) warnings.push({ level: 'warn', text: 'Embarazo o lactancia: el plan de entrenamiento no está adaptado a esta etapa. Consulta con tu médico antes de seguirlo.' });
+    if (d.eatingDisorder) warnings.push({ level: 'warn', text: 'Trastorno alimentario: el plan de entrenamiento no está adaptado a esta condición. Consulta con el profesional que te atiende antes de seguirlo.' });
 
     // Capa 3 (lesiones, DEC-011): no existe un marco validado para adaptar
     // una rutina a una lesión desde una app. Con CUALQUIER zona declarada
@@ -358,9 +381,9 @@
     });
     const injuryClearance = { required: injuries.length > 0, pendingZones, evidence: 'E4' };
 
-    const anyCondition = h.screening.cvMetabolicRenal || h.screening.symptoms || h.diabetes.type !== 'none' || injuries.length > 0;
+    const anyCondition = h.screening.cvMetabolicRenal || h.screening.symptoms || h.diabetes.type !== 'none' || injuries.length > 0 || !!dietBlock;
     return {
-      blocked, blockReason, injuryBlockReason, injuryClearance, medicalClearanceRecommended, diabetesWarning, weightLossMedWarning,
+      blocked, dietBlock, blockReason, injuryBlockReason, injuryClearance, medicalClearanceRecommended, diabetesWarning, weightLossMedWarning,
       injuries, anyCondition,
       disclaimer: anyCondition
         ? 'Estos avisos aplican posicionamientos científicos oficiales cuando existen y no reemplazan la valoración de un médico, fisioterapeuta o entrenador certificado.' +
@@ -374,14 +397,18 @@
 
   function buildPlan(profile, todayIso, ajusteKcal) {
     const today = todayIso || new Date().toISOString().slice(0, 10);
-    const p = normalizeProfile(profile);
+    let p = normalizeProfile(profile);
+    // DEC-061: un menor en definición come lo que gasta. Es solo para la dieta y las medidas: el entrenamiento sale del perfil guardado.
+    const menor = esMenor(p);
+    if (menor && p.goal === 'cut') p = Object.assign({}, p, { goal: 'maintain' });
     const metrics = computeMetrics(p);
-    const targets = computeTargets(p, metrics, today);
-    const nutrition = computeNutrition(p, metrics, targets, ajusteKcal || 0);
-    const health = computeHealthScreen(p); // DEC-009: no cambia metrics/targets/nutrition.
-    const supplements = K.SUPPLEMENTS.filter(s => p.goal !== 'bulk' || s.source !== 'HELMS_NUT');
-    const warnings = [].concat(metrics.warnings, targets.warnings, nutrition.warnings, health.warnings);
-    const sourcesUsed = unique([metrics.bmrMethod, 'NAVY', 'KOURI', 'ACE_BF', 'ASHWELL', 'ROSSOW', 'IFBB_RULES'].concat(nutrition.sources, supplements.map(s => s.source), health.sources));
+    const health = computeHealthScreen(p); // DEC-009
+    // DEC-061: `targets` es null si no hay metas de peso ni de grasa (menores y condiciones de `dietBlock`), y `nutrition` es null si no hay dieta.
+    const targets = menor || health.dietBlock ? null : computeTargets(p, metrics, today);
+    const nutrition = health.dietBlock ? null : computeNutrition(p, metrics, targets, menor ? 0 : ajusteKcal || 0);
+    const supplements = health.dietBlock ? [] : K.SUPPLEMENTS.filter(s => p.goal !== 'bulk' || s.source !== 'HELMS_NUT');
+    const warnings = [].concat(metrics.warnings, targets ? targets.warnings : [], nutrition ? nutrition.warnings : [], health.warnings);
+    const sourcesUsed = unique([metrics.bmrMethod].concat(targets ? ['NAVY', 'KOURI', 'ACE_BF', 'ASHWELL', 'ROSSOW', 'IFBB_RULES'] : [], menor ? ['IOC_REDS'] : [], nutrition ? nutrition.sources : [], supplements.map(s => s.source), health.sources));
     return {
       generatedAt: today, input: p, metrics, targets, nutrition, health, supplements, warnings, sourcesUsed,
       disclaimer: 'Esta app aplica recomendaciones publicadas en revisiones por pares y posicionamientos oficiales de sociedades científicas. No sustituye la valoración de un médico, un dietista-nutricionista colegiado ni un entrenador certificado. Ante enfermedad, embarazo, trastornos alimentarios o uso de fármacos, consulta antes de aplicar cualquier plan.',
@@ -414,11 +441,12 @@
     return {
       screening: {
         regularExercise: !!src.healthRegularExercise,
-        cvMetabolicRenal: !!src.healthCvMetabolicRenal,
+        cvMetabolicRenal: !!src.healthCvMetabolicRenal || !!src.healthRenal, // la enfermedad renal también cuenta para el tamizaje (DEC-009, pregunta b)
         symptoms: !!src.healthSymptoms,
         medicalClearance: !!src.healthMedicalClearance,
       },
       diabetes: { type: diabetesType, medication: !!src.healthDiabetesMed },
+      diet: { renal: !!src.healthRenal, pregnancy: src.sex === 'F' && !!src.healthPregnancy, eatingDisorder: !!src.healthEatingDisorder }, // DEC-061
       injuries,
     };
   }
@@ -471,7 +499,7 @@
 
   // Campos planos del formulario que normalizeHealth sabe leer: un archivo
   // armado a mano o por otra versión podría traerlos en vez de `health`.
-  const HEALTH_FORM_FIELDS = ['healthRegularExercise', 'healthCvMetabolicRenal', 'healthSymptoms', 'healthMedicalClearance', 'healthDiabetesMed', 'diabetesType', 'injuryZones', 'injuryDiagnosed', 'injuryPainNow'];
+  const HEALTH_FORM_FIELDS = ['healthRegularExercise', 'healthCvMetabolicRenal', 'healthSymptoms', 'healthMedicalClearance', 'healthDiabetesMed', 'healthRenal', 'healthPregnancy', 'healthEatingDisorder', 'diabetesType', 'injuryZones', 'injuryDiagnosed', 'injuryPainNow'];
 
   function stripHealthFields(data) {
     const copy = Object.assign({}, data);
@@ -481,8 +509,8 @@
   }
 
   function healthHasContent(h) {
-    const s = (h && h.screening) || {}, d = (h && h.diabetes) || {};
-    return !!(s.regularExercise || s.cvMetabolicRenal || s.symptoms || s.medicalClearance || (d.type && d.type !== 'none') || d.medication || ((h && h.injuries) || []).length);
+    const s = (h && h.screening) || {}, d = (h && h.diabetes) || {}, c = (h && h.diet) || {};
+    return !!(s.regularExercise || s.cvMetabolicRenal || s.symptoms || s.medicalClearance || (d.type && d.type !== 'none') || d.medication || c.renal || c.pregnancy || c.eatingDisorder || ((h && h.injuries) || []).length);
   }
 
   // Copia del perfil lista para exportar: sin `health` (tamizaje, diabetes,
@@ -592,5 +620,5 @@
 
   function unique(arr) { return arr.filter((v, i) => v && arr.indexOf(v) === i); }
 
-  return { bmrMifflin, bmrKatch, bodyFatNavy, ffmi, computeHealthScreen, buildPlan, normalizeProfile, validateProfile, carryOverInjuryClearances, reconcileInjuryClearances, zonesPendingReauthorization, exportProfile, prepareImportedProfile, localHealthConflicts };
+  return { bmrMifflin, bmrKatch, bodyFatNavy, ffmi, computeHealthScreen, buildPlan, normalizeProfile, validateProfile, carryOverInjuryClearances, reconcileInjuryClearances, zonesPendingReauthorization, exportProfile, prepareImportedProfile, localHealthConflicts, healthHasContent, PISO_KCAL };
 });

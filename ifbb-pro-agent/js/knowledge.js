@@ -71,6 +71,20 @@
       url: 'https://pubmed.ncbi.nlm.nih.gov/28630601/',
       type: 'Posicionamiento oficial de sociedad científica',
     },
+    ISSN_2026: {
+      id: 'ISSN_2026',
+      short: 'ISSN Position Stand: Dietas para bajar de peso (Aragon 2026)',
+      title: 'Aragon AA et al. International Society of Sports Nutrition position stand: diets for body weight reduction. J Int Soc Sports Nutr 2026;23(1):2740266. Texto completo. Llama dieta de baja energía a la de 800 a 1200 kcal al día y pide cautela; el mínimo de 1200 es criterio de la app, no del documento.',
+      url: 'https://doi.org/10.1080/15502783.2026.2740266',
+      type: 'Posicionamiento oficial de sociedad científica',
+    },
+    IOC_REDS: {
+      id: 'IOC_REDS',
+      short: 'Consenso del Comité Olímpico Internacional sobre REDs (Mountjoy 2023)',
+      title: 'Mountjoy M et al. International Olympic Committee consensus statement on relative energy deficiency in sport (REDs). Br J Sports Med 2023;57:1073-1098. Texto completo. Recomienda medir la composición corporal antes de los 18 años solo por razones médicas; no quitarles calorías es criterio de la app.',
+      url: 'https://doi.org/10.1136/bjsports-2023-106994',
+      type: 'Consenso de expertos',
+    },
     ISSN_CREATINE: {
       id: 'ISSN_CREATINE',
       short: 'ISSN Position Stand: Creatina (Kreider 2017)',

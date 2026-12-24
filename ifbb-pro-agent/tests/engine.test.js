@@ -126,15 +126,14 @@ test('DEC-009 Capa 1: condición cardiovascular/metabólica/renal sin entrenar d
   assert.equal(planActive.health.medicalClearanceRecommended, true);
 });
 
-test('DEC-009 Capa 2: diabetes con insulina avisa pero no cambia ningún número del plan', () => {
+test('DEC-009 Capa 2 y DEC-061: diabetes con insulina avisa, no cambia las medidas y deja sin dieta', () => {
   const diabetic = Object.assign({}, male, { diabetesType: 'type2', healthDiabetesMed: true });
   const planBase = E.buildPlan(male, TODAY);
   const planDiabetic = E.buildPlan(diabetic, TODAY);
   assert.ok(planDiabetic.health.diabetesWarning, 'debería avisar riesgo de hipoglucemia');
   assert.ok(planDiabetic.health.weightLossMedWarning, 'en definición debería avisar sobre ajustar medicación');
-  ['metrics', 'targets', 'nutrition', 'supplements'].forEach(key => {
-    assert.deepEqual(stripHealthNoise(planDiabetic[key]), stripHealthNoise(planBase[key]), `${key} no debería cambiar por diabetes`);
-  });
+  assert.deepEqual(stripHealthNoise(planDiabetic.metrics), stripHealthNoise(planBase.metrics), 'metrics no debería cambiar por diabetes');
+  assert.equal(planDiabetic.nutrition, null);
   // sin medicación, o sin diabetes: sin avisos de diabetes
   const noMed = Object.assign({}, male, { diabetesType: 'type2', healthDiabetesMed: false });
   assert.equal(E.buildPlan(noMed, TODAY).health.diabetesWarning, null);
@@ -286,7 +285,7 @@ test('DEC-009 privacidad: importar un archivo viejo con health y painFlags los i
   const oldFile = JSON.parse(JSON.stringify(storedProfileWithHealth())); // formato de la versión anterior: incluye todo
   const prepared = E.prepareImportedProfile(oldFile, TODAY);
   assert.equal(prepared.droppedHealth, true, 'debe avisar que el archivo traía datos de salud');
-  assert.deepEqual(prepared.data.health, { screening: { regularExercise: false, cvMetabolicRenal: false, symptoms: false, medicalClearance: false }, diabetes: { type: 'none', medication: false }, injuries: [] });
+  assert.deepEqual(prepared.data.health, { screening: { regularExercise: false, cvMetabolicRenal: false, symptoms: false, medicalClearance: false }, diabetes: { type: 'none', medication: false }, diet: { renal: false, pregnancy: false, eatingDisorder: false }, injuries: [] });
   // `health` queda como el objeto vacío por defecto; nada de lo que traía el archivo sobrevive.
   assert.doesNotMatch(JSON.stringify(prepared), /"(painFlags|painNow|painSessions|pain|clearanceDate|healthSymptoms|diabetesType|injuryZones)":/);
   // B-001: las series y sesiones vuelven (el import ya no pierde el entrenamiento), pero NUNCA con el dolor por serie.
