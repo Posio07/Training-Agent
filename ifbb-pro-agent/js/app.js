@@ -484,6 +484,7 @@
         <table><tr><th>Comida</th><th class="num">Prot.</th><th class="num">Carb.</th><th class="num">Grasa</th></tr>
         ${mealTable(n, p).map(r => `<tr><td>${esc(r.name)}</td><td class="num">${r.p} g</td><td class="num">${r.c} g</td><td class="num">${r.f} g</td></tr>`).join('')}
         </table>
+        <p class="help" id="gramos-de-que">Son gramos de proteína, carbohidratos y grasa, <b>no lo que pesa la comida</b>. Una taza de arroz blanco cocido pesa 158 g y tiene unos 45 g de carbohidratos.</p>
         <p class="help">Lo que más cuenta es la proteína del día, en 3 comidas o más. Los carbohidratos y la grasa los acomodas como prefieras. Puedes cambiar el reparto y las comidas en tus datos.</p>
       </div>
       ${comidas}
