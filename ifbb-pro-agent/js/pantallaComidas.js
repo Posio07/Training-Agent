@@ -58,9 +58,9 @@
       : 'No comas trigo, cebada ni centeno: también están en la salsa de soya común. Lee la etiqueta de lo que viene en paquete, y come avena solo si dice «sin gluten». Aquí la app no revisa tus comidas.';
     // Con alergia al trigo, «sigue comiendo gluten» sería peligroso: manda la alergia.
     const sospecha = alergiaTrigo ? '<b>Sigue sin comer trigo: tienes alergia.</b> Los exámenes de celiaquía suelen hacerse comiendo gluten, así que no los prepares por tu cuenta. Dile a tu médico que tienes las dos cosas y que decida cómo hacerlos.'
-      : `<b>No quites el gluten todavía.</b> Los exámenes se hacen mientras lo comes: sin él pueden salir mal. Pide cita con tu médico. Si ya lo dejaste, cuéntaselo y no vuelvas a comerlo por tu cuenta.${conComidas ? ' Por eso aquí no lo filtro.' : ''}`;
+      : `<b>No quites el gluten todavía.</b> Los exámenes se hacen mientras lo comes: sin él pueden salir mal. Pide cita con tu médico. Si ya lo dejaste, cuéntaselo y no vuelvas a comerlo por tu cuenta. Si el trigo te ha dado una reacción fuerte, no lo comas y consulta antes.${conComidas ? ' Por eso aquí no lo filtro.' : ''}`;
     const texto = valor ? `<div class="alert ${valor === 'si' ? 'info' : 'warn'}" id="celiaquia-nota">${valor === 'si' ? `${diagnosticada} ${casa}` : sospecha} ${ctx.cite('ACG_2023')}</div>` : '';
-    return `<label for="celiaquia">Celiaquía</label><select id="celiaquia">${[['', 'No tengo'], ['si', 'Sí, o dieta médica sin gluten'], ['sospecha', 'La sospecho']].map(([v, t]) => `<option value="${v}" ${v === valor ? 'selected' : ''}>${t}</option>`).join('')}</select>${texto}`;
+    return `<label for="celiaquia">Celiaquía</label><select id="celiaquia">${[['', 'No tengo'], ['si', 'Sí, diagnosticada'], ['sospecha', 'La sospecho, sin exámenes']].map(([v, t]) => `<option value="${v}" ${v === valor ? 'selected' : ''}>${t}</option>`).join('')}</select><p class="help">Si tu médico te quitó el gluten por otra causa, elige «Sí, diagnosticada».</p>${texto}`;
   }
 
   function wire(raiz, p, plan, ctx) {
