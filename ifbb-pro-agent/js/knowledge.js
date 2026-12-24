@@ -74,7 +74,7 @@
     ISSN_2026: {
       id: 'ISSN_2026',
       short: 'ISSN Position Stand: Dietas para bajar de peso (Aragon 2026)',
-      title: 'Aragon AA et al. International Society of Sports Nutrition position stand: diets for body weight reduction. J Int Soc Sports Nutr 2026;23(1):2740266. Texto completo. Llama dieta de baja energía a la de 800 a 1200 kcal al día y pide cautela; el mínimo de 1200 es criterio de la app, no del documento.',
+      title: 'Aragon AA et al. International Society of Sports Nutrition position stand: diets for body weight reduction. J Int Soc Sports Nutr 2026;23(1):2740266. Texto completo. Llama dieta de baja energía a la de 800 a 1200 kcal al día y pide cautela por posibles carencias de nutrientes; el mínimo de 1200 es criterio de la app, no del documento.',
       url: 'https://doi.org/10.1080/15502783.2026.2740266',
       type: 'Posicionamiento oficial de sociedad científica',
     },

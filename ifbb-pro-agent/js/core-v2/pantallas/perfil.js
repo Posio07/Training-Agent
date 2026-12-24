@@ -131,7 +131,7 @@
           </select>
           <p class="help" id="nota-menor" hidden>Con menos de 18 años la app no te propone comer menos de lo que gastas, ni metas de peso o de grasa.</p>
           <div class="row2">
-            <div><label>Fecha objetivo (opcional)</label><input name="targetDate" type="date" value="${esc(d.targetDate || '')}"></div>
+            <div data-solo-adulto><label>Fecha objetivo (opcional)</label><input name="targetDate" type="date" value="${esc(d.targetDate || '')}"></div>
             <div data-solo-adulto><label>% grasa objetivo (opcional)</label><input name="targetBf" type="number" inputmode="decimal" step="0.5" value="${esc(d.targetBf || '')}" placeholder="auto según división"></div>
           </div>
           <div id="classic-wrap" ${d.division === 'classic_m' ? '' : 'hidden'}>
@@ -159,6 +159,7 @@
           <p class="help">La app NO reemplaza a un médico, fisioterapeuta ni entrenador certificado. El tamizaje y los avisos de diabetes aplican posicionamientos oficiales. Para lesiones la app no adapta la rutina: te pide la autorización de un profesional y solo evita, como precaución (E4), algunos ejercicios de la zona. Una condición sin regla cargada queda registrada y no cambia nada.</p>
           <label class="check"><input type="checkbox" name="healthRegularExercise" ${h.screening.regularExercise ? 'checked' : ''}> Hago ejercicio planificado ≥30 min, 3 días/semana, desde hace al menos 3 meses</label>
           <label class="check"><input type="checkbox" name="healthCvMetabolicRenal" ${h.screening.cvMetabolicRenal ? 'checked' : ''}> Tengo diagnóstico de enfermedad cardiovascular, metabólica (diabetes) o renal</label>
+          <p class="help">Si es diabetes o de los riñones, márcala también más abajo: cambia tu dieta.</p>
           <label class="check"><input type="checkbox" name="healthSymptoms" ${h.screening.symptoms ? 'checked' : ''}> Tengo dolor/molestia en el pecho, falta de aire en reposo o con poco esfuerzo, mareo o desmayo, palpitaciones, hinchazón de tobillos, dolor en las piernas al caminar, soplo cardíaco conocido o fatiga inusual</label>
           <label class="check"><input type="checkbox" name="healthMedicalClearance" ${h.screening.medicalClearance ? 'checked' : ''}> Tengo autorización médica para entrenar a intensidad vigorosa (vigente, últimos 12 meses)</label>
           <p class="help">Si marcaste síntomas, o la condición cardiovascular/metabólica/renal sin entrenar de forma regular, el plan queda oculto hasta marcar esta autorización.</p>

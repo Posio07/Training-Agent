@@ -48,6 +48,18 @@ test('nadie baja de 1200 kcal, con cualquier objetivo, nivel, actividad o ajuste
   assert.equal(grande.nutrition.calories, Math.round(grande.metrics.bmr)); assert.ok(grande.nutrition.warnings.some(w => /gasto en reposo/.test(w.text)));
 });
 
+test('el consejo para los días de descanso no lleva por debajo del piso, y si el piso se come el déficit no se promete ritmo ni fecha', () => {
+  let con = 0, sin = 0;
+  [40, 50, 60, 80, 110].forEach(weightKg => ['sedentary', 'moderate', 'veryhigh'].forEach(activity => ['novice', 'advanced'].forEach(level => {
+    const p = plan({ sex: 'F', division: 'general_w', heightCm: 155, bodyFatPct: 32, weightKg, activity, level }), n = p.nutrition;
+    const sugiere = n.timing.some(t => /20-30 %/.test(t)); sugiere ? con++ : sin++;
+    if (sugiere) assert.ok(n.calories - 0.3 * n.carbs * 4 >= Math.max(1200, p.metrics.bmr) - 2, `${weightKg} ${activity}`);
+    assert.equal(p.targets.sinDeficit, n.delta >= 0);
+  })));
+  assert.ok(con > 0 && sin > 0, `${con} ${sin}`);
+  assert.equal(plan({ sex: 'F', division: 'general_w', heightCm: 145, bodyFatPct: 35, weightKg: 40, activity: 'sedentary' }).targets.sinDeficit, true);
+});
+
 test('la propuesta de comer menos se detiene en 1200 kcal', () => {
   const fecha = i => new Date(Date.parse(HOY) - i * 86400000).toISOString().slice(0, 10);
   const datos = E.normalizeProfile(Object.assign({}, ADULTO, { sex: 'F', division: 'general_w', heightCm: 150, weightKg: 52, bodyFatPct: 30, activity: 'light', goal: 'maintain' }));
@@ -70,11 +82,14 @@ test('con diabetes, enfermedad renal, embarazo o trastorno alimentario no hay di
   }));
   // Sin ninguna, y con una condición del corazón sola, la dieta sigue.
   [{}, { healthCvMetabolicRenal: 'on', healthRegularExercise: 'on' }].forEach(d => { const p = plan(d); assert.ok(p.nutrition && p.targets); assert.equal(p.health.dietBlock, null); });
+  assert.ok(plan({ healthCvMetabolicRenal: 'on', healthRegularExercise: 'on' }).nutrition.warnings.some(w => /Si es diabetes o de los riñones/.test(w.text)), 'pide precisar cuál es');
   assert.equal(plan({ healthPregnancy: 'on' }).health.dietBlock, null, 'la casilla de embarazo no vale si el perfil es de un hombre');
 });
 
 test('la enfermedad renal cuenta para el tamizaje del ejercicio; embarazo y trastorno alimentario derivan antes de entrenar', () => {
   assert.equal(plan({ healthRenal: 'on' }).health.blocked, true, 'sin ejercicio regular hace falta autorización (DEC-009)');
+  assert.equal(plan({ healthRenal: 'on' }).input.health.screening.cvMetabolicRenal, false, 'no marca por su cuenta la casilla general');
+  assert.equal(require('../js/core-v2/cardio.js').prescribirCardio(plan({ healthRenal: 'on', healthRegularExercise: 'on' }).input).salud, 'condicion');
   ['embarazo', 'trastorno alimentario'].forEach(c => assert.ok(plan(CONDICIONES[c]).health.warnings.some(w => /entrenamiento no está adaptado/.test(w.text)), c));
 });
 

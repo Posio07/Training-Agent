@@ -16,7 +16,7 @@
   function estadoDeSalud(perfil) {
     const h = (perfil && perfil.health) || {}, t = h.screening || {};
     const d = h.diabetes || {};
-    if (t.cvMetabolicRenal || t.symptoms || d.medication || (d.type && d.type !== 'none')) return 'condicion';
+    if (t.cvMetabolicRenal || (h.diet && h.diet.renal) || t.symptoms || d.medication || (d.type && d.type !== 'none')) return 'condicion';
     return t.regularExercise ? 'apto' : 'sin-dato';
   }
 

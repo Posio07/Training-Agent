@@ -5,7 +5,7 @@ const { abrir, perfil, leer } = require('./e2e-comun.js');
 
 (async () => {
   const foto = async (page, n) => { if (process.env.FOTOS) await page.screenshot({ path: `${process.env.FOTOS}/${n}.png`, fullPage: true }); };
-  const log = [{ date: '2026-12-01', weightKg: 70 }, { date: '2026-12-08', weightKg: 70.4 }, { date: '2026-12-15', weightKg: 70.2 }];
+  const log = [{ date: '2026-12-01', weightKg: 70 }, { date: '2026-12-08', weightKg: 70.4 }, { date: '2026-12-15', weightKg: 70.2, bodyFatPct: 21 }];
   const menor = perfil('p1', { name: 'Menor', age: 16, weightKg: 70, goal: 'cut', bodyFatPct: 20, targetBf: 8 }); menor.log = log;
   const chica = perfil('p2', { name: 'Chica', sex: 'F', division: 'general_w', age: 30, heightCm: 150, weightKg: 50, bodyFatPct: 30, activity: 'sedentary', goal: 'cut' });
   const adulta = perfil('p3', { name: 'Adulta', sex: 'F', division: 'general_w', age: 30, heightCm: 165, weightKg: 70, bodyFatPct: 30, goal: 'cut' }); adulta.log = log;
@@ -20,11 +20,12 @@ const { abrir, perfil, leer } = require('./e2e-comun.js');
   assert.match(await texto(), /lo mismo que gastas/); assert.match(await texto(), /Menor de 18 años/); assert.doesNotMatch(await texto(), /NaN|null|undefined|Katch:|Objetivo:/);
   await foto(page, 'menor-dieta');
   await ir('profiles'); assert.equal(await page.locator('#medidas').count(), 0); assert.equal(await page.locator('#btn-share').count(), 0);
-  await ir('progress'); assert.doesNotMatch(await texto(), /objetivo|NaN|undefined/i); assert.equal(await page.locator('.chart .target').count(), 0); assert.equal(await page.locator('.chart .line').count(), 1); assert.equal(await page.locator('#log-grasa').count(), 0);
+  await ir('progress'); assert.doesNotMatch(await texto(), /objetivo|NaN|undefined/i); assert.equal(await page.locator('.chart .target').count(), 0); assert.equal(await page.locator('.chart .line').count(), 1); assert.equal(await page.locator('#log-grasa').count(), 0); assert.doesNotMatch(await texto(), /Grasa|grasa/);
   // El formulario esconde las casillas de grasa y las devuelve a los 18.
   await ir('profiles'); await page.click('#btn-edit'); await page.waitForSelector('#form');
   assert.equal(await page.isVisible('[name=bodyFatPct]'), false); assert.equal(await page.isVisible('[name=targetBf]'), false); assert.equal(await page.isVisible('#nota-menor'), true);
-  await page.fill('[name=age]', '18'); assert.equal(await page.isVisible('[name=bodyFatPct]'), true); assert.equal(await page.isVisible('#nota-menor'), false);
+  assert.equal(await page.isVisible('[name=targetDate]'), false); assert.doesNotMatch(await page.textContent('#division-help'), /Grasa/); await page.selectOption('#division', 'classic_m'); assert.doesNotMatch(await page.textContent('#division-help'), /Grasa/);
+  await page.fill('[name=age]', '18'); assert.match(await page.textContent('#division-help'), /Grasa en tarima/); assert.equal(await page.isVisible('[name=bodyFatPct]'), true); assert.equal(await page.isVisible('#nota-menor'), false);
   assert.equal(await page.isVisible('[name=healthPregnancy]'), false, 'perfil de hombre'); await page.selectOption('#sex', 'F'); assert.equal(await page.isVisible('[name=healthPregnancy]'), true);
   await page.click('#btn-cancel');
 
@@ -45,6 +46,12 @@ const { abrir, perfil, leer } = require('./e2e-comun.js');
   assert.equal((await leer(page)).profiles.find(x => x.id === 'p3').data.health.diet.pregnancy, true);
   // Quitar la respuesta desde la misma pantalla devuelve la dieta.
   await ir('diet'); await page.click('#btn-edit-health'); await page.uncheck('[name=healthPregnancy]'); await page.click('#form button[type=submit]'); await page.waitForTimeout(300);
+  await ir('diet'); assert.ok(await kcal() > 1200);
+  // «Borrar datos de salud» también borra las respuestas nuevas.
+  await ir('profiles'); await page.click('#btn-edit'); await page.check('[name=healthEatingDisorder]'); await page.click('#form button[type=submit]'); await page.waitForTimeout(300);
+  await ir('diet'); await page.waitForSelector('#sin-dieta');
+  await page.click('#btn-edit-health'); await page.click('#btn-clear-health'); await page.click('#modal-confirm'); await page.waitForSelector('#btn-clear-health', { state: 'detached' });
+  assert.deepEqual((await leer(page)).profiles.find(x => x.id === 'p3').data.health.diet, { renal: false, pregnancy: false, eatingDisorder: false });
   await ir('diet'); assert.ok(await kcal() > 1200);
   assert.deepEqual(errores, [], errores.join('\n'));
   await cerrar();

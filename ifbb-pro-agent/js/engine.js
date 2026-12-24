@@ -267,6 +267,8 @@
     if (p.goal === 'bulk' && carbsG < 3 * p.weightKg) warnings.push({ level: 'info', text: 'Carbohidratos por debajo de 3 g/kg en volumen: el rendimiento en el entrenamiento puede resentirse.' });
 
     const fiberG = 14 * calories / 1000; // FIBER
+    // DEC-061: en definición se sugiere bajar los carbohidratos al descansar solo si, bajando el 30 %, ese día no cruza el piso.
+    const cabeBajarAlDescansar = calories - 0.3 * carbsG * 4 >= Math.max(m.bmr, PISO_KCAL);
     const waterL = (p.sex === 'M' ? 2.5 : 2.0); // EFSA_WATER (DEC-019): ingesta ADECUADA de agua TOTAL (bebidas + alimentos), clima moderado y PAL 1,6; no es solo bebida ni un mínimo, y EFSA no cuantifica ningún ajuste por sudor
     const meals = p.goal === 'cut' ? 4 : 4;
     const proteinPerMeal = proteinG / meals;
@@ -282,7 +284,7 @@
       timing: [
         `${meals} comidas al día con unos ${Math.round(proteinPerMeal)} g de proteína cada una (0,40-0,55 g por kg en cada comida).`,
         'Come proteína y carbohidratos 1-2 h antes de entrenar, y otra vez en las 1-2 h después.',
-        p.goal === 'cut' ? 'Come la mayor parte de los carbohidratos antes y después de entrenar. Los días de descanso puedes bajarlos 20-30 % y comer más verduras.' : 'Reparte los carbohidratos de forma uniforme; sube un poco la ración pre y post entreno.',
+        p.goal === 'cut' ? 'Come la mayor parte de los carbohidratos antes y después de entrenar.' + (cabeBajarAlDescansar ? ' Los días de descanso puedes bajarlos 20-30 % y comer más verduras.' : ' Los días de descanso come lo mismo: ya estás cerca del mínimo de la app.') : 'Reparte los carbohidratos de forma uniforme; sube un poco la ración pre y post entreno.',
         p.goal === 'cut' ? 'Cada 7-14 días, una comida o un día con calorías de mantenimiento y más carbohidratos ayuda a sostener la dieta (evidencia moderada, HELMS_NUT).' : 'Pésate 3-4 veces por semana en ayunas: con 2 semanas de pesajes la app te propone ajustes si te sales del ritmo.',
       ].slice(0, t ? 4 : 3), // DEC-061: sin metas de peso, no se le pide pesarse
       foodGuide: buildFoodGuide(p, Math.round(proteinG), Math.round(carbsG), Math.round(fatG)),
@@ -322,14 +324,15 @@
     // Capa 1 (ACSM / Riebe et al. 2015): el plan de la app se trata como
     // ejercicio de intensidad vigorosa a estos efectos.
     let blocked = false, blockReason = null, medicalClearanceRecommended = false;
-    if (h.screening.symptoms || h.screening.cvMetabolicRenal) sources.push('RIEBE_2015');
+    const condicion = h.screening.cvMetabolicRenal || !!(h.diet && h.diet.renal); // pregunta (b); la casilla de los riñones también cuenta (DEC-061)
+    if (h.screening.symptoms || condicion) sources.push('RIEBE_2015');
     if (h.screening.symptoms) {
       blockReason = 'Indicaste tener síntomas de alarma (dolor en el pecho, falta de aire en reposo, mareo, palpitaciones u otros). Suspende el ejercicio y consulta a un médico antes de continuar.';
       blocked = !h.screening.medicalClearance;
-    } else if (h.screening.cvMetabolicRenal && !h.screening.regularExercise) {
+    } else if (condicion && !h.screening.regularExercise) {
       blockReason = 'Indicaste una condición cardiovascular, metabólica o renal y no entrenas de forma regular en los últimos 3 meses. Se recomienda autorización médica antes de empezar.';
       blocked = !h.screening.medicalClearance;
-    } else if (h.screening.cvMetabolicRenal && h.screening.regularExercise) {
+    } else if (condicion && h.screening.regularExercise) {
       medicalClearanceRecommended = true;
       warnings.push({ level: 'warn', text: 'Autorización médica recomendada antes de entrenar a intensidad vigorosa (vigente en los últimos 12 meses), por la condición cardiovascular, metabólica o renal indicada.' });
     }
@@ -406,6 +409,10 @@
     // DEC-061: `targets` es null si no hay metas de peso ni de grasa (menores y condiciones de `dietBlock`), y `nutrition` es null si no hay dieta.
     const targets = menor || health.dietBlock ? null : computeTargets(p, metrics, today);
     const nutrition = health.dietBlock ? null : computeNutrition(p, metrics, targets, menor ? 0 : ajusteKcal || 0);
+    // La casilla general del tamizaje no dice cuál condición es: se pide precisar, porque con diabetes o de los riñones no hay dieta.
+    if (nutrition && p.health.screening.cvMetabolicRenal) nutrition.warnings.push({ level: 'warn', text: 'Marcaste una condición cardiovascular, metabólica o renal. Si es diabetes o de los riñones, no sigas esta dieta: indícalo en Salud, en tus datos. Si es del corazón, consulta con tu médico antes de seguirla.' });
+    // Si el piso se come todo el déficit, no hay ritmo de pérdida ni fecha que prometer.
+    if (targets) targets.sinDeficit = p.goal === 'cut' && nutrition.delta >= 0;
     const supplements = health.dietBlock ? [] : K.SUPPLEMENTS.filter(s => p.goal !== 'bulk' || s.source !== 'HELMS_NUT');
     const warnings = [].concat(metrics.warnings, targets ? targets.warnings : [], nutrition ? nutrition.warnings : [], health.warnings);
     const sourcesUsed = unique([metrics.bmrMethod].concat(targets ? ['NAVY', 'KOURI', 'ACE_BF', 'ASHWELL', 'ROSSOW', 'IFBB_RULES'] : [], menor ? ['IOC_REDS'] : [], nutrition ? nutrition.sources : [], supplements.map(s => s.source), health.sources));
@@ -441,7 +448,7 @@
     return {
       screening: {
         regularExercise: !!src.healthRegularExercise,
-        cvMetabolicRenal: !!src.healthCvMetabolicRenal || !!src.healthRenal, // la enfermedad renal también cuenta para el tamizaje (DEC-009, pregunta b)
+        cvMetabolicRenal: !!src.healthCvMetabolicRenal,
         symptoms: !!src.healthSymptoms,
         medicalClearance: !!src.healthMedicalClearance,
       },
