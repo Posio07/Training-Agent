@@ -49,9 +49,14 @@ const { abrir, perfil, leer } = require('./e2e-comun.js');
   // Celiaquía: la sospecha no quita nada y avisa; el diagnóstico filtra, y la avena pide que diga «sin gluten».
   await page.selectOption('#celiaquia', 'sospecha'); assert.match(await page.textContent('#celiaquia-nota'), /No quites el gluten todavía/); assert.equal((await mio()).data.health.alergias.marcadas.includes('gluten'), false);
   await page.click('[data-agregar="1"]'); await page.fill('#buscar-alimento', 'pan blanco'); assert.equal(await page.locator('#resultados [data-op=pan_blanco]').count(), 1); await page.click('[data-cerrar]');
+  // Con alergia al trigo, nunca le dice que siga comiendo gluten.
+  await page.check('[data-alergeno=trigo]'); assert.match(await page.textContent('#celiaquia-nota'), /Sigue sin comer trigo: tienes alergia/); assert.doesNotMatch(await page.textContent('#alergias'), /No quites el gluten|no lo filtro/); await foto(page, 'trigo', true);
+  await page.selectOption('#celiaquia', 'si'); if (await page.locator('#d-tolerados').getAttribute('open') === null) await page.click('#d-tolerados summary'); assert.equal(await page.locator('[data-tolerado=pan_blanco]').count(), 0, 'el gluten no se tolera'); assert.match(await page.textContent('#suplementos'), /No puedes comer gluten/);
+  await page.uncheck('[data-alergeno=trigo]'); assert.match(await page.textContent('[data-item="0,1"]'), /Solo si el paquete dice «sin gluten»/);
   await page.selectOption('#celiaquia', 'si'); assert.match(await page.textContent('#celiaquia-nota'), /médico y un nutricionista/); assert.equal((await mio()).data.health.alergias.sospecha, false); await foto(page, 'celiaquia', true);
   await page.click('[data-agregar="1"]'); for (const x of ['pan blanco', 'cebada', 'cerveza']) { await page.fill('#buscar-alimento', x); assert.equal(await page.locator('#resultados [data-op]').count(), 0, x); }
   await page.fill('#buscar-alimento', 'avena en'); await page.click('#resultados [data-op=avena_seca]'); assert.match(await page.textContent('.modal-card'), /¿El paquete dice «sin gluten»/); await foto(page, 'avena'); await page.click('#modal-cancel'); assert.equal(await page.locator('#gramos').count(), 0); await page.click('[data-cerrar]');
+  await page.click('[data-agregar="1"]'); await page.fill('#buscar-alimento', 'patacones'); await page.click('#resultados [data-op=patacones]'); assert.match(await page.textContent('.modal-card'), /si ahí se frió algo con harina/); await page.click('#modal-cancel'); await page.click('[data-cerrar]');
   await page.reload({ waitUntil: 'networkidle' }); await ir('diet'); assert.equal(await page.inputValue('#celiaquia'), 'si'); await page.selectOption('#celiaquia', '');
 
   // Sobrevive a recargar y a editar el perfil; «Borrar datos de salud» quita las alergias y deja las comidas.
@@ -61,6 +66,6 @@ const { abrir, perfil, leer } = require('./e2e-comun.js');
   assert.equal((await mio()).data.health.alergias, undefined); assert.equal((await mio()).platos[1].length, 2);
   // A un menor no se le pide contar lo que come.
   await page.evaluate(() => { const k = window.__CLAVE, s = JSON.parse(localStorage.getItem(k)); s.activeId = 'p2'; localStorage.setItem(k, JSON.stringify(s)); }); await page.reload({ waitUntil: 'networkidle' }); await ir('diet');
-  assert.equal(await page.locator('#comidas').count(), 0); await page.click('#d-alergias summary'); await page.check('[data-alergeno=pescado]'); assert.equal(await page.getByText('Qué alimentos elegir').count(), 0); assert.doesNotMatch(await page.textContent('#view'), /NaN|undefined/);
+  assert.equal(await page.locator('#comidas').count(), 0); await page.click('#d-alergias summary'); await page.check('[data-alergeno=pescado]'); assert.equal(await page.getByText('Qué alimentos elegir').count(), 0); await page.selectOption('#celiaquia', 'si'); assert.match(await page.textContent('#celiaquia-nota'), /Aquí la app no revisa tus comidas/); assert.doesNotMatch(await page.textContent('#view'), /NaN|undefined/);
   assert.deepEqual(errores, []); await cerrar(); console.log('OK: comidas, cambios de proteína y alergias');
 })().catch(e => { console.error(e); process.exit(1); });

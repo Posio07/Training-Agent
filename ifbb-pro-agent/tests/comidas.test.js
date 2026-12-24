@@ -40,6 +40,8 @@ test('celiaquía: nada con gluten sale, y todo producto con etiqueta se revisa',
   A.filter(a => a.gluten === 'revisar' || (a.gluten !== 'si' && a.revisarEtiqueta)).forEach(a => assert.equal(C.estado(a, al), 'etiqueta', a.nombre));
   ['cebada', 'cerveza', 'salsa_soya', 'pan_blanco'].forEach(id => assert.equal(est(id, al), 'no', id)); // la cebada y la cerveza no tienen trigo
   assert.deepEqual(C.puedeTraer(C.POR_ID.avena_seca, al), ['gluten']); assert.equal(est('avena_seca', C.alternar(al, 'etiquetas', 'avena_seca', true)), 'si');
+  // Una avena revisada por otra alergia, antes del diagnóstico, se revisa de nuevo.
+  const antes = C.alternar(con('leche'), 'etiquetas', 'avena_seca', true); assert.equal(est('avena_seca', antes), 'si'); assert.equal(est('avena_seca', C.marcar(antes, 'gluten', true)), 'etiqueta');
 });
 
 test('el gluten no se puede «tolerar», aunque el trigo sí', () => {

@@ -15,7 +15,7 @@
     const item = (it, c, i) => {
       const a = C.POR_ID[it.id]; if (!a) return '';
       const x = C.de(a, it.g), e = C.estado(a, al), malo = C.impide(a, al);
-      const nota = e === 'no' ? (malo.length ? `Tiene ${cual(malo)}: cámbialo o quítalo` : 'Lo quitaste de tu lista') : e === 'pariente' ? `A veces reacciona quien tiene alergia a ${cual(C.pariente(a, al))}: consulta antes` : e === 'etiqueta' ? 'Revisa la etiqueta antes de comerlo' : '';
+      const nota = e === 'no' ? (malo.length ? `Tiene ${cual(malo)}: cámbialo o quítalo` : 'Lo quitaste de tu lista') : e === 'pariente' ? `A veces reacciona quien tiene alergia a ${cual(C.pariente(a, al))}: consulta antes` : e === 'etiqueta' ? (al.marcadas.includes('gluten') && C.AVENA.includes(a.id) ? 'Solo si el paquete dice «sin gluten»: revísalo' : 'Revisa la etiqueta antes de comerlo') : '';
       return `<button type="button" class="comida-item" data-item="${c},${i}"><span><b>${esc(a.nombre)}</b><small>${n0(it.g)} g${ESTADO[a.estado] ? ' · ' + ESTADO[a.estado] : ''}</small>${nota ? `<small class="estado-mal">${esc(nota)}</small>` : ''}</span><span class="num">${n0(x.kcal)} kcal<small>${n0(x.proteina)} g prot.</small></span></button>`;
     };
     const bloques = Array.from({ length: cuantas }, (_, c) => {
@@ -41,7 +41,7 @@
     return `<div class="card plegables" id="alergias"><details id="d-alergias" ${abiertas || C.hay(al) || al.sospecha ? 'open' : ''}><summary>Alergias, celiaquía y alimentos que no comes</summary>
       <p class="help">${conComidas ? 'Marca lo que no puedes comer. Lo quito de tus opciones, y lo que venga en paquete te pido revisarlo en la etiqueta.' : 'Marca lo que no puedes comer. La app deja de mostrarte la lista general de alimentos, que no toma en cuenta tus alergias.'} Se queda en este teléfono.</p>
       ${Object.keys(C.ALERGENOS).map(k => casilla('data-alergeno', k, al.marcadas.includes(k), C.ALERGENOS[k])).join('')}
-      ${htmlCeliaquia(al, ctx)}
+      ${htmlCeliaquia(al, ctx, conComidas)}
       ${parecidos.length ? `<details id="d-tolerados"><summary>¿Ya comes alguno sin problema?</summary><p class="help">No hace falta quitar de más. Marca solo los que comes hoy sin ninguna reacción. Si tienes dudas, consulta antes a tu alergólogo. ${ctx.cite('EAACI_2025')}</p>${parecidos.map(a => casilla('data-tolerado', a.id, al.tolerados.includes(a.id), a.nombre)).join('')}</details>` : ''}
       <label for="quitar-otro">Quitar otro alimento</label>
       <select id="quitar-otro"><option value="">Elige uno</option>${lista.filter(a => !al.quitados.includes(a.id)).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map(a => `<option value="${a.id}">${esc(a.nombre)}</option>`).join('')}</select>
@@ -51,11 +51,16 @@
   }
 
   // Quien tiene el diagnóstico filtra el gluten; quien solo sospecha no debe quitarlo antes de los exámenes, así que no se le filtra.
-  function htmlCeliaquia(al, ctx) {
-    const valor = al.marcadas.includes('gluten') ? 'si' : al.sospecha ? 'sospecha' : '';
-    const texto = { '': '', si: `<div class="alert info" id="celiaquia-nota">Quito el trigo, la cebada y el centeno, también en la cerveza y la salsa de soya común. De lo que viene en paquete te pido leer la etiqueta, y de la avena, que diga «sin gluten». En casa, evita que toque harina o migas: usa tabla, tostadora y aceite aparte. El control es con tu médico y un nutricionista. ${ctx.cite('ACG_2023')}</div>`,
-      sospecha: `<div class="alert warn" id="celiaquia-nota"><b>No quites el gluten todavía.</b> Los exámenes se hacen mientras lo comes: sin él pueden salir mal. Pide cita con tu médico. Si ya lo dejaste, cuéntaselo y no vuelvas a comerlo por tu cuenta. Por eso aquí no lo filtro. ${ctx.cite('ACG_2023')}</div>` }[valor];
-    return `<label for="celiaquia">Celiaquía</label><select id="celiaquia">${[['', 'No tengo'], ['si', 'Diagnosticada, o mi médico me quitó el gluten'], ['sospecha', 'La sospecho, sin diagnóstico']].map(([v, t]) => `<option value="${v}" ${v === valor ? 'selected' : ''}>${t}</option>`).join('')}</select>${texto}`;
+  function htmlCeliaquia(al, ctx, conComidas) {
+    const valor = al.marcadas.includes('gluten') ? 'si' : al.sospecha ? 'sospecha' : '', alergiaTrigo = al.marcadas.includes('trigo');
+    const casa = 'En casa, evita que tu comida toque harina o migas: usa tabla, tostadora y aceite aparte. El control es con tu médico y un nutricionista.';
+    const diagnosticada = conComidas ? 'Quito el trigo, la cebada y el centeno, también en la cerveza y la salsa de soya común. De lo que viene en paquete te pido leer la etiqueta, y de la avena, que diga «sin gluten».'
+      : 'No comas trigo, cebada ni centeno: también están en la salsa de soya común. Lee la etiqueta de lo que viene en paquete, y come avena solo si dice «sin gluten». Aquí la app no revisa tus comidas.';
+    // Con alergia al trigo, «sigue comiendo gluten» sería peligroso: manda la alergia.
+    const sospecha = alergiaTrigo ? '<b>Sigue sin comer trigo: tienes alergia.</b> Los exámenes de celiaquía suelen hacerse comiendo gluten, así que no los prepares por tu cuenta. Dile a tu médico que tienes las dos cosas y que decida cómo hacerlos.'
+      : `<b>No quites el gluten todavía.</b> Los exámenes se hacen mientras lo comes: sin él pueden salir mal. Pide cita con tu médico. Si ya lo dejaste, cuéntaselo y no vuelvas a comerlo por tu cuenta.${conComidas ? ' Por eso aquí no lo filtro.' : ''}`;
+    const texto = valor ? `<div class="alert ${valor === 'si' ? 'info' : 'warn'}" id="celiaquia-nota">${valor === 'si' ? `${diagnosticada} ${casa}` : sospecha} ${ctx.cite('ACG_2023')}</div>` : '';
+    return `<label for="celiaquia">Celiaquía</label><select id="celiaquia">${[['', 'No tengo'], ['si', 'Sí, o dieta médica sin gluten'], ['sospecha', 'La sospecho']].map(([v, t]) => `<option value="${v}" ${v === valor ? 'selected' : ''}>${t}</option>`).join('')}</select>${texto}`;
   }
 
   function wire(raiz, p, plan, ctx) {
@@ -91,7 +96,7 @@
     const puede = C.puedeTraer(a, al), celiaco = al.marcadas.includes('gluten');
     if (celiaco && C.AVENA.includes(a.id)) {
       const otros = Object.assign({}, al, { marcadas: al.marcadas.filter(x => x !== 'gluten') }), resto = buscado(a, otros);
-      return `La avena común casi siempre se contamina con trigo. ¿El paquete dice «sin gluten»${resto ? ` y no contiene ni puede contener ${resto}` : ''}? Aun así, a algunas personas con celiaquía les cae mal: coméntalo con tu médico.`;
+      return `La avena común suele contaminarse con trigo. ¿El paquete dice «sin gluten»${resto ? ` y no contiene ni puede contener ${resto}` : ''}? Aun así, a algunas personas con celiaquía les cae mal: coméntalo con tu médico. Si cambias de marca, revísala otra vez.`;
     }
     const inicio = puede.length ? `Este producto puede traer ${cual(puede)}. ` : '';
     if (FRITO.includes(a.id)) return `${inicio}¿Revisaste el aceite con que se fríe y no contiene ni puede contener ${buscado(a, al)}?${celiaco ? ' Tampoco sirve si ahí se frió algo con harina.' : ''} Si cambia el aceite, revísalo otra vez.`;
