@@ -352,3 +352,22 @@ div.comida-item { background: none; border: 1px solid var(--linea); cursor: defa
 .contador { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); margin: var(--esp-4) 0; padding: var(--esp-2); border-radius: var(--radio-m); background: var(--superficie-2); }
 .contador button { appearance: none; flex: none; width: 56px; height: 56px; border: 0; border-radius: var(--radio-m); background: var(--superficie); color: var(--texto); font: inherit; font-size: 1.7rem; cursor: pointer; }
 .contador output { flex: 1; text-align: center; font-size: 1.15rem; font-weight: 700; }
+
+/* El vestuario de Ketti (DEC-067). El probador se queda arriba mientras se escoge. */
+.prenda { flex: none; display: block; width: 62px; height: 62px; background: url(../iconos/ropa.webp) 0 0 / 600% 300% no-repeat; }
+.vest-abrir { width: 100%; }
+.vest-abrir .prenda { width: 38px; height: 38px; }
+.vest-tit p { margin: 0; }
+.probador { position: sticky; top: 8px; z-index: 5; padding: 0; overflow: hidden; background: radial-gradient(ellipse 30% 5% at 40% 95%, #0d2f38 0 98%, transparent), linear-gradient(#24667a, #1b5160); box-shadow: 0 10px 24px rgb(5 20 26 / .45); }
+.vest-3d { height: min(320px, 40dvh); margin-right: 20%; }
+.vest-chapa { position: absolute; right: 10px; bottom: 10px; width: 34%; max-width: 132px; border-radius: 18px; background: #143f4c; }
+.vest-mini svg { display: block; width: 100%; }
+.probador.plano .vest-mini { width: min(62%, 240px); margin: 0 auto; }
+.vest-op, .vest-looks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.vest-looks { grid-template-columns: repeat(3, 1fr); margin-bottom: var(--esp-4); }
+.vest-op button, .vest-looks button { appearance: none; display: grid; justify-items: center; align-content: start; gap: 4px; min-width: 0; min-height: 48px; padding: 8px 4px; border: 2px solid transparent; border-radius: 16px; background: var(--superficie-2); color: inherit; font: var(--peso-medio) .88rem/1.15 var(--font-body); text-align: center; cursor: pointer; touch-action: manipulation; }
+.vest-op button[aria-pressed="true"], .vest-looks button[aria-pressed="true"] { border-color: var(--texto); background: #143f4c; font-weight: var(--peso-fuerte); }
+.vest-looks svg { width: 78%; }
+.tono { display: block; width: 38px; height: 38px; border-radius: 50%; border: 3px solid #0b2a33; }
+@media (max-width: 340px) { .vest-op { grid-template-columns: repeat(3, 1fr); } }
+@media (max-height: 560px) { .probador { position: relative; top: 0; } }
