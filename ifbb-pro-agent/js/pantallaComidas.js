@@ -4,6 +4,7 @@
   const C = window.COMIDAS, cual = l => l.map(x => C.ALERGENOS[x].toLowerCase()).join(', ');
   // En una pregunta: si ya tolera esa nuez, lo que falta descartar son las otras.
   const buscado = (a, al) => C.porBuscar(a, al).map(x => (x === 'nueces' && a.alergenos.includes(x) ? 'otras nueces que te hagan reacción' : cual([x]))).join(', ');
+  const FRITO = ['patacones', 'tajadas', 'huevo_frito']; // se hacen en casa: lo que puede traer un alérgeno es el aceite
   const ESTADO = { crudo: 'pesado crudo', cocido: 'pesado ya cocido', listo: '' };
 
   // ctx: { esc, n0, guardar, aviso, confirmar, cite, repintar }
@@ -30,15 +31,15 @@
       <p class="fuerte" id="comidas-falta">${falta >= C.FALTA_MINIMA ? `Te faltan unos ${n0(falta)} g de proteína. Al agregar un alimento te propongo con qué.` : 'Tu proteína del día está cubierta.'}</p>` : ''}
       ${bloques}${pescado}
       <p class="help">Las cifras son promedios de USDA: tu plato real cambia un poco. ${ctx.cite('USDA_SR')}</p></div>
-      ${htmlAlergias(p, ctx, abiertas)}`;
+      ${htmlAlergias(p, ctx, abiertas, true)}`;
   }
 
-  function htmlAlergias(p, ctx, abiertas) {
+  function htmlAlergias(p, ctx, abiertas, conComidas) {
     const { esc } = ctx, al = C.alergiasDe(p.data), lista = Object.values(C.POR_ID);
     const parecidos = lista.filter(a => (C.choca(a, al.marcadas).length || C.pariente(a, Object.assign({}, al, { tolerados: [] })).length) && !al.quitados.includes(a.id));
     const casilla = (attr, id, si, txt) => `<label class="check"><input type="checkbox" ${attr}="${esc(id)}" ${si ? 'checked' : ''}> ${esc(txt)}</label>`;
     return `<div class="card plegables" id="alergias"><details id="d-alergias" ${abiertas || C.hay(al) ? 'open' : ''}><summary>Alergias y alimentos que no comes</summary>
-      <p class="help">Marca lo que no puedes comer. Lo quito de tus opciones, y lo que venga en paquete te pido revisarlo en la etiqueta. Se queda en este teléfono.</p>
+      <p class="help">${conComidas ? 'Marca lo que no puedes comer. Lo quito de tus opciones, y lo que venga en paquete te pido revisarlo en la etiqueta.' : 'Marca lo que no puedes comer. La app deja de mostrarte la lista general de alimentos, que no toma en cuenta tus alergias.'} Se queda en este teléfono.</p>
       ${Object.keys(C.ALERGENOS).map(k => casilla('data-alergeno', k, al.marcadas.includes(k), C.ALERGENOS[k])).join('')}
       ${parecidos.length ? `<details id="d-tolerados"><summary>¿Ya comes alguno sin problema?</summary><p class="help">No hace falta quitar de más. Marca solo los que comes hoy sin ninguna reacción. Si tienes dudas, consulta antes a tu alergólogo. ${ctx.cite('EAACI_2025')}</p>${parecidos.map(a => casilla('data-tolerado', a.id, al.tolerados.includes(a.id), a.nombre)).join('')}</details>` : ''}
       <label for="quitar-otro">Quitar otro alimento</label>
@@ -60,9 +61,9 @@
   }
 
   function hoja(titulo, ctx) {
-    const velo = document.createElement('div'); velo.className = 'velo-hoja'; const antes = document.activeElement;
+    const velo = document.createElement('div'); velo.className = 'velo-hoja'; const antes = document.activeElement, dato = [...antes.attributes].find(a => a.name.startsWith('data-'));
     velo.innerHTML = `<div class="hoja" role="dialog" aria-modal="true" aria-label="${ctx.esc(titulo)}"><div class="hoja-tit"><h3>${ctx.esc(titulo)}</h3><button type="button" aria-label="Cerrar" data-cerrar>✕</button></div><div class="hoja-cuerpo"></div></div>`;
-    const cerrar = () => { velo.remove(); document.removeEventListener('keydown', tecla); if (antes && antes.isConnected) antes.focus(); };
+    const cerrar = () => { velo.remove(); document.removeEventListener('keydown', tecla); const v = antes.isConnected ? antes : dato && document.querySelector(`[${dato.name}="${dato.value}"]`); if (v) v.focus({ preventScroll: true }); }; // guardar repinta la pestaña: se busca el mismo botón
     const tecla = e => {
       const pregunta = document.querySelector('.modal-overlay');
       if (e.key === 'Escape') { if (pregunta) pregunta.querySelector('#modal-cancel').click(); else cerrar(); return; }
@@ -85,7 +86,7 @@
     }
     if (C.estado(a, al) !== 'etiqueta') return true;
     const puede = a.posibles.filter(x => al.marcadas.includes(x));
-    if (!(await ctx.confirmar(`${puede.length ? `Este producto puede traer ${cual(puede)}. ` : ''}¿Leíste la etiqueta del que compras y no contiene ni puede contener ${buscado(a, al)}? Si cambias de marca, léela otra vez.`, { confirmLabel: 'Sí, la leí', cancelLabel: 'Todavía no' }))) return false;
+    if (!(await ctx.confirmar(`${puede.length ? `Este producto puede traer ${cual(puede)}. ` : ''}${FRITO.includes(a.id) ? `¿Revisaste el aceite con que se fríe y no contiene ni puede contener ${buscado(a, al)}? Si cambia el aceite, revísalo otra vez.` : `¿Leíste la etiqueta del que compras y no contiene ni puede contener ${buscado(a, al)}? Si cambias de marca, léela otra vez.`}`, { confirmLabel: 'Sí, la leí', cancelLabel: 'Todavía no' }))) return false;
     guardarAl(C.alternar(al, 'etiquetas', a.id, true)); return true;
   }
   const filaOpcion = (o, ctx) => `<button type="button" class="comida-item" data-op="${o.a.id}" data-g="${o.g}"><span><b>${ctx.esc(o.a.nombre)}</b><small>${ctx.n0(o.g)} g${ESTADO[o.a.estado] ? ' · ' + ESTADO[o.a.estado] : ''}</small></span><span class="num">${ctx.n0(o.kcal)} kcal${o.difKcal == null ? '' : `<small>${Math.round(o.difKcal) === 0 ? 'igual' : `${o.difKcal > 0 ? '+' : '−'}${ctx.n0(Math.abs(o.difKcal))} kcal`}</small>`}</span></button>`;

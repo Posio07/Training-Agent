@@ -31,8 +31,8 @@ const { abrir, perfil, leer } = require('./e2e-comun.js');
   // Un producto con etiqueta no entra sin confirmar.
   await page.fill('#buscar-alimento', 'chocolate'); await page.click('#resultados [data-op=chocolate_oscuro]'); await page.click('#modal-cancel'); assert.equal(await page.locator('#gramos').count(), 0);
   // Escape responde que no y deja la hoja abierta.
-  await page.click('#resultados [data-op=chocolate_oscuro]'); await page.keyboard.press('Escape'); assert.equal(await page.locator('.modal-overlay').count(), 0); assert.equal(await page.locator('.hoja').count(), 1); assert.equal((await mio()).data.health.alergias.etiquetas.length, 0);
-  await page.click('#resultados [data-op=chocolate_oscuro]'); await page.click('#modal-confirm'); await page.click('.hoja button[type=submit]'); assert.doesNotMatch(await page.textContent('[data-item="2,0"]'), /etiqueta/);
+  await page.click('#resultados [data-op=chocolate_oscuro]'); assert.equal(await page.evaluate(() => document.activeElement.id), 'modal-cancel'); await page.keyboard.press('Escape'); assert.equal(await page.locator('.modal-overlay').count(), 0); assert.equal(await page.locator('.hoja').count(), 1); assert.equal((await mio()).data.health.alergias.etiquetas.length, 0);
+  await page.click('#resultados [data-op=chocolate_oscuro]'); await page.click('#modal-confirm'); await page.click('.hoja button[type=submit]'); assert.equal(await page.evaluate(() => document.activeElement.dataset.agregar), '2', 'el foco vuelve al botón'); assert.doesNotMatch(await page.textContent('[data-item="2,0"]'), /etiqueta/);
   // Lo tolerado vuelve y se puede quitar otro alimento.
   await page.click('#d-tolerados summary'); await page.check('[data-tolerado=corvina]'); assert.doesNotMatch(await page.textContent('[data-item="1,1"]'), /Tiene/);
   await page.selectOption('#quitar-otro', 'arroz_blanco'); assert.match(await page.textContent('[data-item="1,0"]'), /Lo quitaste/); await page.click('[data-devolver=arroz_blanco]'); assert.doesNotMatch(await page.textContent('[data-item="1,0"]'), /quitaste/);

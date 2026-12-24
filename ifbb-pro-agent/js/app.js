@@ -65,7 +65,7 @@
     return new Promise(resolve => {
       const root = document.createElement('div');
       root.className = 'modal-overlay';
-      root.innerHTML = `<div class="modal-card">
+      root.innerHTML = `<div class="modal-card" role="dialog" aria-modal="true">
         <p>${esc(message)}</p>
         <div class="btn-row">
           <button class="btn" id="modal-cancel">${esc(cancelLabel)}</button>
@@ -74,6 +74,7 @@
       </div>`;
       document.body.appendChild(root);
       const close = ok => { root.remove(); resolve(ok); };
+      root.querySelector('#modal-cancel').focus(); // si no, un segundo Enter repite el botón de atrás
       root.querySelector('#modal-cancel').onclick = () => close(false);
       root.querySelector('#modal-confirm').onclick = () => close(true);
       root.addEventListener('click', e => { if (e.target === root) close(false); });
