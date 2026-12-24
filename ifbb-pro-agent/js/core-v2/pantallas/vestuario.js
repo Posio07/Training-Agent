@@ -17,7 +17,7 @@
       <div class="card"><h3>Looks</h3><div class="vest-looks">${ROPA.LOOKS.map(([id, n, l]) => `<button type="button" data-look="${id}">${muneco(l, 'quieto')}<span>${esc(n)}</span></button>`).join('')}</div>
         <button type="button" class="btn btn-block" id="btn-sorpresa">Sorpréndeme</button></div>
       ${SECCIONES.map(([k, t]) => `<div class="card"><h3 id="vest-${k}">${t}</h3><div class="vest-op${ROPA.PARTES[k][0][2] ? ' tonos' : ''}" role="group" aria-labelledby="vest-${k}">${ROPA.PARTES[k].map(([id, n, c]) => `<button type="button" data-parte="${k}" data-id="${id}">${c ? `<i class="tono" style="background:${c}" aria-hidden="true"></i>` : ROPA.icono(id)}<span>${esc(n)}</span></button>`).join('')}</div></div>`).join('')}
-      <div class="lienzo"><p class="nota">En las guías de ejercicios sale con su ropa de siempre. En «Tu cuerpo esta semana» lleva solo lo de la cabeza y los colores, para que se vean los músculos.</p><button type="button" class="gran" id="btn-ropa-lista">Listo</button></div>`;
+      <div class="lienzo"><p class="nota">En las guías de ejercicios sale con su ropa de siempre. En «Tu cuerpo esta semana» y al marcar dónde te duele no lleva short, falda ni capa, para que se vea el cuerpo.</p><button type="button" class="gran" id="btn-ropa-lista">Listo</button></div>`;
   }
 
   // `guardar(x)`: guarda lo que se puso. `salir()`: vuelve a Perfil.
@@ -29,6 +29,7 @@
       const tresD = CUERPO.vivo(), mini = `<div class="vest-mini">${muneco(x, 'saluda')}</div>`;
       if (!tresD) { caja.classList.add('plano'); caja.innerHTML = mini; }
       else {
+        caja.classList.remove('plano'); // si el 3D se perdió y volvió
         if (!caja.querySelector('.vest-3d')) caja.innerHTML = '<div class="vest-3d"></div><div class="vest-chapa"></div>';
         caja.querySelector('.vest-chapa').innerHTML = mini;
         try { CUERPO.pon(caja.querySelector('.vest-3d'), { v: Array(12).fill([0, 0, 0, -1]), t: 'Ketti de cuerpo entero. Gíralo con el dedo o con las flechas.', vestida: true, cerca, sin: () => { if (caja.isConnected) pintar(); } }); } catch (e) { console.warn('Cumbre: falló el probador', e); caja.classList.add('plano'); caja.innerHTML = mini; }
@@ -45,7 +46,7 @@
       if (CUERPO.vivo() && Math.cos(CUERPO.giro) < 0.6 && k !== 'ropa') CUERPO.gira(FRENTE);
       if (CUERPO.vivo() && k === 'ropa') CUERPO.gira(b.dataset.id === 'capa' ? Math.PI - 0.6 : FRENTE); // la capa se ve por detrás
     });
-    raiz.querySelectorAll('[data-look]').forEach(b => b.onclick = () => poner(ROPA.LOOKS.find(l => l[0] === b.dataset.look)[2], false));
+    raiz.querySelectorAll('[data-look]').forEach(b => b.onclick = () => { poner(ROPA.LOOKS.find(l => l[0] === b.dataset.look)[2], false); if (CUERPO.vivo()) CUERPO.gira(FRENTE); });
     raiz.querySelector('#btn-sorpresa').onclick = () => { poner(ROPA.sorpresa(x, Math.random), false); if (CUERPO.vivo()) CUERPO.gira(FRENTE); };
     raiz.querySelector('#btn-ropa-lista').onclick = salir;
     pintar();

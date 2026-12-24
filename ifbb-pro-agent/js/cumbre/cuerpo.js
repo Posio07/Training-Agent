@@ -70,107 +70,107 @@
   const clave = () => (op.vestida ? 'v' : 'c') + Object.values(ROPA.actual()).join();
   // Arma las piezas con la ropa puesta. Se vuelve a llamar solo si la ropa cambia.
   function arma() {
-      malla = clave();
-      bufs.forEach((b) => gl.deleteBuffer(b));
-      if (va) gl.deleteVertexArray(va);
-      const puesta = ROPA.actual(),
-        tinte = ROPA.colores(puesta),
-        muslos = [],
-        color = { ...COL, crema: tinte.cuerpo, piel: puesta.piel === 'crema' ? COL.piel : tinte.brazo, fuego: tinte.tela };
-      const by = Uint8Array.from(atob(CUERPO.b), (c) => c.charCodeAt(0)),
-        P = new Int16Array(by.buffer),
-        V = [],
-        I = [],
-        J = [],
-        T = [];
-      let o = 0,
-        b = 0;
-      const pieza = (pos, sg, rev, col, g, k) => {
-        const n = pos.length,
-          an = n / sg,
-          nr = pos.map(() => [0, 0, 0]),
-          F = [];
-        for (let j = 0; j < an - 1; j++)
-          for (let i = 0; i < sg; i++) {
-            const q = (i + 1) % sg,
-              a = j * sg + i,
-              c = j * sg + q,
-              d = (j + 1) * sg + q,
-              e = (j + 1) * sg + i;
-            rev ? F.push([a, e, d], [a, d, c]) : F.push([a, c, d], [a, d, e]);
-          }
-        for (let i = 1; i < sg - 1; i++) {
-          rev ? F.push([0, i, i + 1], [n - sg, n - sg + i + 1, n - sg + i]) : F.push([0, i + 1, i], [n - sg, n - sg + i, n - sg + i + 1]);
+    malla = clave();
+    bufs.forEach((b) => gl.deleteBuffer(b));
+    if (va) gl.deleteVertexArray(va);
+    const puesta = ROPA.actual(),
+      tinte = ROPA.colores(puesta),
+      muslos = [],
+      color = { ...COL, crema: tinte.cuerpo, piel: puesta.piel === 'crema' ? COL.piel : tinte.brazo, fuego: tinte.tela };
+    const by = Uint8Array.from(atob(CUERPO.b), (c) => c.charCodeAt(0)),
+      P = new Int16Array(by.buffer),
+      V = [],
+      I = [],
+      J = [],
+      T = [];
+    let o = 0,
+      b = 0;
+    const pieza = (pos, sg, rev, col, g, k) => {
+      const n = pos.length,
+        an = n / sg,
+        nr = pos.map(() => [0, 0, 0]),
+        F = [];
+      for (let j = 0; j < an - 1; j++)
+        for (let i = 0; i < sg; i++) {
+          const q = (i + 1) % sg,
+            a = j * sg + i,
+            c = j * sg + q,
+            d = (j + 1) * sg + q,
+            e = (j + 1) * sg + i;
+          rev ? F.push([a, e, d], [a, d, c]) : F.push([a, c, d], [a, d, e]);
         }
-        F.forEach(([x, y, z]) => {
-          const A = pos[x],
-            B = pos[y],
-            C = pos[z],
-            u = B.map((v, i) => v - A[i]),
-            w = C.map((v, i) => v - A[i]),
-            m = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
-          [x, y, z].forEach((i) => m.forEach((v, j) => (nr[i][j] += v)));
-          I.push(x + b, y + b, z + b);
-          if (k) J.push(x + b, y + b, z + b);
-          if (g) T.push([x + b, y + b, z + b, g - 1]);
-        });
-        pos.forEach((p, i) => {
-          const m = nr[i],
-            l = Math.hypot(...m) || 1;
-          V.push(...p, m[0] / l, m[1] / l, m[2] / l, ...col, g, k);
-        });
-        b += n;
-      };
-      CUERPO.p.forEach(([nm, g, c, n, sg]) => {
-        const pos = [];
-        for (let i = 0; i < n; i++, o += 3) pos.push([P[o] / 2e4, P[o + 1] / 2e4, (P[o + 2] < -4e3 ? P[o + 2] + 65536 : P[o + 2]) / 2e4]);
-        if (/^mu\d/.test(nm)) muslos.push(Array.from({ length: n / sg }, (_, j) => pos.slice(j * sg, (j + 1) * sg)));
-        pieza(pos, sg, sg === 8, hx(color[c] || '#ffffff'), g + 1, c === 'cara' ? 0 : g >= 0 ? 0.65 : 1);
+      for (let i = 1; i < sg - 1; i++) {
+        rev ? F.push([0, i, i + 1], [n - sg, n - sg + i + 1, n - sg + i]) : F.push([0, i + 1, i], [n - sg, n - sg + i, n - sg + i + 1]);
+      }
+      F.forEach(([x, y, z]) => {
+        const A = pos[x],
+          B = pos[y],
+          C = pos[z],
+          u = B.map((v, i) => v - A[i]),
+          w = C.map((v, i) => v - A[i]),
+          m = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+        [x, y, z].forEach((i) => m.forEach((v, j) => (nr[i][j] += v)));
+        I.push(x + b, y + b, z + b);
+        if (k) J.push(x + b, y + b, z + b);
+        if (g) T.push([x + b, y + b, z + b, g - 1]);
       });
-      ROPA3D.piezas(puesta, muslos.map((m) => (m[0][0][2] < m[m.length - 1][0][2] ? m.reverse() : m)), !op.vestida).forEach((x) => pieza(x.r.flat(), x.r[0].length, ROPA3D.alReves(x.r), hx(x.c), 0, x.fino ? 0 : 1));
-      /* zonas de dolor que no son músculo: rodillas y espalda baja */
-      const bola = (c, r, g) => {
-        const pos = [];
-        for (let j = 0; j < 10; j++)
-          for (let i = 0; i < 14; i++) {
-            const a = (Math.PI * j) / 9,
-              t = (i / 14) * TAU;
-            pos.push([c[0] + r[0] * Math.sin(a) * Math.cos(t), c[1] + r[1] * Math.sin(a) * Math.sin(t), c[2] - r[2] * Math.cos(a)]);
-          }
-        pieza(pos, 14, false, [1, 1, 1], g, 0.65);
-      };
-      bola([-0.062, 0, 1.045], [0.052, 0.1, 0.075], 11);
-      const ro = CUERPO.p.reduce(
-          (a, x) => {
-            a.f || (x[0] === 'pi0' ? (a.f = a.o) : (a.o += x[3]));
-            return a;
-          },
-          { o: 0, f: 0 },
-        ).f,
-        rz = [0, 1, 2].map((k) => P[(ro + 14 * 7) * 3 + k] / 2e4);
-      [1, -1].forEach((s) => bola([rz[0] + 0.012, rz[1] * s, rz[2] + 0.015], [0.078, 0.074, 0.074], 12));
-      va = gl.createVertexArray();
-      gl.bindVertexArray(va);
-      bufs = [gl.createBuffer(), gl.createBuffer()];
-      gl.bindBuffer(gl.ARRAY_BUFFER, bufs[0]);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(V), gl.STATIC_DRAW);
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufs[1]);
-      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(I.concat(J)), gl.STATIC_DRAW);
-      [
-        ['p', 3, 0],
-        ['n', 3, 12],
-        ['c', 3, 24],
-        ['g', 1, 36],
-        ['k', 1, 40],
-      ].forEach(([n, k, f]) => {
-        const i = gl.getAttribLocation(pr, n);
-        gl.enableVertexAttribArray(i);
-        gl.vertexAttribPointer(i, k, gl.FLOAT, false, 44, f);
+      pos.forEach((p, i) => {
+        const m = nr[i],
+          l = Math.hypot(...m) || 1;
+        V.push(...p, m[0] / l, m[1] / l, m[2] / l, ...col, g, k);
       });
-      gl.bindVertexArray(null);
-      nI = I.length;
-      nJ = J.length;
-      CP = { V, T };
+      b += n;
+    };
+    CUERPO.p.forEach(([nm, g, c, n, sg]) => {
+      const pos = [];
+      for (let i = 0; i < n; i++, o += 3) pos.push([P[o] / 2e4, P[o + 1] / 2e4, (P[o + 2] < -4e3 ? P[o + 2] + 65536 : P[o + 2]) / 2e4]);
+      if (/^mu\d/.test(nm)) muslos.push(Array.from({ length: n / sg }, (_, j) => pos.slice(j * sg, (j + 1) * sg)));
+      pieza(pos, sg, sg === 8, hx(color[c] || '#ffffff'), g + 1, c === 'cara' ? 0 : g >= 0 ? 0.65 : 1);
+    });
+    ROPA3D.piezas(puesta, muslos.map((m) => (m[0][0][2] < m[m.length - 1][0][2] ? m.reverse() : m)), !op.vestida).forEach((x) => pieza(x.r.flat(), x.r[0].length, ROPA3D.alReves(x.r), hx(x.c), 0, x.fino ? 0 : 1));
+    /* zonas de dolor que no son músculo: rodillas y espalda baja */
+    const bola = (c, r, g) => {
+      const pos = [];
+      for (let j = 0; j < 10; j++)
+        for (let i = 0; i < 14; i++) {
+          const a = (Math.PI * j) / 9,
+            t = (i / 14) * TAU;
+          pos.push([c[0] + r[0] * Math.sin(a) * Math.cos(t), c[1] + r[1] * Math.sin(a) * Math.sin(t), c[2] - r[2] * Math.cos(a)]);
+        }
+      pieza(pos, 14, false, [1, 1, 1], g, 0.65);
+    };
+    bola([-0.062, 0, 1.045], [0.052, 0.1, 0.075], 11);
+    const ro = CUERPO.p.reduce(
+        (a, x) => {
+          a.f || (x[0] === 'pi0' ? (a.f = a.o) : (a.o += x[3]));
+          return a;
+        },
+        { o: 0, f: 0 },
+      ).f,
+      rz = [0, 1, 2].map((k) => P[(ro + 14 * 7) * 3 + k] / 2e4);
+    [1, -1].forEach((s) => bola([rz[0] + 0.012, rz[1] * s, rz[2] + 0.015], [0.078, 0.074, 0.074], 12));
+    va = gl.createVertexArray();
+    gl.bindVertexArray(va);
+    bufs = [gl.createBuffer(), gl.createBuffer()];
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufs[0]);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(V), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufs[1]);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(I.concat(J)), gl.STATIC_DRAW);
+    [
+      ['p', 3, 0],
+      ['n', 3, 12],
+      ['c', 3, 24],
+      ['g', 1, 36],
+      ['k', 1, 40],
+    ].forEach(([n, k, f]) => {
+      const i = gl.getAttribLocation(pr, n);
+      gl.enableVertexAttribArray(i);
+      gl.vertexAttribPointer(i, k, gl.FLOAT, false, 44, f);
+    });
+    gl.bindVertexArray(null);
+    nI = I.length;
+    nJ = J.length;
+    CP = { V, T };
   }
   const vivo = () => !no && !!(gl || prende() || ((no = true), false));
   const parar = () => {
