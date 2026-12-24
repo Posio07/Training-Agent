@@ -1,4 +1,4 @@
-"""Dibuja los 84 íconos de alimentos (DEC-065) con Blender y los junta en una sola imagen.
+"""Dibuja los 84 íconos de alimentos (DEC-065 y DEC-068) con Blender y los junta en una sola imagen.
 
   pip install bpy pillow            # Blender como biblioteca de Python (se probó con la 5.3.1)
   python scripts/blender/iconos-alimentos.py [salida.webp] [--solo pollo,res]

@@ -41,7 +41,7 @@ test('ningún dibujo junta alérgenos distintos sin que esté escrito', () => {
   A.filter(a => I.ORDEN.includes(a.id)).forEach(a => assert.equal(I.cual(a), a.id, `${a.id} tiene dibujo propio`));
   const marcas = a => a.alergenos.concat(a.gluten === 'si' ? ['gluten'] : []);
   const deMas = I.ORDEN.flatMap(d => { const l = A.filter(a => I.cual(a) === d); return l.filter(a => marcas(a).some(m => !l.every(b => marcas(b).includes(m)))).map(a => a.id); });
-  assert.deepEqual(deMas.filter(id => I.cual(de(id)) !== 'pan' && I.cual(de(id)) !== 'pasta').sort(), ['aceite_soya', 'ajonjoli', 'cebada', 'cuscus', 'galleta_chocolate', 'galleta_soda', 'granola', 'huevo_revuelto', 'pure_papa']);
+  assert.deepEqual(deMas.sort(), ['aceite_soya', 'ajonjoli', 'bagel', 'bizcocho', 'cebada', 'cuscus', 'galleta_chocolate', 'galleta_soda', 'granola', 'huevo_revuelto', 'pan_blanco', 'pan_frances', 'pan_hamburguesa', 'pan_integral', 'pan_pita', 'pasta', 'pasta_integral', 'pure_papa']);
 });
 test('el estilo recorta la imagen con las filas que tiene', () => { const css = fs.readFileSync(path.join(__dirname, '../css/cumbre.css'), 'utf8'); assert.equal(css.match(/iconos\/alimentos\.webp\) 0 0 \/ (\d+% \d+%)/)[1], `600% ${(I.ORDEN.length / 6) * 100}%`); });
 
