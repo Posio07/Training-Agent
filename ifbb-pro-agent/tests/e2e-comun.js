@@ -12,7 +12,7 @@ const ALMACEN = require('../js/core-v2/almacen.js');
 
 const RAIZ = path.join(__dirname, '..');
 const CLAVE = ALMACEN.CLAVE;
-const CLAVE_VIEJA = 'ifbb-agent:v1'; // la de la app anterior al corte: queda ignorada (DEC-032, B-046)
+const CLAVE_VIEJA = 'ifbb-agent:v1'; // la de la app anterior al corte: se borra al abrir (DEC-032, B-046)
 const MIME = {
   '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
   '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json', '.json': 'application/json',

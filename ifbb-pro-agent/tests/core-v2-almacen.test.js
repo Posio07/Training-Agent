@@ -43,6 +43,12 @@ test('sin migraciones: lo ilegible, de otra versión o de la clave vieja se igno
   assert.deepEqual(A.cargar({ getItem: () => { throw new Error('bloqueado'); } }), VACIO());
 });
 
+test('borrarAnterior quita solo los datos de la app anterior al corte (DEC-032, B-046)', () => {
+  const st = { m: { 'ifbb-agent:v1': 'viejo', 'ifbb-agent:v2': 'nuevo', otra: 'x' }, removeItem(k) { delete this.m[k]; } };
+  A.borrarAnterior(st); assert.deepEqual(st.m, { 'ifbb-agent:v2': 'nuevo', otra: 'x' });
+  assert.doesNotThrow(() => A.borrarAnterior({ removeItem: () => { throw new Error('bloqueado'); } }));
+});
+
 test('un perfil sin id o sin datos se descarta; lo que falta se completa; una activa inexistente cae en el primero', () => {
   const st = memoria();
   st.m['ifbb-agent:v2'] = JSON.stringify({ version: 2, activeId: 'nada', profiles: [{ id: 'a', data: datos }, { data: datos }, { id: 'b' }, null, { id: 'c', data: datos, workouts: 'mal', painFlags: [] }] });

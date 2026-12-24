@@ -21,8 +21,8 @@
 })(typeof self !== 'undefined' ? self : this, function (PLAN) {
   'use strict';
 
-  // La clave definitiva (DEC-032): distinta de la de la app actual ('ifbb-agent:v1'), cuyos datos quedan ignorados dos semanas tras el corte.
-  const CLAVE = 'ifbb-agent:v2';
+  // La clave definitiva (DEC-032): distinta de la de la app anterior al corte, cuyos datos se guardaron dos semanas y ya se borran (B-046).
+  const CLAVE = 'ifbb-agent:v2', CLAVE_ANTERIOR = 'ifbb-agent:v1';
   const VERSION = 2;
 
   const estadoVacio = () => ({ version: VERSION, profiles: [], activeId: null });
@@ -64,6 +64,9 @@
     try { storage.setItem(clave || CLAVE, JSON.stringify(Object.assign({}, estado, { version: VERSION }))); return true; } catch (e) { return false; }
   }
 
+  // Quita del dispositivo los datos de la app anterior al corte (DEC-032, punto 3). No los lee ni toca los de ahora.
+  function borrarAnterior(storage) { try { storage.removeItem(CLAVE_ANTERIOR); } catch (e) { /* sin almacenamiento no hay nada que borrar */ } }
+
   // Un guardado que avisa si falla (almacenamiento lleno o bloqueado): es lo que `app.js` hace hoy con su `save()`. Devuelve una función sin argumentos que guarda
   // `estado` y devuelve true o false.
   function guardador(storage, estado, aviso, clave) {
@@ -102,5 +105,5 @@
     return false;
   }
 
-  return { CLAVE, VERSION, leerPerfil, cargar, guardar, guardador, activo, crearPerfil, asegurarPlan, actualizarDatos };
+  return { CLAVE, VERSION, leerPerfil, cargar, guardar, guardador, borrarAnterior, activo, crearPerfil, asegurarPlan, actualizarDatos };
 });

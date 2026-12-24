@@ -116,6 +116,8 @@ const { salir, anotarDolor, irAEjercicio, abrir, leer, CLAVE, CLAVE_VIEJA } = re
   assert.equal(p.data.healthGoal, true);
   assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).sort()), [CLAVE], 'la app solo escribe su clave nueva (DEC-032)');
   assert.equal(await page.evaluate(k => localStorage.getItem(k), CLAVE_VIEJA), null, 'la clave de la app anterior no se escribe');
+  await page.evaluate(k => localStorage.setItem(k, 'datos viejos'), CLAVE_VIEJA); await page.reload({ waitUntil: 'networkidle' });
+  assert.equal(await page.evaluate(k => localStorage.getItem(k), CLAVE_VIEJA), null, 'al abrir se borran los datos de la app anterior (B-046)'); assert.equal((await leer(page)).profiles.length, 1);
   // Un plan guardado roto se regenera; un estado ilegible se ignora y se empieza vacío (sin migraciones).
   await page.evaluate(k => { const s = JSON.parse(localStorage.getItem(k)); s.profiles[0].planGuardado = { id: 'roto' }; localStorage.setItem(k, JSON.stringify(s)); }, CLAVE);
   await page.reload({ waitUntil: 'networkidle' });

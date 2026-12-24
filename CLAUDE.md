@@ -74,7 +74,7 @@ Cómo se escala: se describe el hallazgo, la opción recomendada y el costo de c
 
 ## El corte al núcleo nuevo (hecho)
 
-El corte (B-039, paso 3.9) ya ocurrió: `app.js` monta las pantallas de `js/core-v2/`, el motor viejo de entrenamiento y su catálogo se borraron, y el almacenamiento usa la clave `ifbb-agent:v2` (DEC-032). Los datos de la clave vieja (`ifbb-agent:v1`) quedan en el dispositivo, ignorados, hasta que un PR aparte los borre (B-046). Las cláusulas de DEC-015 (filas sin `setKey`), DEC-016 (migración de la aceptación) y DEC-018 (importar archivos viejos) ya no tienen código.
+El corte (B-039, paso 3.9) ya ocurrió: `app.js` monta las pantallas de `js/core-v2/`, el motor viejo de entrenamiento y su catálogo se borraron, y el almacenamiento usa la clave `ifbb-agent:v2` (DEC-032). Los datos de la clave vieja (`ifbb-agent:v1`) se guardaron dos semanas y la app los borra al abrir (B-046). Las cláusulas de DEC-015 (filas sin `setKey`), DEC-016 (migración de la aceptación) y DEC-018 (importar archivos viejos) ya no tienen código.
 
 ## Año de prueba (DEC-023, Aceptado el 2026-11-07; DEC-030 reemplaza su cláusula de exportación)
 

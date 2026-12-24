@@ -7,8 +7,8 @@
  * progreso de peso y medidas, y las fuentes (B-047). Son cuatro pestañas (DEC-058).
  *
  * El almacenamiento es el de `core-v2/almacen.js`: clave nueva y sin migración
- * (DEC-032 y DEC-023). Los datos de la app anterior (`ifbb-agent:v1`) quedan en el
- * dispositivo, ignorados, hasta que un PR aparte los borre (B-046). */
+ * (DEC-032 y DEC-023). Los datos de la app anterior (`ifbb-agent:v1`) se borran al
+ * abrir (B-046). */
 (function () {
   'use strict';
 
@@ -27,6 +27,7 @@
   const todayIso = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   // El almacenamiento, sin lógica propia: la clave, la forma y el guardado con aviso salen de core-v2/almacen.js.
+  ALMACEN.borrarAnterior(storageOrNull()); // DEC-032 y B-046: pasaron las dos semanas del corte
   const state = ALMACEN.cargar(storageOrNull());
   const save = ALMACEN.guardador(storageOrNull(), state, msg => toast(msg));
   let ui = { tab: 'profiles', editingId: null, medidasAbiertas: false };
