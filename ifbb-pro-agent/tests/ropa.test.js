@@ -18,6 +18,14 @@ test('Sorpréndeme siempre cambia algo y siempre da algo válido', () => {
   for (let i = 0; i < 300; i++) { const n = R.sorpresa(x, azar); assert.deepEqual(R.leer(n), n); assert.ok(!R.igual(n, x)); x = n; }
   assert.ok(!R.igual(R.sorpresa(R.CLASICO, () => 0), R.CLASICO), 'aunque el azar repita'); assert.ok(!R.igual(R.sorpresa(R.LOOKS[1][2], () => 0), R.LOOKS[1][2]));
 });
+test('lo que se gana: ocho prendas nuevas, cada una con una medalla que existe, y ningún look ni nada de lo de antes queda cerrado', () => {
+  const ids = require('../js/logros.js').MEDALLAS.map(m => m.id), ganables = Object.keys(R.PREMIOS); assert.equal(ganables.length, 8); assert.equal(new Set(Object.values(R.PREMIOS)).size, 8);
+  ganables.forEach(id => { assert.ok(PRENDAS.some(p => p[1] === id), id); assert.ok(ids.includes(R.PREMIOS[id]), id); assert.ok(!R.abierta(id, [])); assert.ok(R.abierta(id, [R.PREMIOS[id]])); assert.ok(R.premioDe(R.PREMIOS[id])); });
+  ['nada', 'lazo', 'gorra', 'flor', 'lana', 'pintao', 'corona', 'audifonos', 'pestanas', 'rubor', 'pecas', 'redondos', 'sol', 'corazon', 'short', 'falda', 'capa'].concat(R.PARTES.piel.map(o => o[0]), R.PARTES.color.map(o => o[0])).forEach(id => assert.ok(R.abierta(id, []), id));
+  R.LOOKS.forEach(l => Object.values(l[2]).forEach(id => assert.ok(R.abierta(id, []), l[0]))); assert.equal(R.premioDe('bosque'), null);
+  let s = 3; const azar = () => (s = (s * 16807) % 2147483647) / 2147483647, salio = g => { const v = new Set(); for (let i = 0; i < 400; i++) Object.values(R.sorpresa(R.CLASICO, azar, g)).forEach(x => v.add(x)); return ganables.filter(x => v.has(x)); };
+  assert.deepEqual(salio([]), [], 'Sorpréndeme no pone lo que falta por ganar'); assert.deepEqual(salio(['dias10']), ['gato']); assert.deepEqual(R.leer({ cabeza: 'gato' }).cabeza, 'gato', 'lo puesto se queda');
+});
 test('cada prenda cambia el dibujo de frente y de lado, y tiene ícono', () => {
   PRENDAS.forEach(([k, id]) => { ['saluda', 'camina'].forEach(m => assert.notEqual(dibuja(con({ [k]: id }), m), dibuja(R.CLASICO, m), id)); assert.ok(R.ICONOS.includes(id), id); });
   assert.equal(R.ICONOS.length, PRENDAS.length + 1);

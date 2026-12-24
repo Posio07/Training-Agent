@@ -1,9 +1,9 @@
-/* El cuerpo y las medallas (DEC-060): el HTML de Progreso, del cierre y de la hoja de dolor, y su conexión con el cuerpo 3D (`cumbre/cuerpo.js`). Las cuentas salen de `js/logros.js`.
+/* El cuerpo y las medallas (DEC-060 y DEC-069): el HTML de Progreso, del cierre y de la hoja de dolor, y su conexión con el cuerpo 3D (`cumbre/cuerpo.js`). Las cuentas salen de `js/logros.js`.
  * El cuerpo es un dibujo de lo mismo que dice la lista: sin 3D queda la lista, abierta. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../logros.js'), require('../../cumbre/cuerpo.js'), require('./comun.js'));
-  else root.CORE_V2_LOGROS_PANTALLA = factory(root.LOGROS, root.CUMBRE_CUERPO, root.CORE_V2_COMUN);
-})(typeof self !== 'undefined' ? self : this, function (LOGROS, CUERPO, COMUN) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../logros.js'), require('../../cumbre/cuerpo.js'), require('../../cumbre/ropa.js'), require('./comun.js'));
+  else root.CORE_V2_LOGROS_PANTALLA = factory(root.LOGROS, root.CUMBRE_CUERPO, root.CUMBRE_ROPA, root.CORE_V2_COMUN);
+})(typeof self !== 'undefined' ? self : this, function (LOGROS, CUERPO, ROPA, COMUN) {
   'use strict';
   const { esc, icon } = COMUN;
   const num = v => String(Math.round((Number(v) || 0) * 10) / 10).replace('.', ',');
@@ -64,26 +64,42 @@
   }
 
   /* ---------- Medallas ---------- */
-  const mini = i => `background-position:${((i * 100) / (LOGROS.MEDALLAS.length - 1)).toFixed(2)}% 0`;
-  const indice = id => LOGROS.MEDALLAS.findIndex(m => m.id === id);
+  // La hoja de las pequeñas (iconos/medallas.webp): 6 columnas, en el orden de LOGROS.MEDALLAS.
+  const COLUMNAS = 6, FILAS = Math.ceil(LOGROS.MEDALLAS.length / COLUMNAS);
+  const mini = id => { const i = LOGROS.MEDALLAS.findIndex(m => m.id === id); return `<i class="med-mini" style="background-position:${(i % COLUMNAS) * (100 / (COLUMNAS - 1))}% ${((Math.floor(i / COLUMNAS) * 100) / (FILAS - 1)).toFixed(2)}%"></i>`; };
   const archivo = id => `medallas/${id}.webp`;
-  // Gira con su hoja de 20 cuadros; hasta que carga (o sin conexión, si no se guardó) se ve la pequeña, que va en la precarga.
-  const grande = (id, px) => `<span class="med-grande" style="width:${px}px;height:${px}px" data-medalla-gira="${esc(id)}" aria-hidden="true"><i class="med-mini" style="${mini(indice(id))}"></i></span>`;
-  function htmlMedallas(l) {
-    return `<div class="card" id="medallas"><h3>Medallas</h3><p class="help">${l.filter(m => m.fecha).length} de ${l.length}. Salen por constancia y por subir de peso, nunca por hacer más series.</p><div class="meds">${l.map((m, i) => `<button type="button" data-medalla="${esc(m.id)}"${m.fecha ? '' : ' class="falta"'} aria-label="${esc(m.nombre)}, ${m.fecha ? 'ganada' : 'pendiente'}"><i class="med-mini" style="${mini(i)}"></i><span>${esc(m.nombre)}</span></button>`).join('')}</div></div>`;
+  // Gira con su hoja de cuadros; hasta que carga (o sin conexión, si no se guardó) se ve la pequeña, que va en la precarga.
+  const grande = (id, px) => `<span class="med-grande" style="width:${px}px;height:${px}px" data-medalla-gira="${esc(id)}" aria-hidden="true">${mini(id)}</span>`;
+  const boton = m => `<button type="button" data-medalla="${esc(m.id)}"${m.fecha ? '' : ' class="falta"'} aria-label="${esc(m.nombre)}, ${m.fecha ? 'ganada' : 'pendiente'}">${mini(m.id)}<span>${esc(m.nombre)}</span></button>`;
+  const llevas = m => `Llevas ${num(Math.floor(m.llevas * 10 + 1e-6) / 10)} de ${num(m.de)} ${m.que}`;
+  // Las más cercanas: las que ya empezaste y les falta menos, una por familia. Sin las de fuerza, discos ni toneladas: aquí no se empuja a nadie a cargar más.
+  function cerca(l) {
+    const familias = new Set();
+    return l.filter(m => !m.fecha && m.llevas > 0 && !['fuerza', 'discos', 'movido'].includes(m.fam)).sort((a, b) => b.llevas / b.de - a.llevas / a.de).filter(m => !familias.has(m.fam) && familias.add(m.fam)).slice(0, 3);
   }
+  function htmlMedallas(l) {
+    const ganadas = l.filter(m => m.fecha), ultimas = ganadas.slice().sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 4), proximas = cerca(l);
+    return `<div class="card" id="medallas"><h3>Medallas</h3><p class="help">${ganadas.length} de ${l.length}. Salen por entrenar, por progresar y por cuidarte. Nunca por hacer más series, comer menos o bajar de peso.</p>
+      ${ultimas.length ? `<h4>Las últimas</h4><div class="meds">${ultimas.map(boton).join('')}</div>` : ''}
+      ${proximas.length ? `<h4>Las más cercanas</h4>${proximas.map(m => `<button type="button" class="med-cerca" data-medalla="${esc(m.id)}">${mini(m.id)}<span><b>${esc(m.nombre)}</b><small>${esc(llevas(m))}</small><span class="barra" aria-hidden="true"><i style="width:${Math.round((m.llevas / m.de) * 100)}%"></i></span></span></button>`).join('')}` : ''}
+      <details id="d-medallas"><summary>Ver las ${l.length} medallas</summary>${LOGROS.FAMILIAS.map(([f, t]) => { const x = l.filter(m => m.fam === f); return x.length ? `<h4>${esc(t)} <small>${x.filter(m => m.fecha).length} de ${x.length}</small></h4><div class="meds">${x.map(boton).join('')}</div>` : ''; }).join('')}</details></div>`;
+  }
+  const estrena = m => { const p = ROPA.premioDe(m.id); return p ? `<p class="help">${m.fecha ? 'Ketti ganó' : 'Con ella, Ketti gana'}: ${esc(p)}. Está en Perfil, «Vestir a Ketti».</p>` : ''; };
   const htmlMedalla = m => `<div class="hoja" role="dialog" aria-modal="true" aria-label="${esc(m.nombre)}"><div class="hoja-tit"><h3>${esc(m.nombre)}</h3><button type="button" data-medalla-cerrar aria-label="Cerrar">${icon('close')}</button></div>
-    <div class="med-centro${m.fecha ? '' : ' falta'}">${grande(m.id, 230)}</div><p class="fuerte centrado">${m.fecha ? `Ganada el ${esc(fecha(m.fecha))}` : m.de ? `Llevas ${m.llevas} de ${m.de} semanas` : 'Todavía no'}</p><p class="help centrado">${esc(m.pide)}.</p></div>`;
+    <div class="med-centro${m.fecha ? '' : ' falta'}">${grande(m.id, 230)}</div><div class="centrado"><p class="fuerte">${m.fecha ? `Ganada el ${esc(fecha(m.fecha))}` : m.de > 1 ? esc(llevas(m)) : 'Todavía no'}</p><p class="help">${esc(m.pide)}.</p>${estrena(m)}</div></div>`;
   // En el cierre de la sesión: las medallas que trajo.
-  const htmlPremios = l => l.map(m => `<div class="premio">${grande(m.id, 118)}<div><p>Medalla nueva</p><h3>${esc(m.nombre)}</h3><p class="help">${esc(m.pide)}.</p></div></div>`).join('');
+  const PREMIOS_A_LA_VISTA = 3; // si un día trae más, el resto se nombra en una línea
+  const htmlPremios = l => l.slice(0, PREMIOS_A_LA_VISTA).map(m => `<div class="premio">${grande(m.id, 118)}<div><p>Medalla nueva</p><h3>${esc(m.nombre)}</h3><p class="help">${esc(m.pide)}.</p>${estrena(m)}</div></div>`).join('') + (l.length > PREMIOS_A_LA_VISTA ? `<div class="lienzo"><p class="nota">También ganaste: ${l.slice(PREMIOS_A_LA_VISTA).map(m => esc(m.nombre)).join(', ')}. Están en Progreso.</p></div>` : '');
   function girar() {
     document.querySelectorAll('[data-medalla-gira]').forEach(e => {
       const im = new Image();
       im.onload = () => {
         if (!e.isConnected) return;
-        e.innerHTML = ''; e.style.backgroundImage = `url(${im.src})`;
+        // Las de DEC-060 traen la vuelta entera (4 filas) y las de DEC-069 media (2 filas), que alcanza porque las dos caras son iguales: el tamaño lo dice.
+        const filas = Math.round((im.naturalHeight * 5) / im.naturalWidth), cuadros = filas * 5;
+        e.innerHTML = ''; e.style.backgroundImage = `url(${im.src})`; e.style.backgroundSize = `500% ${filas * 100}%`; e.style.backgroundPosition = '25% 0'; // de frente
         if (quieto()) return;
-        const t0 = performance.now(), paso = t => { if (!e.isConnected) return; const k = Math.floor(((Math.max(0, t - t0) / 2600) % 1) * 20); if (e.k !== k) { e.k = k; e.style.backgroundPosition = `${(k % 5) * 25}% ${(Math.floor(k / 5) * 100) / 3}%`; } requestAnimationFrame(paso); };
+        const t0 = performance.now(), paso = t => { if (!e.isConnected) return; const k = Math.floor(((Math.max(0, t - t0) / (130 * cuadros)) % 1) * cuadros); if (e.k !== k) { e.k = k; e.style.backgroundPosition = `${(k % 5) * 25}% ${(Math.floor(k / 5) * 100) / (filas - 1)}%`; } requestAnimationFrame(paso); };
         requestAnimationFrame(paso);
       };
       im.src = archivo(e.dataset.medallaGira);
@@ -108,7 +124,8 @@
   const htmlDeMedallas = seguro(perfil => htmlMedallas(LOGROS.medallas(perfil)));
   const conectar = seguro((raiz, perfil, hoy, enPausa) => { conectarMedallas(raiz, LOGROS.medallas(perfil)); conectarCuerpo(raiz, LOGROS.musculosDeLaSemana(perfil, hoy), enPausa); });
   const premiosDe = seguro((perfil, sessionId) => htmlPremios(LOGROS.nuevasDe(perfil, sessionId)));
+  const medallasDe = perfil => seguro(LOGROS.medallas)(perfil) || []; // para Vestir a Ketti
   const archivosDeMedallas = () => LOGROS.MEDALLAS.map(m => archivo(m.id));
 
-  return { htmlDeSemana, htmlDeMedallas, conectar, htmlDondeDuele, conectarDondeDuele, premiosDe, girar, archivosDeMedallas };
+  return { htmlDeSemana, htmlDeMedallas, conectar, htmlDondeDuele, conectarDondeDuele, premiosDe, medallasDe, girar, archivosDeMedallas };
 });

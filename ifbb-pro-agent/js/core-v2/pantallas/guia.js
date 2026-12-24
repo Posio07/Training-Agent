@@ -136,7 +136,7 @@
     const e = document.getElementById('guias-estado');
     if (!e) return;
     const texto = (t, b) => { if (e.isConnected) { e.innerHTML = `<p class="help">${t}</p>${b ? `<button type="button" class="btn" id="guias-bajar">${b}</button>` : ''}`; const x = e.querySelector('button'); if (x) x.onclick = bajar; } };
-    const estado = async corte => { const f = (await faltan()).length; texto(!f ? 'Guardadas en este teléfono: funcionan sin conexión.' : corte ? 'La descarga se cortó. Lo que ya bajó queda guardado.' : `${conWifi() ? 'Se guardan solas con wifi.' : 'Guárdalas para verlas sin conexión.'} Son unos ${Math.max(1, Math.round((f * 11.6) / lleno()))} MB.`, f ? (corte ? 'Seguir con la descarga' : 'Guardar ahora') : ''); };
+    const estado = async corte => { const f = (await faltan()).length; texto(!f ? 'Guardadas en este teléfono: funcionan sin conexión.' : corte ? 'La descarga se cortó. Lo que ya bajó queda guardado.' : `${conWifi() ? 'Se guardan solas con wifi.' : 'Guárdalas para verlas sin conexión.'} Son unos ${Math.max(1, Math.round((f * 13.8) / lleno()))} MB.`, f ? (corte ? 'Seguir con la descarga' : 'Guardar ahora') : ''); };
     const bajar = async () => { alAvanzar = (n, total) => texto(`Guardando ${n} de ${total}…`); const r = await descargar(); alAvanzar = () => {}; await estado(r !== 'listo'); };
     if (bajando) bajar(); else await estado(false);
   }
