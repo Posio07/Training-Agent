@@ -610,8 +610,12 @@
   // entrenamiento. Se descartan las filas mal formadas y SIEMPRE se quita `pain` (un archivo de otra versión podría
   // traerlo; DEC-009: el dolor no entra al perfil por el import). Si una fila trae `profileId`, se remapea al perfil
   // nuevo (el import siempre crea un perfil nuevo con id nuevo). `droppedPain` avisa si se descartó algún dolor.
+  // B-080: una fecha que no es un día real en `AAAA-MM-DD` dejaba la app en blanco al abrirla. La fila que la trae cuenta como mal formada.
+  const esFecha = x => { if (typeof x !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(x)) return false; const d = new Date(x + 'T00:00:00Z'); return !isNaN(d) && d.toISOString().slice(0, 10) === x; };
+  const esObjeto = x => !!x && typeof x === 'object' && !Array.isArray(x);
+
   function importedTraining(item, newProfileId) {
-    const isRow = x => !!x && typeof x === 'object' && !Array.isArray(x) && typeof x.sessionId === 'string' && x.sessionId !== '';
+    const isRow = x => esObjeto(x) && typeof x.sessionId === 'string' && x.sessionId !== '' && esFecha(x.date);
     // DEC-023: una serie sin `setKey` (anterior a DEC-015) ya no se puede editar ni borrar, así que no se importa.
     const esSerie = x => isRow(x) && typeof x.setKey === 'string' && x.setKey !== '';
     const remap = row => { const c = Object.assign({}, row); if ('profileId' in c && newProfileId) c.profileId = newProfileId; return c; };
@@ -633,14 +637,15 @@
   // avisa si el archivo traía algo de salud con contenido (o dolor por serie).
   // B-001: también restaura `workouts` y `sessions` (sin dolor), con `profileId` remapeado a `newProfileId`.
   function prepareImportedProfile(item, today, newProfileId) {
-    const training = importedTraining(item, newProfileId);
+    const training = importedTraining(item, newProfileId), log = (Array.isArray(item.log) ? item.log : []).filter(x => esObjeto(x) && esFecha(x.date));
+    const largo = l => (Array.isArray(l) ? l.length : 0), data = normalizeProfile(stripHealthFields(item.data));
+    if (data.targetDate && !esFecha(data.targetDate)) data.targetDate = '';
     const droppedHealth = healthHasContent(normalizeHealth(item.data)) || !!(item.painFlags && Object.keys(item.painFlags).length) || training.droppedPain;
     return {
-      createdAt: item.createdAt || today, updatedAt: today,
-      data: normalizeProfile(stripHealthFields(item.data)),
-      log: Array.isArray(item.log) ? item.log : [],
+      createdAt: esFecha(item.createdAt) ? item.createdAt : today, updatedAt: today,
+      data, log,
       workouts: training.workouts, sessions: training.sessions,
-      droppedHealth,
+      droppedHealth, droppedRows: largo(item.log) + largo(item.workouts) + largo(item.sessions) - log.length - training.workouts.length - training.sessions.length,
     };
   }
 

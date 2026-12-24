@@ -131,7 +131,7 @@
           </select>
           <p class="help" id="nota-menor" hidden>Con menos de 18 años la app no te propone comer menos de lo que gastas, ni metas de peso o de grasa.</p>
           <div class="row2">
-            <div data-solo-adulto><label>Fecha objetivo (opcional)</label><input name="targetDate" type="date" value="${esc(d.targetDate || '')}"></div>
+            <div data-solo-adulto><label>Fecha objetivo (opcional)</label><input name="targetDate" type="date" max="9999-12-31" value="${esc(d.targetDate || '')}"></div>
             <div data-solo-adulto><label>% grasa objetivo (opcional)</label><input name="targetBf" type="number" inputmode="decimal" step="0.5" value="${esc(d.targetBf || '')}" placeholder="auto según división"></div>
           </div>
           <div id="classic-wrap" ${d.division === 'classic_m' ? '' : 'hidden'}>
