@@ -35,6 +35,7 @@ node ifbb-pro-agent/tests/e2e-guia.js                 # guías de ejercicios sin
 node ifbb-pro-agent/tests/e2e-logros.js               # cuerpo 3D y medallas (DEC-060)
 node scripts/aceptacion-nucleo-v2.js [--escribir]     # prueba de aceptación del núcleo sobre el barrido de 450 planes
 node scripts/build-exercise-muscles.js [--check]      # regenera/comprueba el módulo de los CSV
+node scripts/build-alimentos.js [--check]             # regenera/comprueba la base de alimentos (USDA)
 node scripts/build-perfil-articular.js [--check]      # perfil articular del catálogo
 node scripts/build-perfil-articular-variantes.js [--check]   # perfil articular de las variantes partidas
 node scripts/generar-indices.js [--validar]   # genera docs/indices.generado.md (ignorado por git) o valida los archivos de DEC y backlog

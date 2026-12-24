@@ -82,3 +82,12 @@ Después de cambiar el CSV: `node scripts/build-perfil-articular.js` (regenera e
 
 ## `perfil-articular-variantes.csv` · perfil articular de las variantes partidas (núcleo v2, B-031)
 Mismo formato y mismas reglas que `perfil-articular.csv`, pero con una fila por articulación para cada una de las 31 variantes que salen de partir un ejercicio con "o" en el nombre (por ejemplo `quads.squat_back` y `quads.squat_hack`). Se clasifican con el criterio de modelado y las reglas de desempate de `docs/specs/validador-fase3.md`; todas entran `a_verificar`. El módulo `ifbb-pro-agent/js/core-v2/perfilArticularVariantes.js` se genera con `node scripts/build-perfil-articular-variantes.js` (`--check` lo comprueba). Los aportes por músculo de estas variantes se heredan del ejercicio original: conservan su estado de verificación y llevan la marca `heredadoDe` (no tienen CSV propio todavía).
+
+## `alimentos.csv` y `alimentos-usda.csv` · base de alimentos (B-086)
+205 alimentos comunes con nombre en español. Las cifras son de USDA FoodData Central, SR Legacy (abril de 2018), publicadas bajo CC0 1.0: no hace falta permiso y USDA pide citarla (https://fdc.nal.usda.gov/api-guide).
+
+- **`alimentos.csv` se edita a mano.** `fdcId` es el alimento de USDA; `otrosNombres` van separados por `;`; `estado` es `crudo`, `cocido` o `listo` (las cifras son de ese estado); `gluten` es `si`, `no` o `revisar`; `alergenos` son los del alimento en sí; `revisarEtiqueta` vale 1 en productos envasados, que pueden traer otros. `porcionG` tiene que salir de una porción de USDA.
+- **`alimentos-usda.csv` no se edita.** Lo copia el script desde los CSV de USDA.
+- `node scripts/build-alimentos.js` regenera `ifbb-pro-agent/js/alimentos.js`, `--check` lo comprueba y `--usda <carpeta>` vuelve a copiar las cifras.
+
+Las marcas de gluten y alérgenos son criterio propio a partir del alimento, no un dato de USDA: faltan revisión y la regla de uso (DEC pendiente). La app todavía no carga este módulo.
