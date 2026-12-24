@@ -86,7 +86,7 @@ test('las 35 medallas: cada una con su familia, su dibujo y su texto en las dos 
 test('presencia: cuenta las sesiones con alguna serie, a medias o enteras, y de qué fecha fue la que la trajo', () => {
   const n = k => perfil({ sessions: Array.from({ length: k }, (_, i) => sesion(i, 0)) });
   assert.equal(ganada(n(1), 'dia1'), mas(0)); [[10, 'dias10'], [25, 'dias25'], [50, 'dias50'], [100, 'dias100'], [200, 'dias200']].forEach(([k, id]) => { assert.equal(ganada(n(k - 1), id), null, id); assert.equal(ganada(n(k), id), mas(k - 1), id); });
-  assert.equal(ganada(perfil({ sessions: [sesion(0, 0, { setsDone: 0 })] }), 'dia1'), null); assert.deepEqual([cual(n(4), 'dias10').llevas, cual(n(4), 'dias10').de], [4, 10]);
+  assert.equal(ganada(perfil({ sessions: [sesion(0, 0, { setsDone: 0 })] }), 'dia1'), null); assert.equal(ganada(perfil({ sessions: Array.from({ length: 12 }, (_, i) => sesion(0, 0, { sessionId: 'r' + i })) }), 'dias10'), null, 'repetir el mismo día no suma'); assert.deepEqual([cual(n(4), 'dias10').llevas, cual(n(4), 'dias10').de], [4, 10]);
 });
 test('constancia larga: 12, 26 y 52 semanas, con huecos', () => [[12, 'estacion'], [26, 'medioanio'], [52, 'anio']].forEach(([k, id]) => {
   const n = c => perfil({ sessions: Array.from({ length: c }, (_, i) => semana(i * 2)).flat() }); assert.equal(ganada(n(k - 1), id), null); assert.ok(ganada(n(k), id));
@@ -116,11 +116,12 @@ test('todo lo que has movido: peso por repeticiones; sin peso corporal ni sesion
   const l = (k, o) => Array.from({ length: k }, (_, i) => serie(B, 100, i, Object.assign({ reps: 10 }, o))); // una tonelada cada una
   assert.equal(ganada(perfil({ workouts: l(9) }), 'ton10'), null); assert.equal(ganada(perfil({ workouts: l(10) }), 'ton10'), mas(9)); assert.ok(ganada(perfil({ workouts: l(50) }), 'ton50')); assert.equal(ganada(perfil({ workouts: l(99) }), 'ton100'), null); assert.ok(ganada(perfil({ workouts: l(100) }), 'ton100'));
   assert.equal(ganada(perfil({ workouts: l(20, { pain: 3 }) }), 'ton10'), null); assert.equal(ganada(perfil({ workouts: l(20, { exerciseId: 'back.pull_up' }) }), 'ton10'), null);
+  const rep = d => Array.from({ length: 14 }, (_, i) => serie(B, 100, Math.floor(i / 7) * 7, { reps: 10, sessionId: 'q' + i, dayIndex: d(i), savedAt: i })); assert.equal(cual(perfil({ workouts: rep(() => 0) }), 'ton10').llevas, 2, 'repetir un día del plan no suma'); assert.ok(ganada(perfil({ workouts: rep(i => i % 7) }), 'ton10'));
   const p = perfil({ workouts: l(22) }); p.data = Object.assign({}, p.data, { plateUnit: 'lb' }); assert.equal(ganada(p, 'ton10'), null); p.workouts = l(23); assert.ok(ganada(p, 'ton10'));
 });
 test('la descarga cumplida: los días del plan dentro de una misma semana de descarga; no sale en el export', () => {
   const s = (ini, n = DIAS) => Array.from({ length: n }, (_, i) => sesion(ini + i, i, { descarga: mas(ini) }));
-  assert.equal(ganada(perfil({ sessions: semana(0) }), 'descarga'), null); assert.equal(ganada(perfil({ sessions: s(2, DIAS - 1) }), 'descarga'), null); assert.equal(ganada(perfil({ sessions: s(2, DIAS - 1).concat(sesion(30, DIAS - 1, { descarga: mas(30) })) }), 'descarga'), null, 'no se juntan dos'); assert.equal(ganada(perfil({ sessions: s(5) }), 'descarga'), mas(5 + DIAS - 1), 'puede cruzar el domingo');
+  assert.equal(ganada(perfil({ sessions: semana(0) }), 'descarga'), null); assert.equal(ganada(perfil({ sessions: s(2, DIAS - 1) }), 'descarga'), null); assert.equal(ganada(perfil({ sessions: s(2, DIAS - 1).concat(sesion(30, DIAS - 1, { descarga: mas(30) })) }), 'descarga'), null, 'no se juntan dos'); assert.equal(ganada(perfil({ sessions: s(5) }), 'descarga'), mas(5 + DIAS - 1), 'puede cruzar el domingo'); assert.equal(ganada(perfil({ sessions: s(5).map(x => Object.assign(x, { setsDone: 10 })) }), 'descarga'), null, 'con todas las series no fue descarga');
   const x = ENGINE.exportProfile(perfil({ sessions: s(2) })); assert.ok(x.sessions.every(y => !('descarga' in y))); assert.ok(ENGINE.prepareImportedProfile(Object.assign({}, x, { sessions: s(2) }), LUNES, 'otro').sessions.every(y => !('descarga' in y)));
 });
 test('los pesajes: 3 días en 4 semanas, suba o baje; no se ofrece a menores, con señales de comer poco ni sin dieta', () => {
@@ -136,7 +137,8 @@ test('momentos: por la hora en que empezó', () => {
 test('la pantalla: las últimas, las más cercanas (una por familia) y todas por familia; el cierre nombra las que no caben', () => {
   const vacia = PANTALLA.htmlDeMedallas(perfil()); assert.ok(!vacia.includes('Las últimas') && !vacia.includes('Las más cercanas')); assert.equal((vacia.match(/data-medalla="/g) || []).length, 35);
   const p = perfil({ sessions: [0, 1, 2].flatMap(semana) }), h = PANTALLA.htmlDeMedallas(p), antes = h.split('<details')[0]; assert.equal((antes.match(/med-cerca"/g) || []).length, 2); assert.match(antes, /Llevas 3 de 4 semanas/);
-  assert.ok(!PANTALLA.htmlDeMedallas(perfil({ workouts: [serie(B, 55, 0, { reps: 1 }), serie(B, 58, 7)] })).split('<details')[0].includes('en la barra'), 'no empuja a cargar más');
+  assert.ok(!PANTALLA.htmlDeMedallas(perfil({ workouts: [serie(B, 55, 0, { reps: 1 }), serie(B, 58, 7)] })).split('<details')[0].includes('en la barra'), 'no empuja a cargar más'); assert.ok(!/toneladas|pesos nuevos/.test(PANTALLA.htmlDeMedallas(perfil({ workouts: Array.from({ length: 9 }, (_, i) => serie(B, 100 + i, i, { reps: 10 })) })).split('<details')[0].split('Las más cercanas')[1] || ''));
+  assert.deepEqual(PANTALLA.medallasDe({}), []); assert.match(PANTALLA.htmlDeMedallas(perfil({ sessions: [0, 1, 2].flatMap(semana) })), /Llevas/);
   const dia = perfil({ sessions: [sesion(0, 0, { sessionId: 's0', startedAt: new Date(2026, 10, 2, 6).getTime() })], workouts: [serie(B, 100, 0), serie('back.pull_up', 0, 0, { reps: 10 })] }), c = PANTALLA.premiosDe(dia, 's0'); assert.equal((c.match(/class="premio"/g) || []).length, 3); assert.match(c, /También ganaste: /);
 });
 

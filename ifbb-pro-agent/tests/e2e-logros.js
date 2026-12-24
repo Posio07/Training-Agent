@@ -44,7 +44,10 @@ const seed = { profiles: [p] };
   const premios = (await page.locator('.premio h3').allTextContents()).filter(t => !/Madrugón|Luz de luna/.test(t)); /* según la hora a la que corra */ assert.deepEqual(premios, ['Primer peso nuevo']);
   await page.waitForFunction(() => [...document.querySelectorAll('.premio .med-grande')].some(e => /medallas\/escalon/.test(e.style.backgroundImage)));
   assert.equal((await C.leer(page)).profiles[0].sessions[1].diasPlan, 4);
-  await page.click('#sm-back-to-plan'); await page.click('[data-tab=progress]'); assert.ok(!(await page.locator('#d-medallas [data-medalla=escalon]').getAttribute('class')), 'ya está ganada en Progreso');
+  await page.click('#sm-back-to-plan'); await page.click('[data-tab=progress]'); await page.click('#d-medallas summary');
+  // Las hojas de DEC-060 traen 20 cuadros y las de DEC-069, 10: cada una se recorta con sus filas.
+  for (const [id, t, filas] of [['bosque', '500% 400%', 4], ['dias10', '500% 200%', 2]]) { await page.click(`#d-medallas [data-medalla=${id}]`); await page.waitForFunction(x => document.querySelector('#medalla-raiz .med-grande').style.backgroundSize === x, t); const ys = await page.evaluate(async () => { const e = document.querySelector('#medalla-raiz .med-grande'), s = new Set(); for (let i = 0; i < 190; i++) { s.add(Math.round(parseFloat(e.style.backgroundPosition.split(' ')[1]))); await new Promise(r => setTimeout(r, 16)); } return [...s].sort((a, b) => a - b); }); assert.deepEqual(ys, filas === 4 ? [0, 33, 67, 100] : [0, 100]); await page.keyboard.press('Escape'); }
+  assert.ok(!(await page.locator('#d-medallas [data-medalla=escalon]').getAttribute('class')), 'ya está ganada en Progreso');
   // Con dolor no se festeja: ni medalla en el cierre ni en Progreso.
   assert.deepEqual(a.errores, []); await a.cerrar();
   a = await C.abrir({ seed, tresD: true }); page = a.page; await page.locator('[data-start-session]:visible').click(); await page.fill('[data-sm-weight]', '45'); await page.click('[data-sm-done]'); await C.anotarDolor(page, 'hombro', 7); await C.salir(page, 'sm-finish');

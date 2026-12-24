@@ -10,8 +10,8 @@
   const FRENTE = 0.35;
 
   const muneco = (x, mov) => `<svg viewBox="-108 -206 216 216" aria-hidden="true">${ESCENAS.companero({ mov, cara: 'orgullo', asa: 0.4, sem: 4, ropa: x })}</svg>`;
-  // Una prenda por ganar (DEC-069) se ve igual, con un candado y la medalla que la abre; tocarla dice cómo se gana.
-  const falta = (l, id) => l.find(m => m.id === ROPA.PREMIOS[id]);
+  // Una prenda por ganar (DEC-069) se ve en gris, con la medalla que la abre; tocarla dice cómo se gana.
+  const falta = (l, id) => l.find(m => m.id === ROPA.PREMIOS[id]) || { nombre: 'Medallas', pide: 'Míralas en Progreso' }; // sin la lista, si un dato raro la rompió
   function boton(k, [id, n, c], medallas, ganadas) {
     const abierta = ROPA.abierta(id, ganadas), m = abierta ? null : falta(medallas, id);
     return `<button type="button" data-parte="${k}" data-id="${id}"${abierta ? '' : ' class="cerrada" data-cerrada'}>${c ? `<i class="tono" style="background:${c}" aria-hidden="true"></i>` : ROPA.icono(id)}<span>${esc(n)}</span>${abierta ? '' : `<small>Con «${esc(m.nombre)}»</small>`}</button>`;
@@ -24,7 +24,7 @@
       <div class="card"><h3>Looks</h3><div class="vest-looks">${ROPA.LOOKS.map(([id, n, l]) => `<button type="button" data-look="${id}">${muneco(l, 'quieto')}<span>${esc(n)}</span></button>`).join('')}</div>
         <button type="button" class="btn btn-block" id="btn-sorpresa">Sorpréndeme</button></div>
       ${SECCIONES.map(([k, t]) => `<div class="card"><h3 id="vest-${k}">${t}</h3><div class="vest-op${ROPA.PARTES[k][0][2] ? ' tonos' : ''}" role="group" aria-labelledby="vest-${k}">${ROPA.PARTES[k].map(o => boton(k, o, medallas, ganadas)).join('')}</div></div>`).join('')}
-      <div class="lienzo"><p class="nota">En las guías de ejercicios sale con su ropa de siempre. En «Tu cuerpo esta semana» y al marcar dónde te duele no lleva short, falda ni capa, para que se vea el cuerpo.</p><button type="button" class="gran" id="btn-ropa-lista">Listo</button></div>`;
+      <div class="lienzo"><p class="nota">En las guías de ejercicios sale con su ropa de siempre. En «Tu cuerpo esta semana» y al marcar dónde te duele solo lleva lo de la cabeza y la cara, para que se vea el cuerpo.</p><button type="button" class="gran" id="btn-ropa-lista">Listo</button></div>`;
   }
 
   // `guardar(x)`: guarda lo que se puso. `salir()`: vuelve a Perfil.

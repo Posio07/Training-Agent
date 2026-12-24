@@ -71,11 +71,11 @@
   // Gira con su hoja de cuadros; hasta que carga (o sin conexión, si no se guardó) se ve la pequeña, que va en la precarga.
   const grande = (id, px) => `<span class="med-grande" style="width:${px}px;height:${px}px" data-medalla-gira="${esc(id)}" aria-hidden="true">${mini(id)}</span>`;
   const boton = m => `<button type="button" data-medalla="${esc(m.id)}"${m.fecha ? '' : ' class="falta"'} aria-label="${esc(m.nombre)}, ${m.fecha ? 'ganada' : 'pendiente'}">${mini(m.id)}<span>${esc(m.nombre)}</span></button>`;
-  const llevas = m => `Llevas ${num(m.llevas)} de ${num(m.de)} ${m.que}`;
-  // Las más cercanas: las que ya empezaste y les falta menos, una por familia. Sin las de kilos: aquí no se empuja a nadie a cargar más peso.
+  const llevas = m => `Llevas ${num(Math.floor(m.llevas * 10 + 1e-6) / 10)} de ${num(m.de)} ${m.que}`;
+  // Las más cercanas: las que ya empezaste y les falta menos, una por familia. Sin las de fuerza, discos ni toneladas: aquí no se empuja a nadie a cargar más.
   function cerca(l) {
     const familias = new Set();
-    return l.filter(m => !m.fecha && m.llevas > 0 && !['kg', 'lb'].includes(m.que)).sort((a, b) => b.llevas / b.de - a.llevas / a.de).filter(m => !familias.has(m.fam) && familias.add(m.fam)).slice(0, 3);
+    return l.filter(m => !m.fecha && m.llevas > 0 && !['fuerza', 'discos', 'movido'].includes(m.fam)).sort((a, b) => b.llevas / b.de - a.llevas / a.de).filter(m => !familias.has(m.fam) && familias.add(m.fam)).slice(0, 3);
   }
   function htmlMedallas(l) {
     const ganadas = l.filter(m => m.fecha), ultimas = ganadas.slice().sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 4), proximas = cerca(l);
@@ -124,7 +124,8 @@
   const htmlDeMedallas = seguro(perfil => htmlMedallas(LOGROS.medallas(perfil)));
   const conectar = seguro((raiz, perfil, hoy, enPausa) => { conectarMedallas(raiz, LOGROS.medallas(perfil)); conectarCuerpo(raiz, LOGROS.musculosDeLaSemana(perfil, hoy), enPausa); });
   const premiosDe = seguro((perfil, sessionId) => htmlPremios(LOGROS.nuevasDe(perfil, sessionId)));
+  const medallasDe = perfil => seguro(LOGROS.medallas)(perfil) || []; // para Vestir a Ketti
   const archivosDeMedallas = () => LOGROS.MEDALLAS.map(m => archivo(m.id));
 
-  return { htmlDeSemana, htmlDeMedallas, conectar, htmlDondeDuele, conectarDondeDuele, premiosDe, girar, archivosDeMedallas };
+  return { htmlDeSemana, htmlDeMedallas, conectar, htmlDondeDuele, conectarDondeDuele, premiosDe, medallasDe, girar, archivosDeMedallas };
 });

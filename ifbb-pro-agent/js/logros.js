@@ -42,7 +42,7 @@
     { id: 'disco1', fam: 'discos', barra: { kg: 60, lb: 135 } }, { id: 'disco2', fam: 'discos', barra: { kg: 100, lb: 225 } },
     { id: 'dominada1', nombre: 'Primera dominada', fam: 'propio', reps: 1, en: DOMINADAS }, { id: 'dominadas5', nombre: '5 dominadas', fam: 'propio', reps: 5, en: DOMINADAS }, { id: 'dominadas10', nombre: '10 dominadas', fam: 'propio', reps: 10, en: DOMINADAS }, { id: 'fondos5', nombre: '5 fondos', fam: 'propio', reps: 5, en: FONDOS }, { id: 'fondos10', nombre: '10 fondos', fam: 'propio', reps: 10, en: FONDOS },
     { id: 'ton10', nombre: '10 toneladas', fam: 'movido', toneladas: 10 }, { id: 'ton50', nombre: '50 toneladas', fam: 'movido', toneladas: 50 }, { id: 'ton100', nombre: '100 toneladas', fam: 'movido', toneladas: 100 },
-    { id: 'descarga', nombre: 'Descarga cumplida', fam: 'cuidarte', pide: 'Entrena los días de tu plan en tu semana de descarga, con menos series' }, { id: 'pesaje', nombre: 'Cuatro semanas de pesajes', fam: 'cuidarte', pesajes: 4 },
+    { id: 'descarga', nombre: 'Descarga cumplida', fam: 'cuidarte', pide: 'Entrena los días de tu plan en tu semana de descarga, dejando series sin hacer' }, { id: 'pesaje', nombre: 'Cuatro semanas de pesajes', fam: 'cuidarte', pesajes: 4 },
     { id: 'temprano', nombre: 'Madrugón', fam: 'momentos', pide: `Empieza un entrenamiento antes de las ${MADRUGA} de la mañana` }, { id: 'noche', nombre: 'Luz de luna', fam: 'momentos', pide: `Empieza un entrenamiento después de las ${NOCHE - 12} de la noche` },
   ];
   const FAMILIAS = [['presencia', 'Presencia'], ['constancia', 'Constancia'], ['fuerza', 'Más fuerte que ayer'], ['discos', 'Los discos'], ['propio', 'Tu propio peso'], ['movido', 'Todo lo que has movido'], ['cuidarte', 'Cuidarte'], ['momentos', 'Momentos']];
@@ -108,22 +108,24 @@
     const barra = series.filter(w => CATALOGO.variantePorId(w.exerciseId).barra && w.reps >= minimo(w)).map(w => [w.weight, w.date]);
     // En dominadas y fondos solo cuenta la serie con el peso vacío o en 0: con un número no se sabe si es peso de más o ayuda (DEC-054).
     const propio = en => series.filter(w => en.includes(w.exerciseId) && !(w.weight > 0)).map(w => [w.reps, w.date]);
-    let suma = 0; const toneladas = series.filter(w => w.weight > 0 && !CATALOGO.variantePorId(w.exerciseId).pesoCorporal).map(w => [(suma += (w.weight * w.reps * (unidad === 'lb' ? LB : 1)) / 1000), w.date]);
+    // Cada día del plan suma una vez por semana: repetirlo no adelanta la medalla.
+    const unaVez = new Map(), repetida = w => { if (w.dayIndex == null) return false; const k = CIERRE.lunes(w.date) + ':' + w.dayIndex; if (!unaVez.has(k)) unaVez.set(k, w.sessionId); return unaVez.get(k) !== w.sessionId; };
+    let suma = 0; const toneladas = series.filter(w => w.weight > 0 && !repetida(w) && !CATALOGO.variantePorId(w.exerciseId).pesoCorporal).map(w => [(suma += (w.weight * w.reps * (unidad === 'lb' ? LB : 1)) / 1000), w.date]);
     const hora = s => (s.startedAt > 0 ? new Date(s.startedAt).getHours() : null), primera = f => (sesiones.find(f) || { date: null }).date;
     const suelta = {
       regreso: primera((s, i) => i > 0 && dias(sesiones[i - 1].date, s.date) >= DESCANSO_LARGO), temprano: primera(s => hora(s) != null && hora(s) >= 4 && hora(s) < MADRUGA), noche: primera(s => hora(s) != null && (hora(s) >= NOCHE || hora(s) < 4)),
-      descarga: semanasCompletas(sesiones.filter(s => esFecha(s.descarga)), diasHoy, s => s.descarga).sort()[0] || null,
+      descarga: semanasCompletas(sesiones.filter(s => esFecha(s.descarga) && s.setsDone < s.setsTotal), diasHoy, s => s.descarga).sort()[0] || null,
     };
     const nombreUnidad = unidad === 'lb' ? 'libras' : 'kilos';
     return MEDALLAS.filter(m => !m.pesajes || !sinPesajes(perfil.data)).map(m => Object.assign({ id: m.id, fam: m.fam, nombre: m.nombre, pide: m.pide },
-      m.entrenos ? { pide: `Termina ${m.entrenos === 1 ? 'tu primer entrenamiento' : `${m.entrenos} entrenamientos`}. Los que quedan a medias también cuentan`, ...cuenta(sesiones.map(s => s.date), m.entrenos, 'entrenos') }
+      m.entrenos ? { pide: `${m.entrenos === 1 ? 'Termina tu primer entrenamiento. A medias también cuenta' : `Entrena ${m.entrenos} días. Cuentan los entrenamientos a medias, y dos en un mismo día valen uno`}`, ...cuenta([...new Set(sesiones.map(s => s.date))], m.entrenos, 'entrenos') }
         : m.semanas ? { pide: `Entrena todos los días de tu plan en ${m.semanas} semanas. No tienen que ser seguidas`, ...cuenta(semanas, m.semanas, 'semanas') }
           : m.pesos ? { pide: m.pide || `Sube de peso ${m.pesos} veces, sumando todos tus ejercicios`, ...cuenta(fuerza.pesos, m.pesos, 'pesos nuevos') }
             : m.records ? { pide: m.pide || `Supera tu mejor top set ${m.records} veces, sumando todos tus ejercicios`, ...cuenta(fuerza.records, m.records, 'récords') }
               : m.salto ? { nombre: `${m.salto[unidad]} ${nombreUnidad} más`, pide: `Suma ${m.salto[unidad]} ${unidad} a un ejercicio desde que empezaste`, ...llega(fuerza.subidas, m.salto[unidad], unidad) }
                 : m.barra ? { nombre: `${m.barra[unidad]} ${nombreUnidad} en la barra`, pide: `Haz una serie con ${m.barra[unidad]} ${unidad} en un ejercicio de barra, con las repeticiones de tu plan y sin dolor. Cuenta el peso total, con la barra`, ...llega(barra, m.barra[unidad], unidad) }
                   : m.reps ? { pide: `Haz ${m.reps === 1 ? 'una dominada' : `${m.reps} ${m.en === DOMINADAS ? 'dominadas' : 'fondos'} en una serie`} sin ayuda y sin dolor. Deja el peso vacío o en 0: con un número, la app no sabe si es ayuda`, ...llega(propio(m.en), m.reps, m.en === DOMINADAS ? 'dominadas' : 'fondos') }
-                    : m.toneladas ? { pide: `Mueve ${m.toneladas} toneladas en total: el peso de cada serie por sus repeticiones, a tu ritmo. No cuentan el peso corporal ni los días con dolor`, ...llega(toneladas, m.toneladas, 'toneladas') }
+                    : m.toneladas ? { pide: `Mueve ${m.toneladas} toneladas en total: el peso de cada serie por sus repeticiones, a tu ritmo. Repetir un día en la semana no suma, y no cuentan el peso corporal ni los días con dolor`, ...llega(toneladas, m.toneladas, 'toneladas') }
                       : m.pesajes ? { pide: `Anota tu peso ${PESO.PESAJES_POR_SEMANA} días o más en ${m.pesajes} semanas. Da igual si subes o bajas, y no tienen que ser seguidas`, ...cuenta(pesajes, m.pesajes, 'semanas') }
                         : { fecha: suelta[m.id] }));
   }
