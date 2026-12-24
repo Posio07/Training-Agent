@@ -46,6 +46,20 @@ const ok = (c, m) => { if (!c) { console.error('FALLA:', m); process.exitCode = 
   ok(JSON.stringify(nuevo.workouts.map(w => [w.setKey, w.weight, w.reps])) === JSON.stringify(exportado.workouts.map(w => [w.setKey, w.weight, w.reps])), 'las series son las mismas que se exportaron');
   ok(st.profiles[0].workouts.length === 3 && st.profiles[0].workouts[0].pain === 3 && Object.keys(st.profiles[0].painFlags).length, 'el perfil original no se toca (conserva su dolor y sus lesiones)');
 
+  // B-080: un archivo dañado no deja la app en blanco.
+  const CLAVE = require('./e2e-comun.js').CLAVE, malo = path.join(path.dirname(archivo), 'malo.json'), FECHA = 20261001;
+  fs.writeFileSync(malo, JSON.stringify(Object.assign({}, exportado, { createdAt: FECHA, data: Object.assign({}, exportado.data, { name: 'Dañado', targetDate: FECHA }), log: [{ date: FECHA, weightKg: 80 }, { date: '2026-02-30', weightKg: 80 }], workouts: exportado.workouts.map((w, i) => Object.assign({}, w, i ? {} : { date: FECHA })), sessions: [Object.assign({}, exportado.sessions[0], { date: 'ayer' })] })));
+  await page.click('[data-tab=profiles]'); if (await page.locator('#d-copia').getAttribute('open') === null) await page.click('#d-copia > summary');
+  await page.setInputFiles('#file-import', malo); await page.waitForFunction(k => JSON.parse(localStorage.getItem(k)).profiles.length === 3, CLAVE);
+  ok(/4 fila\(s\) dañada\(s\) no entraron/.test(await page.textContent('#toast')), 'dice cuántas filas dañadas no entraron: ' + await page.textContent('#toast'));
+  await page.reload({ waitUntil: 'networkidle' });
+  for (const t of ['plan', 'progress', 'diet', 'profiles']) { await page.click(`[data-tab=${t}]`); await page.waitForTimeout(150); const txt = await page.textContent('#view'); ok(txt.trim().length > 100 && !/NaN|undefined|Invalid/.test(txt), `la pestaña ${t} abre con el perfil dañado`); }
+  // B-022: si el guardado falla, no dice que importó.
+  if (await page.locator('#d-copia').getAttribute('open') === null) await page.click('#d-copia > summary');
+  await page.evaluate(() => { Storage.prototype.setItem = () => { throw new Error('lleno'); }; }); await page.setInputFiles('#file-import', archivo); await page.waitForFunction(() => /No se pudo guardar/.test(document.querySelector('#toast').textContent)); await page.waitForTimeout(200);
+  ok(/No se pudo guardar/.test(await page.textContent('#toast')), 'si no se guarda, el aviso que queda es ese'); await page.reload({ waitUntil: 'networkidle' });
+  await page.evaluate(([k, id]) => { const s = JSON.parse(localStorage.getItem(k)); s.activeId = id; localStorage.setItem(k, JSON.stringify(s)); }, [CLAVE, nuevo.id]); await page.reload({ waitUntil: 'networkidle' });
+
   await page.click('[data-tab=progress]');
   await page.waitForSelector('.hist-session', { timeout: 5000 });
   ok(await page.locator('text=Sesiones registradas').count() >= 1 && await page.locator('.hist-session').count() === 1, 'Progreso muestra la sesión restaurada');

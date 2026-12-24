@@ -224,7 +224,7 @@
       try {
         const obj = JSON.parse(reader.result);
         const list = Array.isArray(obj) ? obj : Array.isArray(obj.profiles) ? obj.profiles : [obj];
-        let count = 0, droppedHealth = false, cancelled = false, restoredSets = 0;
+        let count = 0, droppedHealth = false, cancelled = false, restoredSets = 0, droppedRows = 0;
         list.forEach(item => {
           if (!item || !item.data || !item.data.name) return;
           const errs = ENGINE.validateProfile(item.data);
@@ -243,12 +243,14 @@
           imported.ajusteDieta = { kcal: 0, desde: todayIso() }; // DEC-056: el ajuste no se exporta, así que los pesajes del archivo no dicen cómo va esta dieta
           // B-001: el entrenamiento registrado (series y sesiones, sin dolor) vuelve con el perfil.
           imported.workouts = prepared.workouts; imported.sessions = prepared.sessions;
-          restoredSets += prepared.workouts.length;
+          restoredSets += prepared.workouts.length; droppedRows += prepared.droppedRows;
           state.profiles.push(imported);
           count++;
         });
-        if (count) { state.activeId = state.profiles[state.profiles.length - 1].id; save(); }
-        toast(count ? `${count} perfil(es) importado(s)${restoredSets ? ` · ${restoredSets} series restauradas` : ''}${droppedHealth ? ' · se ignoraron los datos de salud del archivo' : ''} · vuelve a llenar Salud en tus datos y tus alergias en Dieta` : cancelled ? 'Importación cancelada' : 'El archivo no contiene perfiles válidos');
+        let guardado = true;
+        if (count) { state.activeId = state.profiles[state.profiles.length - 1].id; guardado = save(); }
+        // B-022: si no se pudo guardar, queda a la vista ese aviso, no el de importado.
+        if (guardado) toast(count ? `${count} perfil(es) importado(s)${restoredSets ? ` · ${restoredSets} series restauradas` : ''}${droppedRows ? ` · ${droppedRows} fila(s) dañada(s) no entraron` : ''}${droppedHealth ? ' · se ignoraron los datos de salud del archivo' : ''} · vuelve a llenar Salud en tus datos y tus alergias en Dieta` : cancelled ? 'Importación cancelada' : 'El archivo no contiene perfiles válidos');
         render();
       } catch (e) { toast('Archivo JSON no válido'); }
     };
