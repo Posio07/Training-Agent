@@ -58,7 +58,7 @@ test('bulk plan: surplus 10-20 %, protein 1.6-2.2 g/kg, carbs >= 3 g/kg', () => 
 test('target date too close produces danger warning and caps the rate', () => {
   const plan = E.buildPlan(Object.assign({}, male, { targetDate: '2026-10-01' }), TODAY);
   assert.equal(plan.targets.dateFeasible, false);
-  assert.equal(plan.targets.ratePct, 1.0);
+  assert.equal(plan.targets.ratePct, 0.7, 'DEC-062: la fecha no acelera la pérdida');
   assert.ok(plan.warnings.some(w => w.level === 'danger'));
 });
 

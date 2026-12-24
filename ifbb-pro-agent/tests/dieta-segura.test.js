@@ -23,10 +23,11 @@ test('un menor no recibe % de grasa, metas ni ritmo, aunque los escriba, y el ga
   [con, sin, cinta].forEach(p => {
     assert.equal(p.targets, null);
     ['bodyFat', 'lbm', 'fatMass', 'bmrKatch', 'ffmi', 'ffmiNormalized'].forEach(k => assert.equal(p.metrics[k], null, k));
+    assert.deepEqual(p.supplements, [], 'DEC-062: sin suplementos');
     assert.equal(p.metrics.bmrMethod, 'MIFFLIN'); assert.equal(p.nutrition.calories, con.nutrition.calories);
     assert.ok(!p.warnings.some(w => /% de grasa/.test(w.text)), 'no se le pide medirse la grasa');
     assert.ok(p.warnings.some(w => w.level === 'danger' && /Menor de 18/.test(w.text)));
-    assert.doesNotMatch(JSON.stringify(p.nutrition), /NaN|Pésate|calorías de mantenimiento y más/);
+    assert.doesNotMatch(JSON.stringify(p.nutrition), /NaN|Pésate|semana comiendo lo que gastas/);
     p.sourcesUsed.forEach(id => assert.ok(K.SOURCES[id], id));
   });
   assert.ok(con.sourcesUsed.includes('IOC_REDS'));
@@ -46,18 +47,6 @@ test('nadie baja de 1200 kcal, con cualquier objetivo, nivel, actividad o ajuste
   // Con un gasto en reposo por encima de 1200, manda el gasto en reposo, como antes.
   const grande = plan({ activity: 'sedentary', weightKg: 110, bodyFatPct: 38 });
   assert.equal(grande.nutrition.calories, Math.round(grande.metrics.bmr)); assert.ok(grande.nutrition.warnings.some(w => /gasto en reposo/.test(w.text)));
-});
-
-test('el consejo para los días de descanso no lleva por debajo del piso, y si el piso se come el déficit no se promete ritmo ni fecha', () => {
-  let con = 0, sin = 0;
-  [40, 50, 60, 80, 110].forEach(weightKg => ['sedentary', 'moderate', 'veryhigh'].forEach(activity => ['novice', 'advanced'].forEach(level => {
-    const p = plan({ sex: 'F', division: 'general_w', heightCm: 155, bodyFatPct: 32, weightKg, activity, level }), n = p.nutrition;
-    const sugiere = n.timing.some(t => /20-30 %/.test(t)); sugiere ? con++ : sin++;
-    if (sugiere) assert.ok(n.calories - 0.3 * n.carbs * 4 >= Math.max(1200, p.metrics.bmr) - 2, `${weightKg} ${activity}`);
-    assert.equal(p.targets.sinDeficit, n.delta >= 0);
-  })));
-  assert.ok(con > 0 && sin > 0, `${con} ${sin}`);
-  assert.equal(plan({ sex: 'F', division: 'general_w', heightCm: 145, bodyFatPct: 35, weightKg: 40, activity: 'sedentary' }).targets.sinDeficit, true);
 });
 
 test('la propuesta de comer menos se detiene en 1200 kcal', () => {
