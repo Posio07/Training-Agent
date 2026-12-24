@@ -9,6 +9,7 @@
  *   - `painFlags`: las banderas de dolor por zona, la clave que el export ya excluye (DEC-009);
  *   - `ajusteDieta`: el ajuste de calorías que aceptó el usuario (DEC-056); tampoco se exporta;
  *   - `cumplimiento`: si cumplió la dieta, por día (DEC-062); tampoco se exporta;
+ *   - `platos`: lo que come en un día normal, una lista por comida (DEC-063, js/comidas.js); tampoco se exporta;
  *   - `descarga`: la fecha de la última semana de descarga (DEC-057); tampoco se exporta;
  *   - `planGuardado`: el plan guardado de `core-v2/plan.js`.
  * Sin migraciones (DEC-023, DEC-032): un estado ilegible o de otra versión se ignora y se empieza vacío; un plan guardado inválido se descarta y se regenera.
@@ -26,6 +27,8 @@
 
   const estadoVacio = () => ({ version: VERSION, profiles: [], activeId: null });
 
+  // Las comidas (DEC-063): una lista por comida; lo que no se entiende se descarta.
+  const leerPlatos = x => (Array.isArray(x) ? x : []).map(c => (Array.isArray(c) ? c : []).filter(i => i && typeof i.id === 'string' && i.g > 0).map(i => ({ id: i.id, g: Number(i.g) })));
   // El ajuste de calorías aceptado (DEC-056, js/ajusteDieta.js), o null si no hay o no se entiende.
   const leerAjuste = a => (a && typeof a === 'object' && Number.isFinite(a.kcal) && typeof a.desde === 'string' ? a : null);
 
@@ -38,6 +41,7 @@
       painFlags: p.painFlags && typeof p.painFlags === 'object' ? p.painFlags : {},
       ajusteDieta: leerAjuste(p.ajusteDieta),
       cumplimiento: p.cumplimiento && typeof p.cumplimiento === 'object' && !Array.isArray(p.cumplimiento) ? p.cumplimiento : {},
+      platos: leerPlatos(p.platos),
       descarga: p.descarga && typeof p.descarga === 'object' ? p.descarga : null,
       planGuardado: PLAN.leerPlanGuardado(p.planGuardado), // inválido → null: se regenera con `asegurarPlan`
     };
@@ -75,7 +79,7 @@
   function crearPerfil(datos, opciones) {
     const o = opciones || {};
     if (!o.id || !o.planId) throw new Error('crearPerfil necesita un id y un id de plan');
-    return { id: o.id, createdAt: o.ahora || '', updatedAt: o.ahora || '', data: datos, log: [medicionInicial(datos, o.ahora || '')], workouts: [], sessions: [], painFlags: {}, ajusteDieta: null, cumplimiento: {}, descarga: null, planGuardado: PLAN.crearPlan(datos, { id: o.planId, ahora: o.ahora }) };
+    return { id: o.id, createdAt: o.ahora || '', updatedAt: o.ahora || '', data: datos, log: [medicionInicial(datos, o.ahora || '')], workouts: [], sessions: [], painFlags: {}, ajusteDieta: null, cumplimiento: {}, platos: [], descarga: null, planGuardado: PLAN.crearPlan(datos, { id: o.planId, ahora: o.ahora }) };
   }
 
   // Si el perfil no tiene un plan guardado válido (por ejemplo, el guardado era ilegible), se genera uno. Devuelve true si lo regeneró.

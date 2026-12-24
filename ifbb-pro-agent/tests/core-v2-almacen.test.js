@@ -14,7 +14,7 @@ const memoria = () => { const m = {}; return { m, getItem: k => (k in m ? m[k] :
 
 test('un perfil nuevo trae la forma definitiva: datos, medición inicial, series, sesiones, banderas de dolor y plan guardado', () => {
   const p = A.crearPerfil(datos, opciones);
-  assert.deepEqual(Object.keys(p).sort(), ['ajusteDieta', 'createdAt', 'cumplimiento', 'data', 'descarga', 'id', 'log', 'painFlags', 'planGuardado', 'sessions', 'updatedAt', 'workouts']);
+  assert.deepEqual(Object.keys(p).sort(), ['ajusteDieta', 'createdAt', 'cumplimiento', 'data', 'descarga', 'id', 'log', 'painFlags', 'planGuardado', 'platos', 'sessions', 'updatedAt', 'workouts']);
   assert.equal(p.createdAt, '2026-11-09'); assert.deepEqual(p.workouts, []); assert.deepEqual(p.painFlags, {});
   assert.deepEqual(p.log, [{ date: '2026-11-09', weightKg: 60, bodyFatPct: null, waistCm: null, neckCm: null, hipCm: null, notes: 'Datos iniciales' }]);
   assert.equal(p.planGuardado.id, 'pl1'); assert.equal(p.planGuardado.plan.sesiones.length, 4);

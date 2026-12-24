@@ -1,206 +1,206 @@
-id,fdcId,nombre,otrosNombres,grupo,estado,gluten,alergenos,posibles,revisarEtiqueta,porcion,porcionG
-pollo_pechuga,171477,"Pechuga de pollo, sin piel",pollo asado,carnes,cocido,no,,,0,1/2 pechuga,86
-pollo_muslo,172388,"Muslo de pollo, sin piel",encuentro de pollo;contramuslo,carnes,cocido,no,,,0,1 muslo,116
-pollo_pierna,172376,"Pierna de pollo, sin piel",jamoncito;muslito,carnes,cocido,no,,,0,1 pierna,96
-pavo_pechuga,171496,Pechuga de pavo,pavo asado,carnes,cocido,no,,,0,3 onzas,85
-res_molida_magra,174031,"Carne molida de res, 90 % magra",carne molida especial,carnes,cocido,no,,,0,3 onzas,85
-res_molida_80,171799,"Carne molida de res, 80 % magra",carne molida corriente,carnes,cocido,no,,,0,3 onzas,85
-res_falda,168611,"Falda de res, magra",ropa vieja;carne mechada,carnes,cocido,no,,,0,3 onzas,85
-res_lomo,168635,"Lomo de res, magro",sirloin;bistec,carnes,cocido,no,,,0,3 onzas,85
-res_redondo,174060,"Redondo de res, magro",bola;pulpa negra,carnes,cocido,no,,,0,3 onzas,85
-res_pecho,169469,"Pecho de res, magro",brisket,carnes,cocido,no,,,0,3 onzas,85
-res_higado,168626,Hígado de res,hígado encebollado,carnes,cocido,no,,,0,1 rebanada,68
-res_mondongo,174769,Mondongo,callos;panza,carnes,cocido,no,,,0,3 onzas,85
-cerdo_chuleta,168310,"Chuleta de cerdo, magra",chuleta,carnes,cocido,no,,,0,1 chuleta,159
-cerdo_lomo,168250,"Lomo de cerdo, magro",solomillo de cerdo,carnes,cocido,no,,,0,3 onzas,85
-cerdo_pernil,167844,"Pernil de cerdo, con grasa",puerco asado;lechón,carnes,cocido,no,,,0,3 onzas,85
-cerdo_costilla,167854,Costilla de cerdo,costillitas,carnes,cocido,no,,,0,3 onzas,85
-tocino,168322,Tocino,bacon;tocineta,carnes,cocido,revisar,,,1,2 tiras,23
-jamon,173864,Jamón en rebanadas,jamón cocido,carnes,listo,revisar,,leche;soya,1,2 rebanadas,56
-salchicha_res,174614,Salchicha de res,hot dog;perro caliente,carnes,listo,revisar,,leche;trigo;soya,1,1 salchicha,48
-chorizo_cerdo,174578,Salchicha fresca de cerdo,chorizo de desayuno,carnes,cocido,revisar,,leche;trigo;soya,1,1 unidad,23
-atun_agua,171986,"Atún en agua, escurrido",atún en lata,pescados,listo,no,pescado,soya,1,1 lata,165
-atun_aceite,173708,"Atún en aceite, escurrido",atún en lata,pescados,listo,no,pescado,soya,1,1 lata,171
-atun_fresco,172006,Atún fresco,atún aleta amarilla,pescados,cocido,no,pescado,,0,3 onzas,85
-tilapia,175177,Tilapia,,pescados,cocido,no,pescado,,0,1 filete,87
-corvina,173694,Corvina o róbalo,corvina;róbalo;lubina,pescados,cocido,no,pescado,,0,1 filete,101
-pargo,173699,Pargo,pargo rojo;huachinango,pescados,cocido,no,pescado,,0,3 onzas,85
-salmon,175168,Salmón,,pescados,cocido,no,pescado,,0,3 onzas,85
-sardina,175139,"Sardina en aceite, escurrida",sardina en lata,pescados,listo,no,pescado,soya,1,1 lata chica,92
-bacalao,171956,Bacalao fresco,,pescados,cocido,no,pescado,,0,3 onzas,85
-camaron,175180,Camarones,gambas,pescados,cocido,no,crustaceos,,0,3 onzas,85
-langosta,172009,Langosta,,pescados,cocido,no,crustaceos,,0,3 onzas,85
-cangrejo,174205,Cangrejo,jaiba,pescados,cocido,no,crustaceos,,0,3 onzas,85
-pulpo,174249,Pulpo,,pescados,cocido,no,moluscos,,0,3 onzas,85
-almeja,171975,Almejas,conchas;concha negra,pescados,cocido,no,moluscos,,0,3 onzas,85
-huevo,173424,Huevo duro,huevo sancochado;huevo cocido,huevos,cocido,no,huevo,,0,1 huevo,50
-huevo_frito,173423,Huevo frito,,huevos,cocido,no,huevo,,0,1 huevo,46
-huevo_revuelto,172187,Huevo revuelto,huevos revueltos,huevos,cocido,no,huevo;leche,,0,1 huevo,61
-clara,172183,"Clara de huevo, cruda",claras,huevos,crudo,no,huevo,,0,1 clara,33
-leche_entera,171265,Leche entera,,lacteos,listo,no,leche,,0,1 taza,244
-leche_semi,171267,"Leche semidescremada, 2 %",leche baja en grasa,lacteos,listo,no,leche,,0,1 taza,244
-leche_descremada,171269,Leche descremada,,lacteos,listo,no,leche,,0,1 taza,245
-leche_polvo,170876,"Leche en polvo, entera",,lacteos,listo,no,leche,soya,1,1/4 taza,32
-leche_evaporada,171276,Leche evaporada,,lacteos,listo,no,leche,,1,1/2 taza,126
-yogur_natural,171284,"Yogur natural, entero",yogurt,lacteos,listo,no,leche,,1,1 envase,170
-yogur_griego_0,170894,"Yogur griego natural, sin grasa",yogurt griego,lacteos,listo,no,leche,,1,1 envase,170
-yogur_griego_2,170903,"Yogur griego natural, bajo en grasa",yogurt griego,lacteos,listo,no,leche,,1,1 envase,200
-queso_blanco,172223,Queso blanco fresco,queso fresco;queso nacional,lacteos,listo,no,leche,,1,"1/4 taza, desmenuzado",30.5
-queso_cottage,172182,"Queso cottage, 2 %",,lacteos,listo,no,leche,,1,1 taza,226
-queso_mozzarella,170847,"Queso mozzarella, semidescremado",,lacteos,listo,no,leche,,1,1 onza,28.35
-queso_amarillo,170853,Queso amarillo,queso americano,lacteos,listo,no,leche,soya,1,1 rebanada,21
-queso_ricotta,171248,"Queso ricotta, semidescremado",requesón,lacteos,listo,no,leche,,1,1/2 taza,124
-queso_parmesano,171247,"Queso parmesano, rallado",,lacteos,listo,no,leche,,1,1 cucharada,5
-queso_crema,173418,Queso crema,,lacteos,listo,no,leche,,1,1 cucharada,14.5
-crema_agria,171257,Crema agria,natilla,lacteos,listo,no,leche,,1,1 cucharada,12
-proteina_suero,173180,Proteína de suero en polvo,whey,lacteos,listo,revisar,leche,soya,1,1/3 taza,32
-arroz_blanco,168878,Arroz blanco,,granos,cocido,no,,,0,1 taza,158
-arroz_integral,169704,Arroz integral,,granos,cocido,no,,,0,1 taza,202
-avena_seca,173904,"Avena en hojuelas, seca",avena,granos,crudo,revisar,,trigo,1,1 taza,81
-avena_cocida,173905,Avena cocida en agua,crema de avena,granos,cocido,revisar,,trigo,1,1 taza,234
-pasta,169737,Pasta,espagueti;macarrones;fideos,granos,cocido,si,trigo,huevo,1,1 taza,124
-pasta_integral,168910,Pasta integral,,granos,cocido,si,trigo,huevo,1,1 taza,117
-fideos_arroz,168914,Fideos de arroz,,granos,cocido,revisar,,trigo,1,1 taza,176
-pan_blanco,174924,Pan blanco de molde,pan de sándwich,granos,listo,si,trigo,leche;huevo;soya;sesamo,1,1 rebanada,29
-pan_integral,172688,Pan integral de molde,,granos,listo,si,trigo,leche;huevo;soya;sesamo,1,1 rebanada,32
-pan_frances,172675,Pan francés,pan flauta;baguette,granos,listo,si,trigo,leche;soya;sesamo,1,1 onza,28.35
-pan_sin_gluten,174100,Pan sin gluten,,granos,listo,no,,leche;huevo;soya,1,1 rebanada,35
-bagel,174899,Bagel,,granos,listo,si,trigo,leche;huevo;soya;sesamo,1,1 mediano,105
-pan_hamburguesa,172796,Pan de hamburguesa o hot dog,,granos,listo,si,trigo,leche;huevo;soya;sesamo,1,1 pan,44
-pan_pita,174915,Pan pita,pan árabe,granos,listo,si,trigo,leche;soya;sesamo,1,1 pan,60
-tortilla_maiz,175036,"Tortilla de maíz, delgada",tortilla mexicana,granos,listo,revisar,,trigo,1,1 tortilla,24
-tortilla_harina,175037,Tortilla de harina de trigo,,granos,listo,si,trigo,leche;soya,1,1 tortilla,48
-galleta_soda,172746,Galletas de soda,galletas saladas,granos,listo,si,trigo,leche;soya;sesamo,1,5 galletas,14.9
-harina_maiz,169694,"Harina de maíz nixtamalizada, seca",masa de maíz,granos,crudo,revisar,,trigo,1,1 taza,114
-arepa,168070,Arepa,tortilla de maíz gruesa,granos,cocido,revisar,,leche;trigo,1,1 arepa,98
-maiz,169999,Maíz en grano,mazorca;elote;choclo,granos,cocido,no,,,0,1 mazorca mediana,103
-maiz_pelado,169701,Maíz pelado en lata,maíz trillado;pozole,granos,listo,no,,,1,1 taza,165
-cuscus,169700,Cuscús,,granos,cocido,si,trigo,,1,1 taza,157
-quinoa,168917,Quinua,quinoa,granos,cocido,no,,,0,1 taza,185
-cebada,170285,Cebada perlada,,granos,cocido,si,,,0,1 taza,157
-corn_flakes,174648,Hojuelas de maíz,corn flakes;cereal,granos,listo,revisar,,trigo,1,1 taza,28
-granola,171646,Granola casera,,granos,listo,revisar,nueces,leche;mani;trigo;soya;sesamo,1,1 onza,28.35
-palomitas,170246,Palomitas sin aceite ni sal,popcorn;millo,granos,listo,no,,,0,1 taza,8
-galleta_arroz,168855,Galletas de arroz,tortitas de arroz,granos,listo,revisar,,leche;trigo;soya;sesamo,1,1 galleta,9
-papa_cocida,170440,"Papa cocida, sin piel",patata,tuberculos,cocido,no,,,0,1 mediana,167
-papa_asada,170093,"Papa al horno, con piel",patata asada,tuberculos,cocido,no,,,0,1 mediana,173
-pure_papa,170493,Puré de papa con leche,,tuberculos,cocido,no,leche,,0,1 taza,210
-camote_cocido,168484,"Camote cocido, sin piel",batata;boniato,tuberculos,cocido,no,,,0,1 mediano,151
-camote_asado,168483,"Camote al horno, sin piel",batata;boniato,tuberculos,cocido,no,,,0,1 mediano,114
-name,170072,Ñame,,tuberculos,cocido,no,,,0,1 taza,136
-yuca,169985,"Yuca, cruda",mandioca,tuberculos,crudo,no,,,0,1 taza,206
-otoe,169401,"Otoe, crudo",yautía;malanga;ocumo,tuberculos,crudo,no,,,0,1 taza,135
-taro,168486,Taro,dasheen;malanga isleña,tuberculos,cocido,no,,,0,1 taza,132
-platano_verde,168216,Plátano verde cocido,plátano sancochado,tuberculos,cocido,no,,,0,1 taza,137
-platano_maduro,169131,Plátano maduro al horno,,tuberculos,cocido,no,,,0,1 taza,139
-patacones,168199,Plátano verde frito,patacones;tostones,tuberculos,cocido,no,,,0,1 taza,118
-tajadas,168200,Plátano maduro frito,tajadas;plátano en tentación,tuberculos,cocido,no,,,0,1 taza,169
-frijol_negro,173735,Frijoles negros,porotos negros,legumbres,cocido,no,,,0,1 taza,172
-frijol_rojo,175194,Frijoles rojos,porotos rojos;habichuelas rojas,legumbres,cocido,no,,,0,1 taza,177
-frijol_pinto,175200,Frijoles pintos,porotos pintos,legumbres,cocido,no,,,0,1 taza,171
-frijol_blanco,173746,Frijoles blancos,porotos blancos;alubias,legumbres,cocido,no,,,0,1 taza,182
-lentejas,172421,Lentejas,,legumbres,cocido,revisar,,trigo,1,1 taza,198
-garbanzos,173757,Garbanzos,,legumbres,cocido,no,,,0,1 taza,164
-arveja_seca,172429,Arvejas secas partidas,guisantes secos,legumbres,cocido,no,,,0,1 taza,196
-guandu,172437,Guandú seco,gandules;frijol de palo,legumbres,cocido,no,,,0,1 taza,168
-guandu_verde,170430,Guandú verde,gandules verdes,legumbres,cocido,no,,,0,1 taza,153
-arveja_verde,170420,Arvejas verdes,petit pois;guisantes,legumbres,cocido,no,,,0,1 taza,160
-hummus,174289,Hummus,,legumbres,listo,no,sesamo,soya,1,1 cucharada,15
-tofu_firme,172475,Tofu firme,,legumbres,listo,no,soya,,1,1/2 taza,126
-tempeh,174272,Tempeh,,legumbres,listo,revisar,soya,trigo,1,1 taza,166
-leche_soya,175215,"Bebida de soya, sin azúcar",leche de soya,legumbres,listo,no,soya,,1,1 taza,243
-guineo,173944,Guineo,banano;banana;plátano de postre,frutas,crudo,no,,,0,1 mediano,118
-manzana,171688,"Manzana, con piel",,frutas,crudo,no,,,0,1 mediana,182
-naranja,169097,Naranja,,frutas,crudo,no,,,0,1 mediana,131
-pina,169124,Piña,,frutas,crudo,no,,,0,1 taza,165
-mango,169910,Mango,,frutas,crudo,no,,,0,1 taza,165
-papaya,169926,Papaya,,frutas,crudo,no,,,0,1 taza,145
-sandia,167765,Sandía,patilla,frutas,crudo,no,,,0,1 taza,152
-melon,169092,Melón,,frutas,crudo,no,,,0,1 taza,160
-fresa,167762,Fresas,frutillas,frutas,crudo,no,,,0,1 taza,144
-arandano,171711,Arándanos azules,blueberries,frutas,crudo,no,,,0,1 taza,148
-uva,174683,Uvas,,frutas,crudo,no,,,0,1 taza,151
-pera,169118,Pera,,frutas,crudo,no,,,0,1 mediana,178
-guayaba,173044,Guayaba,,frutas,crudo,no,,,0,1 fruta,55
-maracuya,169108,Maracuyá,parchita,frutas,crudo,no,,,0,1 fruta,18
-guanabana,167761,Guanábana,,frutas,crudo,no,,,0,1 taza,225
-mandarina,169105,Mandarina,,frutas,crudo,no,,,0,1 mediana,88
-kiwi,168153,Kiwi,,frutas,crudo,no,,,0,1 fruta,69
-nance,167789,"Nance, congelado",,frutas,crudo,no,,,0,"1 taza, sin semilla",112
-coco,170169,"Coco, pulpa fresca",,frutas,crudo,no,,,0,"1 taza, rallado",80
-datil,171726,Dátiles,,frutas,listo,no,,,0,3 dátiles,21.3
-pasas,168164,Pasas,,frutas,listo,no,,,0,1/4 taza,41.25
-aguacate,171705,Aguacate,palta,frutas,crudo,no,,,0,1/2 aguacate,100.5
-jugo_naranja,169098,"Jugo de naranja, natural",,frutas,listo,no,,,0,1 taza,248
-limon,168155,Limón verde,lima,frutas,crudo,no,,,0,1 limón,67
-agua_pipa,170174,Agua de coco,agua de pipa,frutas,listo,no,,,0,1 taza,240
-brocoli,169967,Brócoli,,verduras,cocido,no,,,0,1/2 taza,78
-coliflor,170397,Coliflor,,verduras,cocido,no,,,0,1/2 taza,62
-zanahoria,170393,Zanahoria,,verduras,crudo,no,,,0,1 mediana,61
-zanahoria_cocida,170394,Zanahoria cocida,,verduras,cocido,no,,,0,1/2 taza,78
-tomate,170457,Tomate,,verduras,crudo,no,,,0,1 mediano,123
-lechuga_romana,169247,Lechuga romana,,verduras,crudo,no,,,0,1 taza,47
-lechuga,169248,Lechuga americana,lechuga repollada,verduras,crudo,no,,,0,1 taza,72
-espinaca,168462,Espinaca,,verduras,crudo,no,,,0,1 taza,30
-espinaca_cocida,168463,Espinaca cocida,,verduras,cocido,no,,,0,1 taza,180
-repollo,169975,Repollo,col,verduras,crudo,no,,,0,1 taza,70
-repollo_cocido,169976,Repollo cocido,col,verduras,cocido,no,,,0,1/2 taza,75
-pepino,168409,"Pepino, con cáscara",,verduras,crudo,no,,,0,1/2 taza,52
-cebolla,170000,Cebolla,,verduras,crudo,no,,,0,1/2 taza,80
-pimenton_rojo,170108,Pimentón rojo,ají dulce;pimiento rojo,verduras,crudo,no,,,0,1 mediano,119
-pimenton_verde,170427,Pimentón verde,ají verde;pimiento verde,verduras,crudo,no,,,0,1 mediano,119
-zucchini,169292,Zucchini,calabacín,verduras,cocido,no,,,0,1 taza,180
-zapallo,169296,Zapallo amarillo,auyama;calabaza;butternut,verduras,cocido,no,,,0,1 taza,205
-zapallo_claro,168449,Calabaza,pumpkin;zapallo,verduras,cocido,no,,,0,1 taza,245
-habichuela,169141,Habichuelas verdes,ejotes;vainitas;judías verdes,verduras,cocido,no,,,0,1 taza,125
-chayote,170403,Chayote,,verduras,cocido,no,,,0,1 taza,160
-berenjena,169229,Berenjena,,verduras,cocido,no,,,0,1 taza,99
-remolacha,169146,Remolacha,betabel,verduras,cocido,no,,,0,1/2 taza,85
-okra,169261,Okra,quimbombó;ñajú,verduras,cocido,no,,,0,1/2 taza,80
-hongos,169251,Champiñones,hongos,verduras,crudo,no,,,0,1 taza,70
-esparrago,168390,Espárragos,,verduras,cocido,no,,,0,1/2 taza,90
-apio,169988,Apio,,verduras,crudo,no,,,0,1 taza,101
-ajo,169230,Ajo,,verduras,crudo,no,,,0,1 diente,3
-aceite_oliva,171413,Aceite de oliva,,grasas,listo,no,,,0,1 cucharada,13.5
-aceite_canola,172336,Aceite de canola,,grasas,listo,no,,,0,1 cucharada,14
-aceite_soya,171411,Aceite de soya,aceite vegetal,grasas,listo,no,soya,,0,1 cucharada,13.6
-aceite_coco,171412,Aceite de coco,,grasas,listo,no,,,0,1 cucharada,13.6
-mantequilla,173410,"Mantequilla, con sal",,grasas,listo,no,leche,,1,1 cucharada,14.2
-mayonesa,171009,Mayonesa,,grasas,listo,revisar,huevo,soya,1,1 cucharada,13.8
-almendra,170567,Almendras,,grasas,listo,no,nueces,mani,1,1 onza,28.35
-nuez,170187,Nueces,nuez de nogal,grasas,listo,no,nueces,mani,1,1 onza,28.35
-maranon,170162,Semillas de marañón,cashew;anacardo,grasas,listo,no,nueces,mani,1,1 onza,28.35
-pistacho,170184,Pistachos,,grasas,listo,no,nueces,mani,1,1 onza,28.35
-nuez_brasil,170569,Nueces de Brasil,,grasas,listo,no,nueces,mani,1,1 onza,28.35
-mani,173806,"Maní tostado, sin sal",cacahuate,grasas,listo,no,mani,nueces,1,1 onza,28.35
-mantequilla_mani,172470,Mantequilla de maní,crema de cacahuate,grasas,listo,no,mani,nueces;soya,1,2 cucharadas,32
-chia,170554,Semillas de chía,,grasas,listo,no,,sesamo,1,1 onza,28.35
-linaza,169414,Linaza,,grasas,listo,no,,sesamo,1,1 cucharada,10.3
-girasol,170562,Semillas de girasol,,grasas,listo,no,,nueces;mani;sesamo,1,1/4 taza,35
-ajonjoli,170150,Ajonjolí,sésamo,grasas,listo,no,sesamo,nueces;mani,1,1 cucharada,9
-aceituna,169094,Aceitunas negras,,grasas,listo,no,,,1,1 cucharada,8.4
-leche_coco,170173,Leche de coco en lata,,grasas,listo,no,,,1,1 cucharada,15
-azucar,169655,Azúcar,,extras,listo,no,,,0,1 cucharadita,4.2
-azucar_morena,168833,Azúcar morena,,extras,listo,no,,,0,1 cucharadita,4.6
-miel,169640,Miel de abeja,,extras,listo,no,,,0,1 cucharada,21
-mermelada,169641,Mermelada,jalea,extras,listo,no,,,1,1 cucharada,20
-chocolate_oscuro,170273,"Chocolate oscuro, 70-85 %",,extras,listo,revisar,,leche;nueces;mani;trigo;soya,1,1 onza,28.35
-leche_condensada,171275,Leche condensada,,extras,listo,no,leche,,1,1 onza líquida,38.2
-cafe,171890,"Café negro, sin azúcar",,extras,listo,no,,,0,1 taza,237
-te,173227,"Té, sin azúcar",,extras,listo,no,,,0,1 taza,237
-soda,174852,Gaseosa de cola,soda;refresco,extras,listo,no,,,1,1 lata,370
-cerveza,168746,Cerveza,,extras,listo,si,,trigo,1,1 lata,356
-ketchup,168556,Salsa de tomate,ketchup;catsup,extras,listo,revisar,,,1,1 cucharada,17
-mostaza,172234,Mostaza,,extras,listo,revisar,,trigo,1,1 cucharadita,5
-salsa_soya,174277,Salsa de soya,sillao;salsa china,extras,listo,si,trigo;soya,,1,1 cucharada,16
-salsa_tomate_picante,174524,"Salsa de tomate y ají, lista",salsa mexicana,extras,listo,revisar,,,1,2 cucharadas,36
-helado,167575,Helado de vainilla,,extras,listo,revisar,leche,huevo;nueces;mani;trigo;soya,1,1/2 taza,66
-galleta_chocolate,172716,Galletas con chispas de chocolate,,extras,listo,si,trigo;huevo;leche;soya,nueces;mani,1,1 galleta,12.9
-papitas,169677,Papas fritas de bolsa,papitas,extras,listo,revisar,,leche;trigo;soya,1,1 onza,28.35
-platanitos,173142,Platanitos de bolsa,chips de plátano,extras,listo,revisar,,mani;trigo;soya,1,1 onza,28.35
-bizcocho,172707,Bizcocho,dulce;queque,extras,listo,si,trigo;huevo,leche;nueces;soya,1,1 pedazo,63
-empanada_carne,167660,Empanada de carne,,platos,cocido,si,trigo,leche;huevo;soya,1,1 empanada,89
-tamal_cerdo,168067,Tamal de cerdo,,platos,cocido,revisar,,leche;trigo,1,1 tamal,142
-tamal_maiz,167664,Tamal de maíz,bollo,platos,cocido,revisar,,leche;trigo,1,1 tamal,166
-pizza_queso,170317,"Pizza de queso, congelada",,platos,cocido,si,trigo;leche,huevo;soya,1,1 porción,151
-panqueque,175009,Panqueques,hotcakes,platos,cocido,si,trigo;huevo;leche,soya,1,1 panqueque,38
+id,fdcId,nombre,otrosNombres,grupo,estado,sugerir,gluten,alergenos,posibles,revisarEtiqueta,porcion,porcionG
+pollo_pechuga,171477,"Pechuga de pollo, sin piel",pollo asado,carnes,cocido,primero,no,,,0,1/2 pechuga,86
+pollo_muslo,172388,"Muslo de pollo, sin piel",encuentro de pollo;contramuslo,carnes,cocido,si,no,,,0,1 muslo,116
+pollo_pierna,172376,"Pierna de pollo, sin piel",jamoncito;muslito,carnes,cocido,si,no,,,0,1 pierna,96
+pavo_pechuga,171496,Pechuga de pavo,pavo asado,carnes,cocido,primero,no,,,0,3 onzas,85
+res_molida_magra,174031,"Carne molida de res, 90 % magra",carne molida especial,carnes,cocido,primero,no,,,0,3 onzas,85
+res_molida_80,171799,"Carne molida de res, 80 % magra",carne molida corriente,carnes,cocido,si,no,,,0,3 onzas,85
+res_falda,168611,"Falda de res, magra",ropa vieja;carne mechada,carnes,cocido,si,no,,,0,3 onzas,85
+res_lomo,168635,"Lomo de res, magro",sirloin;bistec,carnes,cocido,primero,no,,,0,3 onzas,85
+res_redondo,174060,"Redondo de res, magro",bola;pulpa negra,carnes,cocido,primero,no,,,0,3 onzas,85
+res_pecho,169469,"Pecho de res, magro",brisket,carnes,cocido,si,no,,,0,3 onzas,85
+res_higado,168626,Hígado de res,hígado encebollado,carnes,cocido,si,no,,,0,1 rebanada,68
+res_mondongo,174769,Mondongo,callos;panza,carnes,cocido,si,no,,,0,3 onzas,85
+cerdo_chuleta,168310,"Chuleta de cerdo, magra",chuleta,carnes,cocido,si,no,,,0,1 chuleta,159
+cerdo_lomo,168250,"Lomo de cerdo, magro",solomillo de cerdo,carnes,cocido,primero,no,,,0,3 onzas,85
+cerdo_pernil,167844,"Pernil de cerdo, con grasa",puerco asado;lechón,carnes,cocido,si,no,,,0,3 onzas,85
+cerdo_costilla,167854,Costilla de cerdo,costillitas,carnes,cocido,si,no,,,0,3 onzas,85
+tocino,168322,Tocino,bacon;tocineta,carnes,cocido,no,revisar,,,1,2 tiras,23
+jamon,173864,Jamón en rebanadas,jamón cocido,carnes,listo,no,revisar,,leche;soya,1,2 rebanadas,56
+salchicha_res,174614,Salchicha de res,hot dog;perro caliente,carnes,listo,no,revisar,,leche;trigo;soya,1,1 salchicha,48
+chorizo_cerdo,174578,Salchicha fresca de cerdo,chorizo de desayuno,carnes,cocido,no,revisar,,leche;trigo;soya,1,1 unidad,23
+atun_agua,171986,"Atún en agua, escurrido",atún en lata,pescados,listo,primero,no,pescado,soya,1,1 lata,165
+atun_aceite,173708,"Atún en aceite, escurrido",atún en lata,pescados,listo,si,no,pescado,soya,1,1 lata,171
+atun_fresco,172006,Atún fresco,atún aleta amarilla,pescados,cocido,primero,no,pescado,,0,3 onzas,85
+tilapia,175177,Tilapia,,pescados,cocido,primero,no,pescado,,0,1 filete,87
+corvina,173694,Corvina o róbalo,corvina;róbalo;lubina,pescados,cocido,primero,no,pescado,,0,1 filete,101
+pargo,173699,Pargo,pargo rojo;huachinango,pescados,cocido,primero,no,pescado,,0,3 onzas,85
+salmon,175168,Salmón,,pescados,cocido,primero,no,pescado,,0,3 onzas,85
+sardina,175139,"Sardina en aceite, escurrida",sardina en lata,pescados,listo,si,no,pescado,soya,1,1 lata chica,92
+bacalao,171956,Bacalao fresco,,pescados,cocido,primero,no,pescado,,0,3 onzas,85
+camaron,175180,Camarones,gambas,pescados,cocido,primero,no,crustaceos,,0,3 onzas,85
+langosta,172009,Langosta,,pescados,cocido,si,no,crustaceos,,0,3 onzas,85
+cangrejo,174205,Cangrejo,jaiba,pescados,cocido,primero,no,crustaceos,,0,3 onzas,85
+pulpo,174249,Pulpo,,pescados,cocido,primero,no,moluscos,,0,3 onzas,85
+almeja,171975,Almejas,conchas;concha negra,pescados,cocido,primero,no,moluscos,,0,3 onzas,85
+huevo,173424,Huevo duro,huevo sancochado;huevo cocido,huevos,cocido,si,no,huevo,,0,1 huevo,50
+huevo_frito,173423,Huevo frito,,huevos,cocido,no,no,huevo,,0,1 huevo,46
+huevo_revuelto,172187,Huevo revuelto,huevos revueltos,huevos,cocido,si,no,huevo;leche,,0,1 huevo,61
+clara,172183,"Clara de huevo, cruda",claras,huevos,crudo,primero,no,huevo,,0,1 clara,33
+leche_entera,171265,Leche entera,,lacteos,listo,si,no,leche,,0,1 taza,244
+leche_semi,171267,"Leche semidescremada, 2 %",leche baja en grasa,lacteos,listo,primero,no,leche,,0,1 taza,244
+leche_descremada,171269,Leche descremada,,lacteos,listo,primero,no,leche,,0,1 taza,245
+leche_polvo,170876,"Leche en polvo, entera",,lacteos,listo,si,no,leche,soya,1,1/4 taza,32
+leche_evaporada,171276,Leche evaporada,,lacteos,listo,si,no,leche,,1,1/2 taza,126
+yogur_natural,171284,"Yogur natural, entero",yogurt,lacteos,listo,primero,no,leche,,1,1 envase,170
+yogur_griego_0,170894,"Yogur griego natural, sin grasa",yogurt griego,lacteos,listo,primero,no,leche,,1,1 envase,170
+yogur_griego_2,170903,"Yogur griego natural, bajo en grasa",yogurt griego,lacteos,listo,primero,no,leche,,1,1 envase,200
+queso_blanco,172223,Queso blanco fresco,queso fresco;queso nacional,lacteos,listo,si,no,leche,,1,"1/4 taza, desmenuzado",30.5
+queso_cottage,172182,"Queso cottage, 2 %",,lacteos,listo,primero,no,leche,,1,1 taza,226
+queso_mozzarella,170847,"Queso mozzarella, semidescremado",,lacteos,listo,si,no,leche,,1,1 onza,28.35
+queso_amarillo,170853,Queso amarillo,queso americano,lacteos,listo,si,no,leche,soya,1,1 rebanada,21
+queso_ricotta,171248,"Queso ricotta, semidescremado",requesón,lacteos,listo,si,no,leche,,1,1/2 taza,124
+queso_parmesano,171247,"Queso parmesano, rallado",,lacteos,listo,si,no,leche,,1,1 cucharada,5
+queso_crema,173418,Queso crema,,lacteos,listo,no,no,leche,,1,1 cucharada,14.5
+crema_agria,171257,Crema agria,natilla,lacteos,listo,no,no,leche,,1,1 cucharada,12
+proteina_suero,173180,Proteína de suero en polvo,whey,lacteos,listo,si,revisar,leche,soya,1,1/3 taza,32
+arroz_blanco,168878,Arroz blanco,,granos,cocido,si,no,,,0,1 taza,158
+arroz_integral,169704,Arroz integral,,granos,cocido,primero,no,,,0,1 taza,202
+avena_seca,173904,"Avena en hojuelas, seca",avena,granos,crudo,primero,revisar,,trigo,1,1 taza,81
+avena_cocida,173905,Avena cocida en agua,crema de avena,granos,cocido,primero,revisar,,trigo,1,1 taza,234
+pasta,169737,Pasta,espagueti;macarrones;fideos,granos,cocido,si,si,trigo,huevo,1,1 taza,124
+pasta_integral,168910,Pasta integral,,granos,cocido,primero,si,trigo,huevo,1,1 taza,117
+fideos_arroz,168914,Fideos de arroz,,granos,cocido,si,revisar,,trigo,1,1 taza,176
+pan_blanco,174924,Pan blanco de molde,pan de sándwich,granos,listo,si,si,trigo,leche;huevo;soya;sesamo,1,1 rebanada,29
+pan_integral,172688,Pan integral de molde,,granos,listo,primero,si,trigo,leche;huevo;soya;sesamo,1,1 rebanada,32
+pan_frances,172675,Pan francés,pan flauta;baguette,granos,listo,si,si,trigo,leche;soya;sesamo,1,1 onza,28.35
+pan_sin_gluten,174100,Pan sin gluten,,granos,listo,si,no,,leche;huevo;soya,1,1 rebanada,35
+bagel,174899,Bagel,,granos,listo,si,si,trigo,leche;huevo;soya;sesamo,1,1 mediano,105
+pan_hamburguesa,172796,Pan de hamburguesa o hot dog,,granos,listo,si,si,trigo,leche;huevo;soya;sesamo,1,1 pan,44
+pan_pita,174915,Pan pita,pan árabe,granos,listo,si,si,trigo,leche;soya;sesamo,1,1 pan,60
+tortilla_maiz,175036,"Tortilla de maíz, delgada",tortilla mexicana,granos,listo,si,revisar,,trigo,1,1 tortilla,24
+tortilla_harina,175037,Tortilla de harina de trigo,,granos,listo,si,si,trigo,leche;soya,1,1 tortilla,48
+galleta_soda,172746,Galletas de soda,galletas saladas,granos,listo,si,si,trigo,leche;soya;sesamo,1,5 galletas,14.9
+harina_maiz,169694,"Harina de maíz nixtamalizada, seca",masa de maíz,granos,crudo,si,revisar,,trigo,1,1 taza,114
+arepa,168070,Arepa,tortilla de maíz gruesa,granos,cocido,si,revisar,,leche;trigo,1,1 arepa,98
+maiz,169999,Maíz en grano,mazorca;elote;choclo,granos,cocido,primero,no,,,0,1 mazorca mediana,103
+maiz_pelado,169701,Maíz pelado en lata,maíz trillado;pozole,granos,listo,si,no,,,1,1 taza,165
+cuscus,169700,Cuscús,,granos,cocido,si,si,trigo,,1,1 taza,157
+quinoa,168917,Quinua,quinoa,granos,cocido,primero,revisar,,trigo,1,1 taza,185
+cebada,170285,Cebada perlada,,granos,cocido,primero,si,,trigo,1,1 taza,157
+corn_flakes,174648,Hojuelas de maíz,corn flakes;cereal,granos,listo,si,revisar,,trigo,1,1 taza,28
+granola,171646,Granola casera,,granos,listo,si,revisar,nueces,leche;mani;trigo;soya;sesamo,1,1 onza,28.35
+palomitas,170246,Palomitas sin aceite ni sal,popcorn;millo,granos,listo,primero,no,,,0,1 taza,8
+galleta_arroz,168855,Galletas de arroz,tortitas de arroz,granos,listo,si,revisar,,leche;trigo;soya;sesamo,1,1 galleta,9
+papa_cocida,170440,"Papa cocida, sin piel",patata,tuberculos,cocido,si,no,,,0,1 mediana,167
+papa_asada,170093,"Papa al horno, con piel",patata asada,tuberculos,cocido,si,no,,,0,1 mediana,173
+pure_papa,170493,Puré de papa con leche,,tuberculos,cocido,si,no,leche,,0,1 taza,210
+camote_cocido,168484,"Camote cocido, sin piel",batata;boniato,tuberculos,cocido,si,no,,,0,1 mediano,151
+camote_asado,168483,"Camote al horno, sin piel",batata;boniato,tuberculos,cocido,si,no,,,0,1 mediano,114
+name,170072,Ñame,,tuberculos,cocido,si,no,,,0,1 taza,136
+yuca,169985,"Yuca, cruda",mandioca,tuberculos,crudo,si,no,,,0,1 taza,206
+otoe,169401,"Otoe, crudo",yautía;malanga;ocumo,tuberculos,crudo,si,no,,,0,1 taza,135
+taro,168486,Taro,dasheen;malanga isleña,tuberculos,cocido,si,no,,,0,1 taza,132
+platano_verde,168216,Plátano verde cocido,plátano sancochado,tuberculos,cocido,si,no,,,0,1 taza,137
+platano_maduro,169131,Plátano maduro al horno,,tuberculos,cocido,si,no,,,0,1 taza,139
+patacones,168199,Plátano verde frito,patacones;tostones,tuberculos,cocido,no,no,,,0,1 taza,118
+tajadas,168200,Plátano maduro frito,tajadas;plátano en tentación,tuberculos,cocido,no,no,,,0,1 taza,169
+frijol_negro,173735,Frijoles negros,porotos negros,legumbres,cocido,primero,no,,,0,1 taza,172
+frijol_rojo,175194,Frijoles rojos,porotos rojos;habichuelas rojas,legumbres,cocido,primero,no,,,0,1 taza,177
+frijol_pinto,175200,Frijoles pintos,porotos pintos,legumbres,cocido,primero,no,,,0,1 taza,171
+frijol_blanco,173746,Frijoles blancos,porotos blancos;alubias,legumbres,cocido,primero,no,,,0,1 taza,182
+lentejas,172421,Lentejas,,legumbres,cocido,primero,revisar,,trigo,1,1 taza,198
+garbanzos,173757,Garbanzos,,legumbres,cocido,primero,no,,,0,1 taza,164
+arveja_seca,172429,Arvejas secas partidas,guisantes secos,legumbres,cocido,primero,no,,,0,1 taza,196
+guandu,172437,Guandú seco,gandules;frijol de palo,legumbres,cocido,primero,no,,,0,1 taza,168
+guandu_verde,170430,Guandú verde,gandules verdes,legumbres,cocido,primero,no,,,0,1 taza,153
+arveja_verde,170420,Arvejas verdes,petit pois;guisantes,legumbres,cocido,primero,no,,,0,1 taza,160
+hummus,174289,Hummus,,legumbres,listo,primero,no,sesamo,soya,1,1 cucharada,15
+tofu_firme,172475,Tofu firme,,legumbres,listo,primero,no,soya,,1,1/2 taza,126
+tempeh,174272,Tempeh,,legumbres,listo,primero,revisar,soya,trigo,1,1 taza,166
+leche_soya,175215,"Bebida de soya, sin azúcar",leche de soya,legumbres,listo,primero,no,soya,,1,1 taza,243
+guineo,173944,Guineo,banano;banana;plátano de postre,frutas,crudo,primero,no,,,0,1 mediano,118
+manzana,171688,"Manzana, con piel",,frutas,crudo,primero,no,,,0,1 mediana,182
+naranja,169097,Naranja,,frutas,crudo,primero,no,,,0,1 mediana,131
+pina,169124,Piña,,frutas,crudo,primero,no,,,0,1 taza,165
+mango,169910,Mango,,frutas,crudo,primero,no,,,0,1 taza,165
+papaya,169926,Papaya,,frutas,crudo,primero,no,,,0,1 taza,145
+sandia,167765,Sandía,patilla,frutas,crudo,primero,no,,,0,1 taza,152
+melon,169092,Melón,,frutas,crudo,primero,no,,,0,1 taza,160
+fresa,167762,Fresas,frutillas,frutas,crudo,primero,no,,,0,1 taza,144
+arandano,171711,Arándanos azules,blueberries,frutas,crudo,primero,no,,,0,1 taza,148
+uva,174683,Uvas,,frutas,crudo,primero,no,,,0,1 taza,151
+pera,169118,Pera,,frutas,crudo,primero,no,,,0,1 mediana,178
+guayaba,173044,Guayaba,,frutas,crudo,primero,no,,,0,1 fruta,55
+maracuya,169108,Maracuyá,parchita,frutas,crudo,primero,no,,,0,1 fruta,18
+guanabana,167761,Guanábana,,frutas,crudo,primero,no,,,0,1 taza,225
+mandarina,169105,Mandarina,,frutas,crudo,primero,no,,,0,1 mediana,88
+kiwi,168153,Kiwi,,frutas,crudo,primero,no,,,0,1 fruta,69
+nance,167789,"Nance, congelado",,frutas,crudo,primero,no,,,0,"1 taza, sin semilla",112
+coco,170169,"Coco, pulpa fresca",,frutas,crudo,si,no,,,0,"1 taza, rallado",80
+datil,171726,Dátiles,,frutas,listo,primero,no,,,0,3 dátiles,21.3
+pasas,168164,Pasas,,frutas,listo,primero,no,,,0,1/4 taza,41.25
+aguacate,171705,Aguacate,palta,frutas,crudo,primero,no,,,0,1/2 aguacate,100.5
+jugo_naranja,169098,"Jugo de naranja, natural",,frutas,listo,no,no,,,0,1 taza,248
+limon,168155,Limón verde,lima,frutas,crudo,primero,no,,,0,1 limón,67
+agua_pipa,170174,Agua de coco,agua de pipa,frutas,listo,primero,no,,,0,1 taza,240
+brocoli,169967,Brócoli,,verduras,cocido,primero,no,,,0,1/2 taza,78
+coliflor,170397,Coliflor,,verduras,cocido,primero,no,,,0,1/2 taza,62
+zanahoria,170393,Zanahoria,,verduras,crudo,primero,no,,,0,1 mediana,61
+zanahoria_cocida,170394,Zanahoria cocida,,verduras,cocido,primero,no,,,0,1/2 taza,78
+tomate,170457,Tomate,,verduras,crudo,primero,no,,,0,1 mediano,123
+lechuga_romana,169247,Lechuga romana,,verduras,crudo,primero,no,,,0,1 taza,47
+lechuga,169248,Lechuga americana,lechuga repollada,verduras,crudo,primero,no,,,0,1 taza,72
+espinaca,168462,Espinaca,,verduras,crudo,primero,no,,,0,1 taza,30
+espinaca_cocida,168463,Espinaca cocida,,verduras,cocido,primero,no,,,0,1 taza,180
+repollo,169975,Repollo,col,verduras,crudo,primero,no,,,0,1 taza,70
+repollo_cocido,169976,Repollo cocido,col,verduras,cocido,primero,no,,,0,1/2 taza,75
+pepino,168409,"Pepino, con cáscara",,verduras,crudo,primero,no,,,0,1/2 taza,52
+cebolla,170000,Cebolla,,verduras,crudo,primero,no,,,0,1/2 taza,80
+pimenton_rojo,170108,Pimentón rojo,ají dulce;pimiento rojo,verduras,crudo,primero,no,,,0,1 mediano,119
+pimenton_verde,170427,Pimentón verde,ají verde;pimiento verde,verduras,crudo,primero,no,,,0,1 mediano,119
+zucchini,169292,Zucchini,calabacín,verduras,cocido,primero,no,,,0,1 taza,180
+zapallo,169296,Zapallo amarillo,auyama;calabaza;butternut,verduras,cocido,primero,no,,,0,1 taza,205
+zapallo_claro,168449,Calabaza,pumpkin;zapallo,verduras,cocido,primero,no,,,0,1 taza,245
+habichuela,169141,Habichuelas verdes,ejotes;vainitas;judías verdes,verduras,cocido,primero,no,,,0,1 taza,125
+chayote,170403,Chayote,,verduras,cocido,primero,no,,,0,1 taza,160
+berenjena,169229,Berenjena,,verduras,cocido,primero,no,,,0,1 taza,99
+remolacha,169146,Remolacha,betabel,verduras,cocido,primero,no,,,0,1/2 taza,85
+okra,169261,Okra,quimbombó;ñajú,verduras,cocido,primero,no,,,0,1/2 taza,80
+hongos,169251,Champiñones,hongos,verduras,crudo,primero,no,,,0,1 taza,70
+esparrago,168390,Espárragos,,verduras,cocido,primero,no,,,0,1/2 taza,90
+apio,169988,Apio,,verduras,crudo,primero,no,,,0,1 taza,101
+ajo,169230,Ajo,,verduras,crudo,primero,no,,,0,1 diente,3
+aceite_oliva,171413,Aceite de oliva,,grasas,listo,primero,no,,,0,1 cucharada,13.5
+aceite_canola,172336,Aceite de canola,,grasas,listo,primero,no,,,0,1 cucharada,14
+aceite_soya,171411,Aceite de soya,aceite vegetal,grasas,listo,primero,no,soya,,0,1 cucharada,13.6
+aceite_coco,171412,Aceite de coco,,grasas,listo,no,no,,,0,1 cucharada,13.6
+mantequilla,173410,"Mantequilla, con sal",,grasas,listo,no,no,leche,,1,1 cucharada,14.2
+mayonesa,171009,Mayonesa,,grasas,listo,no,revisar,huevo,soya,1,1 cucharada,13.8
+almendra,170567,Almendras,,grasas,listo,primero,no,nueces,mani,1,1 onza,28.35
+nuez,170187,Nueces,nuez de nogal,grasas,listo,primero,no,nueces,mani,1,1 onza,28.35
+maranon,170162,Semillas de marañón,cashew;anacardo,grasas,listo,primero,no,nueces,mani,1,1 onza,28.35
+pistacho,170184,Pistachos,,grasas,listo,primero,no,nueces,mani,1,1 onza,28.35
+nuez_brasil,170569,Nueces de Brasil,,grasas,listo,primero,no,nueces,mani,1,1 onza,28.35
+mani,173806,"Maní tostado, sin sal",cacahuate,grasas,listo,primero,no,mani,nueces,1,1 onza,28.35
+mantequilla_mani,172470,Mantequilla de maní,crema de cacahuate,grasas,listo,primero,no,mani,nueces;soya,1,2 cucharadas,32
+chia,170554,Semillas de chía,,grasas,listo,primero,no,,sesamo,1,1 onza,28.35
+linaza,169414,Linaza,,grasas,listo,primero,no,,sesamo,1,1 cucharada,10.3
+girasol,170562,Semillas de girasol,,grasas,listo,primero,no,,nueces;mani;sesamo,1,1/4 taza,35
+ajonjoli,170150,Ajonjolí,sésamo,grasas,listo,primero,no,sesamo,nueces;mani,1,1 cucharada,9
+aceituna,169094,Aceitunas negras,,grasas,listo,si,no,,,1,1 cucharada,8.4
+leche_coco,170173,Leche de coco en lata,,grasas,listo,no,no,,,1,1 cucharada,15
+azucar,169655,Azúcar,,extras,listo,no,no,,,0,1 cucharadita,4.2
+azucar_morena,168833,Azúcar morena,,extras,listo,no,no,,,0,1 cucharadita,4.6
+miel,169640,Miel de abeja,,extras,listo,no,no,,,0,1 cucharada,21
+mermelada,169641,Mermelada,jalea,extras,listo,no,no,,,1,1 cucharada,20
+chocolate_oscuro,170273,"Chocolate oscuro, 70-85 %",,extras,listo,no,revisar,,leche;nueces;mani;trigo;soya,1,1 onza,28.35
+leche_condensada,171275,Leche condensada,,extras,listo,no,no,leche,,1,1 onza líquida,38.2
+cafe,171890,"Café negro, sin azúcar",,extras,listo,si,no,,,0,1 taza,237
+te,173227,"Té, sin azúcar",,extras,listo,si,no,,,0,1 taza,237
+soda,174852,Gaseosa de cola,soda;refresco,extras,listo,no,no,,,1,1 lata,370
+cerveza,168746,Cerveza,,extras,listo,no,si,,trigo,1,1 lata,356
+ketchup,168556,Salsa de tomate,ketchup;catsup,extras,listo,no,revisar,,,1,1 cucharada,17
+mostaza,172234,Mostaza,,extras,listo,no,revisar,,trigo,1,1 cucharadita,5
+salsa_soya,174277,Salsa de soya,sillao;salsa china,extras,listo,no,si,trigo;soya,,1,1 cucharada,16
+salsa_tomate_picante,174524,"Salsa de tomate y ají, lista",salsa mexicana,extras,listo,no,revisar,,,1,2 cucharadas,36
+helado,167575,Helado de vainilla,,extras,listo,no,revisar,leche,huevo;nueces;mani;trigo;soya,1,1/2 taza,66
+galleta_chocolate,172716,Galletas con chispas de chocolate,,extras,listo,no,si,trigo;huevo;leche;soya,nueces;mani,1,1 galleta,12.9
+papitas,169677,Papas fritas de bolsa,papitas,extras,listo,no,revisar,,leche;trigo;soya,1,1 onza,28.35
+platanitos,173142,Platanitos de bolsa,chips de plátano,extras,listo,no,revisar,,mani;trigo;soya,1,1 onza,28.35
+bizcocho,172707,Bizcocho,dulce;queque,extras,listo,no,si,trigo;huevo,leche;nueces;soya,1,1 pedazo,63
+empanada_carne,167660,Empanada de carne,,platos,cocido,no,si,trigo,leche;huevo;soya,1,1 empanada,89
+tamal_cerdo,168067,Tamal de cerdo,,platos,cocido,no,revisar,,leche;trigo,1,1 tamal,142
+tamal_maiz,167664,Tamal de maíz,bollo,platos,cocido,no,revisar,,leche;trigo,1,1 tamal,166
+pizza_queso,170317,"Pizza de queso, congelada",,platos,cocido,no,si,trigo;leche,huevo;soya,1,1 porción,151
+panqueque,175009,Panqueques,hotcakes,platos,cocido,no,si,trigo;huevo;leche,soya,1,1 panqueque,38

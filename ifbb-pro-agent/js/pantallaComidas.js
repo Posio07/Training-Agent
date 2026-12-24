@@ -1,0 +1,117 @@
+/* La tarjeta «Tus comidas» de la pestaña Dieta y la de alergias (DEC-063). Las cuentas y los filtros están en comidas.js. */
+(function () {
+  'use strict';
+  const C = window.COMIDAS, cual = l => l.map(x => C.ALERGENOS[x].toLowerCase()).join(', ');
+  const ESTADO = { crudo: 'pesado crudo', cocido: 'pesado ya cocido', listo: '' };
+
+  // ctx: { esc, n0, guardar, aviso, confirmar, cite, repintar }
+  function html(p, plan, comidas, ctx, abiertas) {
+    const { esc, n0 } = ctx, al = C.alergiasDe(p.data), platos = p.platos || [], n = plan.nutrition;
+    const cuantas = Math.max(comidas.length, platos.reduce((m, x, i) => (x && x.length ? i + 1 : m), 0));
+    const todo = platos.flat().filter(Boolean), t = C.sumar(todo), falta = n.protein - t.proteina;
+    const item = (it, c, i) => {
+      const a = C.POR_ID[it.id]; if (!a) return '';
+      const x = C.de(a, it.g), e = C.estado(a, al), malo = C.choca(a, al.marcadas);
+      const nota = e === 'no' ? (malo.length ? `Tiene ${cual(malo)}: cámbialo o quítalo` : 'Lo quitaste de tu lista') : e === 'etiqueta' ? 'Revisa la etiqueta antes de comerlo' : '';
+      return `<button type="button" class="comida-item" data-item="${c},${i}"><span><b>${esc(a.nombre)}</b><small>${n0(it.g)} g${ESTADO[a.estado] ? ' · ' + ESTADO[a.estado] : ''}</small>${nota ? `<small class="estado-mal">${esc(nota)}</small>` : ''}</span><span class="num">${n0(x.kcal)} kcal<small>${n0(x.proteina)} g prot.</small></span></button>`;
+    };
+    const bloques = Array.from({ length: cuantas }, (_, c) => {
+      const s = C.sumar(platos[c] || []), nombre = comidas[c] ? comidas[c].name : `Comida ${c + 1}`;
+      return `<div class="comida"><div class="comida-tit"><b>${esc(nombre)}</b><small>${(platos[c] || []).length ? `${n0(s.kcal)} kcal · ${n0(s.proteina)} g de proteína` : comidas[c] ? `Meta: ${comidas[c].p} g de proteína` : ''}</small></div>
+        ${(platos[c] || []).map((it, i) => item(it, c, i)).join('')}
+        <button type="button" class="btn btn-block" data-agregar="${c}">Agregar alimento</button></div>`;
+    }).join('');
+    const pescado = todo.length && !todo.some(C.esPescado) && !al.marcadas.includes('pescado') ? `<p class="help">Dos días por semana, cambia una de estas proteínas por pescado que no sea frito. ${ctx.cite('AHA_2021')}</p>` : '';
+    return `<div class="card" id="comidas"><h3>Tus comidas</h3>
+      <p class="help">Arma aquí un día normal. Se queda guardado hasta que lo cambies.</p>
+      ${todo.length ? `<div class="macros macros-2"><div><b class="cifra" id="comidas-kcal">${n0(t.kcal)}</b><span>de ${n0(n.calories)} kcal</span></div><div><b class="cifra" id="comidas-prot">${n0(t.proteina)} g</b><span>de ${n.protein} g de proteína</span></div></div>
+      <p class="fuerte" id="comidas-falta">${falta >= C.FALTA_MINIMA ? `Te faltan unos ${n0(falta)} g de proteína. Al agregar un alimento te propongo con qué.` : 'Tu proteína del día está cubierta.'}</p>` : ''}
+      ${bloques}${pescado}
+      <p class="help">Las cifras son promedios de USDA: tu plato real cambia un poco. ${ctx.cite('USDA_SR')}</p></div>
+      ${htmlAlergias(al, ctx, abiertas)}`;
+  }
+
+  function htmlAlergias(al, ctx, abiertas) {
+    const { esc } = ctx, lista = Object.values(C.POR_ID);
+    const parecidos = lista.filter(a => C.choca(a, al.marcadas).length && !al.quitados.includes(a.id));
+    const casilla = (attr, id, si, txt) => `<label class="check"><input type="checkbox" ${attr}="${esc(id)}" ${si ? 'checked' : ''}> ${esc(txt)}</label>`;
+    return `<div class="card plegables" id="alergias"><details id="d-alergias" ${abiertas || C.hay(al) ? 'open' : ''}><summary>Alergias y alimentos que no comes</summary>
+      <p class="help">Marca lo que no puedes comer. Lo quito de tus opciones, y lo que venga en paquete te pido revisarlo en la etiqueta. Se queda en este teléfono.</p>
+      ${Object.keys(C.ALERGENOS).map(k => casilla('data-alergeno', k, al.marcadas.includes(k), C.ALERGENOS[k])).join('')}
+      ${parecidos.length ? `<details id="d-tolerados"><summary>¿Ya comes alguno sin problema?</summary><p class="help">No hace falta quitar de más. Marca solo los que comes hoy sin ninguna reacción. Si tienes dudas, consulta antes a tu alergólogo. ${ctx.cite('EAACI_2025')}</p>${parecidos.map(a => casilla('data-tolerado', a.id, al.tolerados.includes(a.id), a.nombre)).join('')}</details>` : ''}
+      <label for="quitar-otro">Quitar otro alimento</label>
+      <select id="quitar-otro"><option value="">Elige uno</option>${lista.filter(a => !al.quitados.includes(a.id)).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map(a => `<option value="${a.id}">${esc(a.nombre)}</option>`).join('')}</select>
+      ${al.quitados.length ? `<div class="btn-row">${al.quitados.filter(id => C.POR_ID[id]).map(id => `<button type="button" class="btn" data-devolver="${id}">${esc(C.POR_ID[id].nombre)} ✕</button>`).join('')}</div>` : ''}
+      <div class="alert warn">Si tienes celiaquía, no uses esta lista para saber qué es seguro: todavía no filtra el gluten de la cebada, el centeno ni la avena. Si tu alergia no aparece aquí, tampoco la filtra.</div>
+      <p class="help">La app no reemplaza a tu médico. Si alguna vez tuviste una reacción fuerte, sigue el plan que te dieron.</p></details></div>`;
+  }
+
+  function wire(raiz, p, plan, comidas, ctx) {
+    const q = s => raiz.querySelector(s), al = () => C.alergiasDe(p.data);
+    const guardarAl = nuevo => { p.data = Object.assign({}, p.data, { health: Object.assign({}, window.ENGINE.normalizeProfile(p.data).health, { alergias: nuevo }) }); ctx.guardar(); };
+    raiz.querySelectorAll('[data-agregar]').forEach(b => b.onclick = () => hojaAgregar(p, plan, Number(b.dataset.agregar), ctx, guardarAl));
+    raiz.querySelectorAll('[data-item]').forEach(b => b.onclick = () => { const [c, i] = b.dataset.item.split(',').map(Number); hojaItem(p, c, i, ctx, guardarAl); });
+    raiz.querySelectorAll('[data-alergeno]').forEach(x => x.onchange = () => guardarAl(C.marcar(al(), x.dataset.alergeno, x.checked)));
+    raiz.querySelectorAll('[data-tolerado]').forEach(x => x.onchange = () => guardarAl(C.alternar(al(), 'tolerados', x.dataset.tolerado, x.checked)));
+    raiz.querySelectorAll('[data-devolver]').forEach(x => x.onclick = () => guardarAl(C.alternar(al(), 'quitados', x.dataset.devolver, false)));
+    q('#quitar-otro').onchange = e => { if (e.target.value) guardarAl(C.alternar(al(), 'quitados', e.target.value, true)); };
+  }
+
+  function hoja(titulo, ctx) {
+    const velo = document.createElement('div'); velo.className = 'velo-hoja'; const antes = document.activeElement;
+    velo.innerHTML = `<div class="hoja" role="dialog" aria-modal="true" aria-label="${ctx.esc(titulo)}"><div class="hoja-tit"><h3>${ctx.esc(titulo)}</h3><button type="button" aria-label="Cerrar" data-cerrar>✕</button></div><div class="hoja-cuerpo"></div></div>`;
+    const cerrar = () => { velo.remove(); document.removeEventListener('keydown', tecla); if (antes && antes.isConnected) antes.focus(); };
+    const tecla = e => { if (e.key === 'Escape') cerrar(); };
+    velo.onclick = e => { if (e.target === velo || e.target.closest('[data-cerrar]')) cerrar(); };
+    document.addEventListener('keydown', tecla); document.body.appendChild(velo); velo.querySelector('[data-cerrar]').focus();
+    return { cuerpo: velo.querySelector('.hoja-cuerpo'), cerrar };
+  }
+  const poner = (p, c, i, it) => { const l = (p.platos || []).map(x => (x || []).slice()); for (let k = l.length; k <= c; k++) l[k] = []; if (i == null) l[c].push(it); else if (it) l[c][i] = it; else l[c].splice(i, 1); p.platos = l; };
+
+  // Con alergias, un producto con etiqueta entra solo si confirma que la leyó. Devuelve false si dijo que no.
+  async function etiquetaRevisada(p, a, ctx, guardarAl) {
+    const al = C.alergiasDe(p.data); if (C.estado(a, al) !== 'etiqueta') return true;
+    const puede = a.posibles.filter(x => al.marcadas.includes(x));
+    if (!(await ctx.confirmar(`${puede.length ? `Este producto puede traer ${cual(puede)}. ` : ''}¿Leíste la etiqueta del que compras y no contiene ni puede contener ${cual(al.marcadas)}?`, { confirmLabel: 'Sí, la leí', cancelLabel: 'Todavía no' }))) return false;
+    guardarAl(C.alternar(al, 'etiquetas', a.id, true)); return true;
+  }
+  const filaOpcion = (o, ctx) => `<button type="button" class="comida-item" data-op="${o.a.id}" data-g="${o.g}"><span><b>${ctx.esc(o.a.nombre)}</b><small>${ctx.n0(o.g)} g${ESTADO[o.a.estado] ? ' · ' + ESTADO[o.a.estado] : ''}</small></span><span class="num">${ctx.n0(o.kcal)} kcal${o.difKcal == null ? '' : `<small>${Math.round(o.difKcal) === 0 ? 'igual' : `${o.difKcal > 0 ? '+' : '−'}${ctx.n0(Math.abs(o.difKcal))} kcal`}</small>`}</span></button>`;
+
+  function pedirGramos(h, a, g, ctx, boton, alAceptar) {
+    h.cuerpo.innerHTML = `<form><p><b>${ctx.esc(a.nombre)}</b>${ESTADO[a.estado] ? `, ${ESTADO[a.estado]}` : ''}</p><p class="help">Porción de referencia: ${ctx.esc(a.porcion)}, ${String(a.porcionG).replace('.', ',')} g.</p>
+      <label for="gramos">Gramos</label><input id="gramos" type="number" inputmode="decimal" min="1" max="2000" step="any" required value="${g}"><p class="fuerte" id="gramos-da"></p><button type="submit" class="gran">${boton}</button></form>`;
+    const x = h.cuerpo.querySelector('#gramos'), da = h.cuerpo.querySelector('#gramos-da');
+    const ver = () => { const v = C.de(a, Number(x.value) || 0); da.textContent = `${ctx.n0(v.kcal)} kcal · ${ctx.n0(v.proteina)} g de proteína · ${ctx.n0(v.carbohidrato)} g de carbohidratos · ${ctx.n0(v.grasa)} g de grasa`; };
+    x.oninput = ver; ver(); h.cuerpo.querySelector('form').onsubmit = e => { e.preventDefault(); const v = Number(x.value); if (v > 0 && v <= 2000) alAceptar(Math.round(v * 10) / 10); };
+  }
+
+  function hojaAgregar(p, plan, c, ctx, guardarAl) {
+    const h = hoja('Agregar alimento', ctx), al = C.alergiasDe(p.data);
+    const sug = C.paraCompletar(plan.nutrition.protein - C.sumar((p.platos || []).flat()).proteina, al);
+    h.cuerpo.innerHTML = `<label for="buscar-alimento">Busca un alimento</label><input id="buscar-alimento" type="search" autocomplete="off" placeholder="Por ejemplo, pollo"><div id="resultados"></div>`;
+    const res = h.cuerpo.querySelector('#resultados'), campo = h.cuerpo.querySelector('#buscar-alimento');
+    const elegir = async b => { const a = C.POR_ID[b.dataset.op]; if (!(await etiquetaRevisada(p, a, ctx, guardarAl))) return; pedirGramos(h, a, Number(b.dataset.g), ctx, 'Agregar', g => { poner(p, c, null, { id: a.id, g }); h.cerrar(); ctx.guardar(); ctx.aviso('Alimento agregado'); }); };
+    const ver = () => {
+      const l = C.buscar(campo.value, C.alergiasDe(p.data));
+      res.innerHTML = campo.value.trim() ? (l.length ? l.map(a => { const e = C.estado(a, C.alergiasDe(p.data)); return `<button type="button" class="comida-item" data-op="${a.id}" data-g="${a.porcionG}"><span><b>${ctx.esc(a.nombre)}</b><small>${ctx.esc(a.porcion)}${e === 'etiqueta' ? ' · revisa la etiqueta' : ''}</small></span><span class="num">${ctx.n0(a.kcal * a.porcionG / 100)} kcal</span></button>`; }).join('') : '<p class="help">No lo encuentro. Prueba con otro nombre. Lo que quitaste por alergia no sale aquí.</p>')
+        : sug.length ? `<p class="fuerte">Para completar tu proteína</p>${sug.map(o => filaOpcion(o, ctx)).join('')}` : '';
+      res.querySelectorAll('[data-op]').forEach(b => b.onclick = () => elegir(b));
+    };
+    campo.oninput = ver; ver();
+  }
+
+  function hojaItem(p, c, i, ctx, guardarAl) {
+    const it = p.platos[c][i], a = C.POR_ID[it.id], h = hoja('Tu alimento', ctx);
+    pedirGramos(h, a, it.g, ctx, 'Guardar', g => { poner(p, c, i, { id: a.id, g }); h.cerrar(); ctx.guardar(); });
+    const ops = C.cambios(it, C.alergiasDe(p.data)), mas = document.createElement('div'), e = C.estado(a, C.alergiasDe(p.data));
+    mas.innerHTML = `${e === 'etiqueta' ? '<button type="button" class="btn btn-block" id="ya-lei">Ya leí la etiqueta</button>' : ''}
+      ${ops.length ? `<p class="fuerte">Cambiar por, con la misma proteína</p>${ops.map(o => filaOpcion(o, ctx)).join('')}<p class="help">Igualo los gramos de proteína. No significa que den el mismo resultado para el músculo: eso no está probado alimento por alimento. ${ctx.cite('LIM_2021')}</p>` : ''}
+      <button type="button" class="btn btn-danger btn-block" id="quitar-item">Quitar de esta comida</button>`;
+    h.cuerpo.appendChild(mas);
+    mas.querySelector('#quitar-item').onclick = () => { poner(p, c, i, null); h.cerrar(); ctx.guardar(); };
+    const lei = mas.querySelector('#ya-lei'); if (lei) lei.onclick = async () => { if (await etiquetaRevisada(p, a, ctx, guardarAl)) h.cerrar(); };
+    mas.querySelectorAll('[data-op]').forEach(b => b.onclick = () => { poner(p, c, i, { id: b.dataset.op, g: Number(b.dataset.g) }); h.cerrar(); ctx.guardar(); ctx.aviso('Alimento cambiado'); });
+  }
+
+  window.PANTALLA_COMIDAS = { html, wire };
+})();

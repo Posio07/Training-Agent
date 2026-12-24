@@ -12,10 +12,11 @@
 const fs = require('fs');
 const path = require('path');
 
-const COLUMNAS = ['id', 'fdcId', 'nombre', 'otrosNombres', 'grupo', 'estado', 'gluten', 'alergenos', 'posibles', 'revisarEtiqueta', 'porcion', 'porcionG'];
+const COLUMNAS = ['id', 'fdcId', 'nombre', 'otrosNombres', 'grupo', 'estado', 'sugerir', 'gluten', 'alergenos', 'posibles', 'revisarEtiqueta', 'porcion', 'porcionG'];
 const COLUMNAS_USDA = ['fdcId', 'descripcion', 'kcal', 'proteina', 'carbohidrato', 'grasa', 'fibra', 'porcionesUsda'];
 const GRUPOS = ['carnes', 'pescados', 'huevos', 'lacteos', 'granos', 'tuberculos', 'legumbres', 'frutas', 'verduras', 'grasas', 'extras', 'platos'];
 const ESTADOS = ['crudo', 'cocido', 'listo'];
+const SUGERIR = ['primero', 'si', 'no']; // DEC-063: qué propone la app antes, después o nunca
 const GLUTEN = ['si', 'no', 'revisar'];
 const ALERGENOS = ['leche', 'huevo', 'pescado', 'crustaceos', 'moluscos', 'nueces', 'mani', 'trigo', 'soya', 'sesamo'];
 const NUTRIENTES = { 1008: 'kcal', 1003: 'proteina', 1005: 'carbohidrato', 1004: 'grasa', 1079: 'fibra' }; // ids de nutrient.csv
@@ -60,6 +61,7 @@ function validar(alimentos, usda) {
     if (!/^[a-z0-9_]+$/.test(a.id)) mal('id no válido'); if (vistos.has(a.id)) mal('id repetido'); vistos.add(a.id);
     if (!a.nombre || nombres.has(a.nombre)) mal('nombre vacío o repetido'); nombres.add(a.nombre);
     if (!GRUPOS.includes(a.grupo)) mal(`grupo «${a.grupo}»`); if (!ESTADOS.includes(a.estado)) mal(`estado «${a.estado}»`); if (!GLUTEN.includes(a.gluten)) mal(`gluten «${a.gluten}»`);
+    if (!SUGERIR.includes(a.sugerir)) mal(`sugerir «${a.sugerir}»`);
     if (!['0', '1'].includes(a.revisarEtiqueta)) mal('revisarEtiqueta debe ser 0 o 1');
     const al = a.alergenos ? a.alergenos.split(';') : []; al.filter(x => !ALERGENOS.includes(x)).forEach(x => mal(`alérgeno «${x}»`));
     if (al.includes('trigo') && a.gluten !== 'si') mal('tiene trigo y no dice gluten «si»');
@@ -79,7 +81,7 @@ function validar(alimentos, usda) {
 function construir(alimentos, usda) {
   const por = Object.fromEntries(usda.map(u => [u.fdcId, u]));
   const lista = alimentos.map(a => { const u = por[a.fdcId]; return {
-    id: a.id, fdcId: Number(a.fdcId), nombre: a.nombre, otrosNombres: a.otrosNombres ? a.otrosNombres.split(';') : [], grupo: a.grupo, estado: a.estado,
+    id: a.id, fdcId: Number(a.fdcId), nombre: a.nombre, otrosNombres: a.otrosNombres ? a.otrosNombres.split(';') : [], grupo: a.grupo, estado: a.estado, sugerir: a.sugerir,
     gluten: a.gluten, alergenos: a.alergenos ? a.alergenos.split(';') : [], posibles: a.posibles ? a.posibles.split(';') : [], revisarEtiqueta: a.revisarEtiqueta === '1', porcion: a.porcion, porcionG: Number(a.porcionG),
     kcal: Number(u.kcal), proteina: Number(u.proteina), carbohidrato: Number(u.carbohidrato), grasa: Number(u.grasa), fibra: u.fibra === '' ? null : Number(u.fibra) }; });
   return `/* GENERADO por scripts/build-alimentos.js desde data/alimentos.csv y data/alimentos-usda.csv. No editar a mano.

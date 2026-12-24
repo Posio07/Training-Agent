@@ -275,9 +275,13 @@
     const plan = planDe(p);
     if (enPausa(p, plan)) return;
     if (!plan.nutrition) { view.innerHTML = htmlSinDieta(plan) + notaDeSalud(plan); $('#btn-edit-health').onclick = () => { ui.editingId = p.id; go('data'); }; return; }
-    view.innerHTML = htmlNutrition(plan, htmlAjusteDieta(p) + htmlCumplimiento(p, plan), semanaDe(p).numero) + htmlSenales(p, plan) + htmlSupps(plan) + notaDeSalud(plan);
+    const conComidas = !!plan.targets; // DEC-063: a los menores no se les pide contar lo que comen
+    view.innerHTML = htmlNutrition(plan, htmlAjusteDieta(p) + htmlCumplimiento(p, plan), semanaDe(p).numero, conComidas ? PANTALLA_COMIDAS.html(p, plan, mealTable(plan.nutrition, plan.input), ctxComidas(p), ui.alergiasAbiertas) : '', COMIDAS.hay(COMIDAS.alergiasDe(p.data))) + htmlSenales(p, plan) + htmlSupps(plan, COMIDAS.alergiasDe(p.data).marcadas) + notaDeSalud(plan);
     wireAjusteDieta(p); wireCumplimiento(p); wireSenales(p);
+    if (conComidas) { PANTALLA_COMIDAS.wire(view, p, plan, mealTable(plan.nutrition, plan.input), ctxComidas(p)); $('#d-alergias').ontoggle = e => { if (e.target.id === 'd-alergias') ui.alergiasAbiertas = e.target.open; }; }
   }
+  // Guardar repinta la pestaña sin moverla de sitio.
+  const ctxComidas = p => ({ esc, n0, cite, aviso: toast, confirmar: confirmModal, guardar: () => { p.updatedAt = todayIso(); save(); const y = window.scrollY, t = $('#d-tolerados'), abierto = t && t.open; render(); if (abierto && $('#d-tolerados')) $('#d-tolerados').open = true; window.scrollTo(0, y); } });
 
   /* ---------- Montaje del núcleo nuevo ----------
    * Perfil, entreno y progreso por variante los pinta core-v2/pantallas/montaje.js.
@@ -454,7 +458,7 @@
     });
   }
 
-  function htmlNutrition(plan, ajuste, semana) {
+  function htmlNutrition(plan, ajuste, semana, comidas, conAlergias) {
     const n = plan.nutrition, p = plan.input, m = plan.metrics, t = plan.targets;
     const total = n.protein * 4 + n.carbs * 4 + n.fat * 9;
     const pct = v => Math.round(v / total * 100);
@@ -479,12 +483,13 @@
         </table>
         <p class="help">Lo que más cuenta es la proteína del día, en 3 comidas o más. Los carbohidratos y la grasa los acomodas como prefieras. Puedes cambiar el reparto y las comidas en tus datos.</p>
       </div>
+      ${comidas}
       <div class="card"><div class="macros macros-2"><div id="agua"><b class="cifra">${n1(n.waterL)} L</b><span>Agua total (bebidas + alimentos)</span><small>Ingesta adecuada (EFSA). Entre 20 y 30 % suele venir de la comida. Más si sudas mucho.</small></div><div><b class="cifra">${n.fiber} g</b><span>Fibra</span><small>14 g por cada 1.000 kcal</small></div></div></div>
       <div class="card plegables">
-        <details><summary>Qué alimentos elegir</summary>
+        ${conAlergias ? '' : `<details><summary>Qué alimentos elegir</summary>
           <b>Proteína</b><ul>${n.foodGuide.protein.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
           <b>Carbohidratos</b><ul>${n.foodGuide.carbs.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
-          <b>Grasas</b><ul>${n.foodGuide.fat.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>
+          <b>Grasas</b><ul>${n.foodGuide.fat.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>`}
         <details><summary>Horarios</summary><ul>${n.timing.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>
         ${!t || t.sinDeficit || plan.pausaDeficit ? '' : `<details><summary>Cómo ajustar cada semana</summary><ul>
           <li>Pésate en ayunas 3-4 días por semana y usa el promedio de la semana, no un día suelto.</li>
@@ -551,12 +556,13 @@
       ${whtr ? `<div class="card"><h3>Salud</h3><p>Cintura/estatura actual: <b>${n2(whtr)}</b> (umbral de riesgo: 0,5).</p></div>` : ''}`;
   }
 
-  function htmlSupps(plan) {
+  function htmlSupps(plan, alergias) {
     if (!plan.supplements.length) return ''; // DEC-062: a los menores no se les sugieren
     return `
       <div class="card plegables" id="suplementos">
         <h3>Suplementos con respaldo</h3>
         <p class="help">Ninguno es obligatorio: la comida y el descanso importan mucho más. Solo están los que respalda la International Society of Sports Nutrition o una revisión de estudios.</p>
+        ${alergias.length ? `<div class="alert warn">Tienes alergias marcadas: revisa la etiqueta de cualquier suplemento.${alergias.includes('leche') ? ' El suero y la caseína son leche: no los tomes.' : ''}</div>` : ''}
         ${plan.supplements.map(s => `<details><summary>${esc(s.name)}</summary><p><b>${esc(s.dose)}</b></p><p class="muted">${esc(s.note)} ${cite(s.source)}</p></details>`).join('')}
         <details><summary>Qué no incluye este plan y por qué</summary><ul>
           <li>Quemagrasas, "boosters" hormonales, BCAA solos o glutamina: no tienen un efecto demostrado en quienes ya comen suficiente proteína.</li>

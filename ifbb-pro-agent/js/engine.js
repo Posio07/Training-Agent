@@ -583,17 +583,17 @@
   }
 
   function healthHasContent(h) {
-    const s = (h && h.screening) || {}, d = (h && h.diabetes) || {}, c = (h && h.diet) || {};
-    return !!(s.regularExercise || s.cvMetabolicRenal || s.symptoms || s.medicalClearance || (d.type && d.type !== 'none') || d.medication || c.renal || c.pregnancy || c.eatingDisorder || ((h && h.senales) || []).length || ((h && h.injuries) || []).length);
+    const s = (h && h.screening) || {}, d = (h && h.diabetes) || {}, c = (h && h.diet) || {}, al = (h && h.alergias) || {}, conAlergias = ['marcadas', 'quitados', 'tolerados', 'etiquetas'].some(k => (al[k] || []).length);
+    return !!(s.regularExercise || s.cvMetabolicRenal || s.symptoms || s.medicalClearance || (d.type && d.type !== 'none') || d.medication || c.renal || c.pregnancy || c.eatingDisorder || ((h && h.senales) || []).length || conAlergias || ((h && h.injuries) || []).length);
   }
 
   // Copia del perfil lista para exportar: sin `health` (tamizaje, diabetes,
   // lesiones y fechas de autorización por zona), sin `painFlags` y sin el
-  // dolor registrado en cada serie (`workouts[].pain`). Tampoco lleva `ajusteDieta` (DEC-056), `descarga` (DEC-057) `cumplimiento` (DEC-062) ni `planGuardado` (core-v2): el plan trae las lesiones declaradas
+  // dolor registrado en cada serie (`workouts[].pain`). Tampoco lleva `ajusteDieta` (DEC-056), `descarga` (DEC-057), `cumplimiento` (DEC-062), `platos` (DEC-063) ni `planGuardado` (core-v2): el plan trae las lesiones declaradas
   // (`perfil.zonas`), que son salud; al importar se regenera. No muta el original.
   function exportProfile(profile) {
     const out = {};
-    Object.keys(profile).forEach(k => { if (k !== 'painFlags' && k !== 'planGuardado' && k !== 'ajusteDieta' && k !== 'cumplimiento' && k !== 'descarga') out[k] = profile[k]; });
+    Object.keys(profile).forEach(k => { if (k !== 'painFlags' && k !== 'planGuardado' && k !== 'ajusteDieta' && k !== 'cumplimiento' && k !== 'platos' && k !== 'descarga') out[k] = profile[k]; });
     out.data = stripHealthFields(profile.data || {});
     if (Array.isArray(profile.workouts)) out.workouts = profile.workouts.map(w => { const c = Object.assign({}, w); delete c.pain; return c; });
     // DEC-060: `conDolor` es dato de salud. DEC-058: la marca `cima` con series sin hacer delata que hubo dolor (DEC-009). Al importar, se vuelve a contar por las series.
