@@ -225,6 +225,7 @@
     const norm = ENGINE.normalizeProfile(data);
     norm.health = ENGINE.reconcileInjuryClearances(previo && previo.health, norm.health); // DEC-011
     if (previo && previo.health && (previo.health.senales || []).length) norm.health.senales = previo.health.senales; // DEC-062: se marcan en Dieta, no en este formulario
+    if (previo && previo.health && previo.health.alergias) norm.health.alergias = previo.health.alergias; // DEC-063: igual, se marcan en Dieta
     delete norm.longSessionAcceptedOn; delete norm.longSessionAcceptance; // DEC-016: la aceptación vive en el plan guardado
     if (tiempo) norm.tiempoDisponibleMin = tiempo;
     if (Object.keys(porDia).length) norm.tiempoPorDia = porDia;

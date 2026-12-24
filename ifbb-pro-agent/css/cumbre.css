@@ -328,3 +328,17 @@ button.franja { cursor: pointer; }
 .tres-opciones { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--esp-3); margin: var(--esp-2) 0 var(--esp-4); }
 .tres-opciones .seg { padding: var(--esp-2); }
 .tres-opciones .seg[aria-pressed="true"] { background: var(--texto); color: var(--fondo); }
+
+/* Tus comidas (DEC-063): cada alimento es un renglón que se toca para cambiarlo. */
+.comida { padding: var(--esp-4) 0; border-top: 1px solid var(--linea); }
+.comida-tit { display: flex; justify-content: space-between; align-items: baseline; gap: var(--esp-3); margin-bottom: var(--esp-2); }
+.comida-tit small, .comida-item small { display: block; font-size: var(--txt-xs); color: var(--texto-suave); font-weight: 400; }
+.comida-item { appearance: none; width: 100%; min-height: 54px; display: flex; justify-content: space-between; align-items: center; gap: var(--esp-3); padding: var(--esp-2) var(--esp-4); margin: 0 0 var(--esp-2); border: 0; border-radius: var(--radio-m); background: var(--superficie-2); color: var(--texto); font: inherit; text-align: left; cursor: pointer; }
+.comida-item .num { flex: none; text-align: right; white-space: nowrap; }
+.comida-item small.estado-mal { color: var(--aviso); }
+.velo-hoja { position: fixed; inset: 0; z-index: var(--z-dialogo); background: var(--velo); display: flex; align-items: flex-end; justify-content: center; }
+.hoja-cuerpo label { display: block; font-size: var(--txt-s); color: var(--texto-suave); margin: 0 0 var(--esp-1); }
+.hoja-cuerpo .fuerte, .hoja-cuerpo .gran, .hoja-cuerpo .help { margin: var(--esp-4) 0; }
+#resultados { margin-top: var(--esp-4); }
+#alergias label[for="quitar-otro"] { display: block; margin: var(--esp-4) 0 var(--esp-2); }
+#alergias .alert { margin-top: var(--esp-4); }
