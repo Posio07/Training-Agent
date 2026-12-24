@@ -25,7 +25,7 @@ test('desde una cantidad cualquiera va a la medida vecina', () => { assert.equal
 
 test('cada alimento tiene su dibujo y la lista no nombra alimentos que no existen', () => {
   A.forEach(a => assert.ok(I.ORDEN.includes(I.cual(a)), a.id)); const ids = Object.values(I.PROPIOS).flat(); assert.equal(new Set(ids).size, ids.length); ids.forEach(id => assert.ok(de(id), id)); Object.keys(I.PROPIOS).forEach(k => assert.ok(I.ORDEN.includes(k), k));
-  assert.equal(I.ORDEN.length, 30); assert.match(I.html(de('huevo')), /aria-hidden="true" style="background-position:80% 0%"/); assert.match(I.html(de('uva')), /100% 100%/);
+  assert.equal(I.ORDEN.length, 78); I.ORDEN.forEach(d => assert.ok(A.some(a => I.cual(a) === d), `${d}: nadie lo usa`)); assert.deepEqual(A.filter(a => I.cual(a) === 'plato').map(a => a.id), ['leche_soya'], 'casi ninguno queda con el plato genérico'); assert.match(I.html(de('huevo')), /aria-hidden="true" style="background-position:80% 0%"/); assert.match(I.html(de('ketchup')), /100% 100%/);
   const py = fs.readFileSync(path.join(__dirname, '../../scripts/blender/iconos-alimentos.py'), 'utf8'); assert.deepEqual(py.match(/^ICONOS = \[(.+)\]/m)[1].split(', '), I.ORDEN, 'el orden de la imagen es el del código');
   assert.ok(fs.readFileSync(path.join(__dirname, '../sw.js'), 'utf8').includes("'./iconos/alimentos.webp'"), 'sin conexión también se ven');
 });
@@ -33,7 +33,7 @@ test('cada alimento tiene su dibujo y la lista no nombra alimentos que no existe
 test('ningún dibujo hace pasar un alimento por otro que no tiene su alérgeno', () => {
   const dibujos = (...l) => A.filter(a => l.includes(I.cual(a)));
   dibujos('arroz', 'maiz', 'papa', 'platano', 'legumbre').forEach(a => assert.notEqual(a.gluten, 'si', a.id)); dibujos('nuez').forEach(a => assert.ok(a.alergenos.includes('nueces'), a.id)); dibujos('mantequilla', 'queso', 'leche').forEach(a => assert.ok(a.alergenos.includes('leche'), a.id));
-  dibujos('manzana', 'citrico', 'uva', 'tomate', 'brocoli', 'zanahoria', 'aguacate').forEach(a => assert.deepEqual(a.alergenos, [], a.id));
+  dibujos('manzana', 'citrico', 'uva', 'tomate', 'brocoli', 'zanahoria', 'aguacate', 'pina', 'mango', 'papaya', 'sandia', 'melon', 'fresa', 'arandano', 'guayaba', 'guanabana', 'kiwi', 'nance', 'lechuga', 'repollo', 'pepino', 'cebolla', 'pimenton', 'zapallo', 'chayote', 'habichuela', 'esparrago', 'berenjena', 'remolacha', 'hongos', 'ajo', 'miel', 'azucar').forEach(a => assert.deepEqual(a.alergenos, [], a.id));
 });
 
 test('copiar no se salta la revisión de alergias', () => {
