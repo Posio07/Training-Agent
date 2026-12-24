@@ -224,7 +224,7 @@
       try {
         const obj = JSON.parse(reader.result);
         const list = Array.isArray(obj) ? obj : Array.isArray(obj.profiles) ? obj.profiles : [obj];
-        let count = 0, droppedHealth = false, cancelled = false, restoredSets = 0;
+        let count = 0, droppedHealth = false, cancelled = false, restoredSets = 0, droppedRows = 0;
         list.forEach(item => {
           if (!item || !item.data || !item.data.name) return;
           const errs = ENGINE.validateProfile(item.data);
@@ -243,12 +243,14 @@
           imported.ajusteDieta = { kcal: 0, desde: todayIso() }; // DEC-056: el ajuste no se exporta, así que los pesajes del archivo no dicen cómo va esta dieta
           // B-001: el entrenamiento registrado (series y sesiones, sin dolor) vuelve con el perfil.
           imported.workouts = prepared.workouts; imported.sessions = prepared.sessions;
-          restoredSets += prepared.workouts.length;
+          restoredSets += prepared.workouts.length; droppedRows += prepared.droppedRows;
           state.profiles.push(imported);
           count++;
         });
-        if (count) { state.activeId = state.profiles[state.profiles.length - 1].id; save(); }
-        toast(count ? `${count} perfil(es) importado(s)${restoredSets ? ` · ${restoredSets} series restauradas` : ''}${droppedHealth ? ' · se ignoraron los datos de salud del archivo' : ''} · vuelve a llenar Salud en tus datos y tus alergias en Dieta` : cancelled ? 'Importación cancelada' : 'El archivo no contiene perfiles válidos');
+        let guardado = true;
+        if (count) { state.activeId = state.profiles[state.profiles.length - 1].id; guardado = save(); }
+        // B-022: si no se pudo guardar, queda a la vista ese aviso, no el de importado.
+        if (guardado) toast(count ? `${count} perfil(es) importado(s)${restoredSets ? ` · ${restoredSets} series restauradas` : ''}${droppedRows ? ` · ${droppedRows} fila(s) dañada(s) no entraron` : ''}${droppedHealth ? ' · se ignoraron los datos de salud del archivo' : ''} · vuelve a llenar Salud en tus datos y tus alergias en Dieta` : cancelled ? 'Importación cancelada' : 'El archivo no contiene perfiles válidos');
         render();
       } catch (e) { toast('Archivo JSON no válido'); }
     };
@@ -634,7 +636,7 @@
           </div>
           <details><summary>Fecha${plan.metrics.bodyFat == null ? '' : ', grasa'}, cuello, cadera y notas</summary>
             <div class="row2">
-              <div><label for="log-fecha">Fecha</label><input id="log-fecha" name="date" type="date" value="${todayIso()}" required></div>
+              <div><label for="log-fecha">Fecha</label><input id="log-fecha" name="date" type="date" max="9999-12-31" value="${todayIso()}" required></div>
               ${plan.metrics.bodyFat == null ? '' : '<div><label for="log-grasa">Grasa (%)</label><input id="log-grasa" name="bodyFatPct" type="number" step="0.1" inputmode="decimal"></div>'}
               <div><label for="log-cuello">Cuello (cm)</label><input id="log-cuello" name="neckCm" type="number" step="0.5" inputmode="decimal"></div>
               <div><label for="log-cadera">Cadera (cm)</label><input id="log-cadera" name="hipCm" type="number" step="0.5" inputmode="decimal"></div>
