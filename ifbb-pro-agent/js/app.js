@@ -247,7 +247,7 @@
           count++;
         });
         if (count) { state.activeId = state.profiles[state.profiles.length - 1].id; save(); }
-        toast(count ? `${count} perfil(es) importado(s)${restoredSets ? ` · ${restoredSets} series restauradas` : ''}${droppedHealth ? ' · se ignoraron los datos de salud del archivo' : ''} · vuelve a llenar Salud en tus datos` : cancelled ? 'Importación cancelada' : 'El archivo no contiene perfiles válidos');
+        toast(count ? `${count} perfil(es) importado(s)${restoredSets ? ` · ${restoredSets} series restauradas` : ''}${droppedHealth ? ' · se ignoraron los datos de salud del archivo' : ''} · vuelve a llenar Salud en tus datos y tus alergias en Dieta` : cancelled ? 'Importación cancelada' : 'El archivo no contiene perfiles válidos');
         render();
       } catch (e) { toast('Archivo JSON no válido'); }
     };
@@ -275,13 +275,13 @@
     const plan = planDe(p);
     if (enPausa(p, plan)) return;
     if (!plan.nutrition) { view.innerHTML = htmlSinDieta(plan) + notaDeSalud(plan); $('#btn-edit-health').onclick = () => { ui.editingId = p.id; go('data'); }; return; }
-    const conComidas = !!plan.targets; // DEC-063: a los menores no se les pide contar lo que comen
-    view.innerHTML = htmlNutrition(plan, htmlAjusteDieta(p) + htmlCumplimiento(p, plan), semanaDe(p).numero, conComidas ? PANTALLA_COMIDAS.html(p, plan, mealTable(plan.nutrition, plan.input), ctxComidas(p), ui.alergiasAbiertas) : '', COMIDAS.hay(COMIDAS.alergiasDe(p.data))) + htmlSenales(p, plan) + htmlSupps(plan, COMIDAS.alergiasDe(p.data).marcadas) + notaDeSalud(plan);
+    const conComidas = !!plan.targets; // DEC-063: a los menores no se les pide contar lo que comen; las alergias sí las pueden marcar
+    view.innerHTML = htmlNutrition(plan, htmlAjusteDieta(p) + htmlCumplimiento(p, plan), semanaDe(p).numero, conComidas ? PANTALLA_COMIDAS.html(p, plan, mealTable(plan.nutrition, plan.input), ctxComidas(p), ui.alergiasAbiertas) : PANTALLA_COMIDAS.htmlAlergias(p, ctxComidas(p), ui.alergiasAbiertas), COMIDAS.hay(COMIDAS.alergiasDe(p.data))) + htmlSenales(p, plan) + htmlSupps(plan, COMIDAS.alergiasDe(p.data).marcadas) + notaDeSalud(plan);
     wireAjusteDieta(p); wireCumplimiento(p); wireSenales(p);
-    if (conComidas) { PANTALLA_COMIDAS.wire(view, p, plan, mealTable(plan.nutrition, plan.input), ctxComidas(p)); $('#d-alergias').ontoggle = e => { if (e.target.id === 'd-alergias') ui.alergiasAbiertas = e.target.open; }; }
+    PANTALLA_COMIDAS.wire(view, p, plan, ctxComidas(p)); $('#d-alergias').ontoggle = e => { if (e.target.id === 'd-alergias') ui.alergiasAbiertas = e.target.open; };
   }
-  // Guardar repinta la pestaña sin moverla de sitio.
-  const ctxComidas = p => ({ esc, n0, cite, aviso: toast, confirmar: confirmModal, guardar: () => { p.updatedAt = todayIso(); save(); const y = window.scrollY, t = $('#d-tolerados'), abierto = t && t.open; render(); if (abierto && $('#d-tolerados')) $('#d-tolerados').open = true; window.scrollTo(0, y); } });
+  // Guardar repinta la pestaña sin moverla de sitio ni perder el foco.
+  const ctxComidas = p => ({ esc, n0, cite, aviso: toast, confirmar: confirmModal, guardar: () => { p.updatedAt = todayIso(); save(); const y = window.scrollY, t = $('#d-tolerados'), abierto = t && t.open, f = document.activeElement, dato = f && [...f.attributes].find(a => a.name.startsWith('data-')); render(); if (abierto && $('#d-tolerados')) $('#d-tolerados').open = true; const v = dato && view.querySelector(`[${dato.name}="${dato.value}"]`); if (v && !document.querySelector('.velo-hoja')) v.focus({ preventScroll: true }); window.scrollTo(0, y); } });
 
   /* ---------- Montaje del núcleo nuevo ----------
    * Perfil, entreno y progreso por variante los pinta core-v2/pantallas/montaje.js.

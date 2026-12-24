@@ -30,11 +30,21 @@ const { abrir, perfil, leer } = require('./e2e-comun.js');
   await page.click('[data-agregar="2"]'); await page.fill('#buscar-alimento', 'atun'); assert.equal(await page.locator('#resultados [data-op]').count(), 0);
   // Un producto con etiqueta no entra sin confirmar.
   await page.fill('#buscar-alimento', 'chocolate'); await page.click('#resultados [data-op=chocolate_oscuro]'); await page.click('#modal-cancel'); assert.equal(await page.locator('#gramos').count(), 0);
+  // Escape responde que no y deja la hoja abierta.
+  await page.click('#resultados [data-op=chocolate_oscuro]'); await page.keyboard.press('Escape'); assert.equal(await page.locator('.modal-overlay').count(), 0); assert.equal(await page.locator('.hoja').count(), 1); assert.equal((await mio()).data.health.alergias.etiquetas.length, 0);
   await page.click('#resultados [data-op=chocolate_oscuro]'); await page.click('#modal-confirm'); await page.click('.hoja button[type=submit]'); assert.doesNotMatch(await page.textContent('[data-item="2,0"]'), /etiqueta/);
   // Lo tolerado vuelve y se puede quitar otro alimento.
   await page.click('#d-tolerados summary'); await page.check('[data-tolerado=corvina]'); assert.doesNotMatch(await page.textContent('[data-item="1,1"]'), /Tiene/);
   await page.selectOption('#quitar-otro', 'arroz_blanco'); assert.match(await page.textContent('[data-item="1,0"]'), /Lo quitaste/); await page.click('[data-devolver=arroz_blanco]'); assert.doesNotMatch(await page.textContent('[data-item="1,0"]'), /quitaste/);
+  await page.click('[data-item="2,0"]'); await page.click('#otra-marca'); assert.match(await page.textContent('[data-item="2,0"]'), /etiqueta/, 'con otra marca se revisa de nuevo');
   await page.click('[data-item="2,0"]'); await page.click('#quitar-item'); assert.equal((await mio()).platos[2].length, 0);
+
+  // El recordatorio de pescado no sale a quien es alérgico, y los suplementos avisan de la leche.
+  await page.click('[data-item="1,1"]'); await page.click('#quitar-item'); assert.doesNotMatch(await page.textContent('#comidas'), /por pescado que no/);
+  assert.doesNotMatch(await page.textContent('#suplementos'), /son leche/); await page.check('[data-alergeno=leche]'); assert.match(await page.textContent('#suplementos'), /El suero y la caseína son leche: no los tomes/); await page.uncheck('[data-alergeno=leche]');
+  // Un marisco pariente pregunta antes de entrar.
+  await page.check('[data-alergeno=crustaceos]'); await page.click('[data-agregar="1"]'); await page.fill('#buscar-alimento', 'pulpo'); await page.click('#resultados [data-op=pulpo]'); assert.match(await page.textContent('.modal-card'), /a veces también reacciona/); await foto(page, 'pariente');
+  await page.click('#modal-cancel'); assert.equal(await page.locator('#gramos').count(), 0); await page.click('#resultados [data-op=pulpo]'); await page.click('#modal-confirm'); await page.click('.hoja button[type=submit]'); assert.equal((await mio()).platos[1][1].id, 'pulpo'); await page.uncheck('[data-alergeno=crustaceos]');
 
   // Sobrevive a recargar y a editar el perfil; «Borrar datos de salud» quita las alergias y deja las comidas.
   await page.reload({ waitUntil: 'networkidle' }); await ir('diet'); assert.ok(await page.isChecked('[data-alergeno=huevo]'));
@@ -43,6 +53,6 @@ const { abrir, perfil, leer } = require('./e2e-comun.js');
   assert.equal((await mio()).data.health.alergias, undefined); assert.equal((await mio()).platos[1].length, 2);
   // A un menor no se le pide contar lo que come.
   await page.evaluate(() => { const k = window.__CLAVE, s = JSON.parse(localStorage.getItem(k)); s.activeId = 'p2'; localStorage.setItem(k, JSON.stringify(s)); }); await page.reload({ waitUntil: 'networkidle' }); await ir('diet');
-  assert.equal(await page.locator('#comidas').count(), 0); assert.doesNotMatch(await page.textContent('#view'), /NaN|undefined/);
+  assert.equal(await page.locator('#comidas').count(), 0); await page.click('#d-alergias summary'); await page.check('[data-alergeno=pescado]'); assert.equal(await page.getByText('Qué alimentos elegir').count(), 0); assert.doesNotMatch(await page.textContent('#view'), /NaN|undefined/);
   assert.deepEqual(errores, []); await cerrar(); console.log('OK: comidas, cambios de proteína y alergias');
 })().catch(e => { console.error(e); process.exit(1); });

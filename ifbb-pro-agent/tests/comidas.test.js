@@ -20,13 +20,30 @@ test('con cualquier alergia, nada de lo que se propone la contiene, puede traerl
   });
 });
 
+test('mariscos: con unos marcados, los otros no se proponen y se pregunta antes de anotarlos', () => {
+  [['crustaceos', 'pulpo', 'moluscos'], ['moluscos', 'camaron', 'crustaceos']].forEach(([marcado, id, otro]) => {
+    const al = con(marcado); assert.equal(est(id, al), 'pariente'); assert.ok(C.buscar(C.POR_ID[id].nombre, al).some(a => a.id === id), 'no se quita de más');
+    assert.ok(!pescaTodo(al).some(o => o.a.alergenos.includes(otro))); const t = C.alternar(al, 'tolerados', id, true); assert.equal(est(id, t), 'si');
+    assert.equal(est(id, C.marcar(C.marcar(t, marcado, false), marcado, true)), 'pariente', 'al marcarlo de nuevo se pregunta otra vez');
+  });
+  assert.equal(est('tilapia', con('crustaceos')), 'si');
+});
+
+test('ningún otro nombre es un plato preparado con más ingredientes', () => {
+  ['ropa vieja', 'carne mechada', 'encebollado', 'pollo asado', 'puerco asado', 'natilla', 'tentacion', 'callos'].forEach(x => assert.deepEqual(C.buscar(x, nada).map(a => a.id), [], x));
+});
+
 test('un producto con etiqueta pide revisarla aunque no tenga ningún alérgeno anotado', () => {
   assert.equal(est('tocino', con('leche')), 'etiqueta'); assert.equal(est('chocolate_oscuro', con('mani')), 'etiqueta'); assert.equal(est('chocolate_oscuro', C.alternar(con('mani'), 'etiquetas', 'chocolate_oscuro', true)), 'si');
 });
 
 test('no se quita de más: lo tolerado vuelve, solo ese, y un alérgeno nuevo borra lo revisado', () => {
   let al = C.alternar(con('nueces'), 'tolerados', 'maranon', true);
-  assert.equal(est('almendra', al), 'no'); assert.equal(est('maranon', al), 'etiqueta'); // sigue siendo un producto con etiqueta
+  assert.equal(est('almendra', al), 'no'); assert.equal(est('maranon', al), 'etiqueta'); // el paquete puede traer otras nueces
+  assert.deepEqual(C.porBuscar(C.POR_ID.maranon, al), ['nueces']);
+  // Un queso que ya tolera no vuelve a preguntar por la leche; con otra alergia, solo por la otra.
+  const q = C.alternar(con('leche'), 'tolerados', 'queso_blanco', true); assert.equal(est('queso_blanco', q), 'si');
+  const q2 = C.alternar(con('leche', 'soya'), 'tolerados', 'queso_blanco', true); assert.equal(est('queso_blanco', q2), 'etiqueta'); assert.deepEqual(C.porBuscar(C.POR_ID.queso_blanco, q2), ['soya']);
   al = C.alternar(al, 'etiquetas', 'maranon', true); assert.equal(est('maranon', al), 'si');
   al = C.marcar(al, 'mani', true); assert.equal(est('maranon', al), 'etiqueta'); assert.deepEqual(al.tolerados, ['maranon']);
   const h = C.marcar(C.alternar(con('leche'), 'tolerados', 'huevo_revuelto', true), 'huevo', true); assert.equal(est('huevo_revuelto', h), 'no');

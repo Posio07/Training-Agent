@@ -25,16 +25,23 @@
   const choca = (a, marcadas) => a.alergenos.filter(x => marcadas.includes(x));
   const hay = al => al.marcadas.length + al.quitados.length > 0;
 
-  // 'no': lo tiene o lo quitó. 'etiqueta': puede traerlo y falta que revise el producto. 'si': sin problema conocido.
+  // Quien reacciona a unos mariscos a veces reacciona a los otros (Ruethers et al. 2018, resumen): no se quitan, pero se pregunta y no se proponen.
+  const PARIENTE = { crustaceos: 'moluscos', moluscos: 'crustaceos' };
+  const pariente = (a, al) => (al.tolerados.includes(a.id) ? [] : a.alergenos.map(x => PARIENTE[x]).filter(x => al.marcadas.includes(x)));
+  // Lo que falta buscar en la etiqueta. Lo que ya come sin problema no se pregunta otra vez, salvo las nueces: el paquete puede traer otras.
+  const porBuscar = (a, al) => al.marcadas.filter(x => x === 'nueces' || !(al.tolerados.includes(a.id) && a.alergenos.includes(x)));
+
+  // 'no': lo tiene o lo quitó. 'pariente': es de una familia que a veces da la misma reacción. 'etiqueta': puede traerlo y falta que revise el producto. 'si': sin problema conocido.
   function estado(a, al) {
     if (al.quitados.includes(a.id)) return 'no';
     if (choca(a, al.marcadas).length && !al.tolerados.includes(a.id)) return 'no';
-    return al.marcadas.length && a.revisarEtiqueta && !al.etiquetas.includes(a.id) ? 'etiqueta' : 'si';
+    if (pariente(a, al).length) return 'pariente';
+    return porBuscar(a, al).length && a.revisarEtiqueta && !al.etiquetas.includes(a.id) ? 'etiqueta' : 'si';
   }
   // Marcar o quitar un alérgeno. Con uno nuevo se pierden las etiquetas revisadas (se leyeron buscando otra cosa) y lo tolerado que lo contenga.
   function marcar(al, alergeno, si) {
     const r = Object.assign({}, al, { marcadas: al.marcadas.filter(x => x !== alergeno).concat(si ? [alergeno] : []) });
-    if (si && !al.marcadas.includes(alergeno)) { r.etiquetas = []; r.tolerados = al.tolerados.filter(id => POR_ID[id] && !POR_ID[id].alergenos.includes(alergeno)); }
+    if (si && !al.marcadas.includes(alergeno)) { r.etiquetas = []; r.tolerados = al.tolerados.filter(id => POR_ID[id] && !POR_ID[id].alergenos.some(x => x === alergeno || PARIENTE[x] === alergeno)); }
     return r;
   }
   const alternar = (al, lista, id, si) => Object.assign({}, al, { [lista]: al[lista].filter(x => x !== id).concat(si ? [id] : []) });
@@ -74,5 +81,5 @@
   }
 
   const esPescado = i => !!POR_ID[i.id] && POR_ID[i.id].grupo === 'pescados';
-  return { ALERGENOS, POR_ID, alergiasDe, hay, estado, choca, marcar, alternar, de, sumar, esProteina, esPescado, cambios, paraCompletar, buscar, PORCION_MAXIMA_G, FALTA_MINIMA };
+  return { ALERGENOS, POR_ID, alergiasDe, hay, estado, choca, pariente, porBuscar, marcar, alternar, de, sumar, esProteina, esPescado, cambios, paraCompletar, buscar, PORCION_MAXIMA_G, FALTA_MINIMA };
 });
