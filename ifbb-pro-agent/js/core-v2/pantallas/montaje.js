@@ -69,7 +69,9 @@
       const borrar = q('#btn-clear-health');
       if (borrar) borrar.onclick = async () => {
         if (!(await ctx.confirmar('¿Borrar todos los datos de salud de este perfil? No afecta el resto de los datos.'))) return;
+        const antes = Object.assign({}, editando.data);
         editando.data.health = { screening: { regularExercise: false, cvMetabolicRenal: false, symptoms: false, medicalClearance: false }, diabetes: { type: 'none', medication: false }, diet: { renal: false, pregnancy: false, eatingDisorder: false }, injuries: [] };
+        if (ctx.alCambiarDatos) ctx.alCambiarDatos(editando, antes); // DEC-056: si la dieta cambia, la cuenta de pesajes empieza de nuevo
         editando.updatedAt = ctx.ahora(); guardar(); ctx.aviso('Datos de salud borrados'); renderPerfil();
       };
       q('#btn-cancel').onclick = () => ir(alm.profiles.length ? 'plan' : 'perfil');

@@ -213,20 +213,18 @@
   }
 
   // DEC-062: si un límite recorta el déficit, el ritmo, las semanas y la fecha salen del déficit que queda. `delta`: el de la dieta calculada, sin el ajuste
-  // por pesajes, que corrige el gasto estimado y no el ritmo buscado. Si no queda déficit (`sinDeficit`), no hay ritmo ni fecha que prometer.
+  // por pesajes, que corrige el gasto estimado y no el ritmo buscado.
   function ritmoSegunDeficit(p, t, delta, today) {
-    t.sinDeficit = p.goal === 'cut' && delta >= 0;
     if (p.goal !== 'cut') return;
     const real = Math.max(0, -delta * 7 / KCAL_PER_KG_FAT);
     if (real >= t.rateKg - 0.005) return;
     t.rateKg = real; t.ratePct = real / p.weightKg * 100;
-    t.weeksNeeded = t.sinDeficit ? 0 : Math.abs(t.delta) / real;
+    t.weeksNeeded = real > 0 ? Math.abs(t.delta) / real : 0;
     t.estimatedDate = sumarSemanas(today, t.weeksNeeded);
-    if (t.sinDeficit) t.warnings = t.warnings.filter(w => !w.ritmo);
-    else if (t.dateFeasible && t.estimatedDate > p.targetDate) {
-      t.dateFeasible = false;
-      t.warnings.push({ level: 'warn', text: 'Con el límite de calorías de la app no llegas en la fecha que pusiste: se indica la fecha realista.' });
-    }
+    t.warnings = t.warnings.filter(w => !w.ritmo); // hablaban del ritmo sin recortar
+    if (t.dateFeasible === null) return;
+    t.dateFeasible = real > 0 && t.estimatedDate <= p.targetDate;
+    if (real > 0 && !t.dateFeasible) t.warnings.push({ level: 'warn', text: 'Con el límite de calorías de la app no llegas en la fecha que pusiste: se indica la fecha realista.' });
   }
 
   // DEC-062: señales de estar comiendo muy poco (IOC_REDS, tablas 2 a 4). Ninguna basta para un diagnóstico y todas pueden tener otra causa. Cuántas
@@ -243,12 +241,15 @@
   ];
   const senalesDe = p => SENALES.filter(s => (!s.sexo || s.sexo === p.sex) && ((p.health && p.health.senales) || []).indexOf(s.id) !== -1);
 
+  // DEC-062: bajo peso con el peso del perfil o con el de los últimos pesajes: bajando es como se cruza ese límite.
+  const bajoPeso = (p, m, pesoReciente) => Math.min(m.bmi, pesoReciente > 0 ? pesoReciente / Math.pow(p.heightCm / 100, 2) : Infinity) < IMC_BAJO;
+
   // DEC-062: cuándo un adulto en definición come lo que gasta, o null. Devuelve { motivo, texto }.
-  function pausaDeDeficit(p, m) {
+  function pausaDeDeficit(p, m, pesoReciente) {
     if (p.goal !== 'cut' || esMenor(p)) return null;
     const s = senalesDe(p);
-    if (s.some(x => x.fuerte) || s.length >= 2) return { motivo: 'senales', texto: 'Marcaste señales que pueden aparecer cuando se come muy poco. La app detuvo el déficit: por ahora comes lo que gastas. No es un diagnóstico: consulta a un médico o nutricionista antes de volver a bajar.' };
-    if (m.bmi < IMC_BAJO) return { motivo: 'imc', texto: 'Tu peso es bajo para tu estatura. La app no te propone bajar más: comes lo que gastas. Consulta a un médico o nutricionista.' };
+    if (s.some(x => x.fuerte) || s.length >= 2) return { motivo: 'senales', texto: 'Marcaste señales que pueden aparecer cuando se come muy poco. La app detuvo el déficit: por ahora no comes menos de lo que gastas. No es un diagnóstico: consulta a un médico o nutricionista antes de volver a bajar.' };
+    if (bajoPeso(p, m, pesoReciente)) return { motivo: 'imc', texto: 'Tu peso es bajo para tu estatura. La app no te propone bajar más ni comer menos de lo que gastas. Consulta a un médico o nutricionista.' };
     return null;
   }
 
@@ -451,7 +452,8 @@
 
   /* ---------- Plan completo ---------- */
 
-  function buildPlan(profile, todayIso, ajusteKcal) {
+  // `pesoReciente` (DEC-062): el promedio de los últimos pesajes (peso.js), si hay.
+  function buildPlan(profile, todayIso, ajusteKcal, pesoReciente) {
     const today = todayIso || new Date().toISOString().slice(0, 10);
     let p = normalizeProfile(profile);
     // DEC-061: un menor en definición come lo que gasta. Es solo para la dieta y las medidas: el entrenamiento sale del perfil guardado.
@@ -459,17 +461,21 @@
     if (menor && p.goal === 'cut') p = Object.assign({}, p, { goal: 'maintain' });
     const metrics = computeMetrics(p);
     // DEC-062: con señales de comer muy poco o bajo peso, la dieta y las medidas también salen a mantenimiento.
-    const pausaDeficit = pausaDeDeficit(p, metrics);
-    if (pausaDeficit) p = Object.assign({}, p, { goal: 'maintain' });
+    const pausaDeficit = pausaDeDeficit(p, metrics, pesoReciente);
+    if (pausaDeficit) p = Object.assign({}, p, { goal: 'maintain', targetBf: 0 });
     const health = computeHealthScreen(p); // DEC-009
     // DEC-061: `targets` es null si no hay metas de peso ni de grasa (menores y condiciones de `dietBlock`), y `nutrition` es null si no hay dieta.
     const targets = menor || health.dietBlock ? null : computeTargets(p, metrics, today);
-    const ajuste = menor || pausaDeficit ? 0 : ajusteKcal || 0;
+    let ajuste = menor || pausaDeficit ? 0 : ajusteKcal || 0;
     let nutrition = null;
     if (!health.dietBlock) {
       nutrition = computeNutrition(p, metrics, targets, 0);
       if (targets) ritmoSegunDeficit(p, targets, nutrition.delta, today);
+      if (bajoPeso(p, metrics, pesoReciente)) ajuste = Math.max(ajuste, Math.min(0, -nutrition.delta)); // DEC-062: con bajo peso, un ajuste guardado tampoco crea un déficit
       if (ajuste) nutrition = computeNutrition(p, metrics, targets, ajuste);
+      // Sin déficit (por el mínimo de calorías o por un ajuste que llega al gasto) no se muestra ritmo ni fecha.
+      if (targets) targets.sinDeficit = p.goal === 'cut' && nutrition.delta >= 0;
+      if (pausaDeficit) nutrition.timing = nutrition.timing.slice(0, 3); // sin el consejo de pesarse para recibir ajustes
       if (pausaDeficit) { nutrition.warnings.unshift({ level: 'danger', text: pausaDeficit.texto }); if (pausaDeficit.motivo === 'senales') nutrition.sources.push('IOC_REDS'); }
     }
     // La casilla general del tamizaje no dice cuál condición es: se pide precisar, porque con diabetes o de los riñones no hay dieta.

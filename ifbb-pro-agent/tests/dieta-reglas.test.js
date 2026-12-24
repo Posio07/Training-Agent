@@ -38,6 +38,10 @@ test('el ritmo, las semanas y la fecha salen del déficit que queda después de 
     assert.ok(Math.abs(t.weeksNeeded * t.rateKg - Math.abs(t.delta)) < 0.01); assert.ok(Math.abs(t.ratePct - t.rateKg / p.input.weightKg * 100) < 0.01);
     assert.ok(Math.abs((Date.parse(t.estimatedDate) - Date.parse(HOY)) / 86400000 - Math.ceil(t.weeksNeeded * 7)) <= 1);
   });
+  // Un ajuste que llega al gasto: el ritmo buscado sigue para comparar los pesajes, pero no se muestra.
+  const lleno = plan({}, 2000); assert.equal(lleno.nutrition.delta, 0); assert.equal(lleno.targets.sinDeficit, true);
+  // Con un límite de por medio no queda ningún aviso que hable del ritmo sin recortar.
+  ['2027-01-20', '2027-09-01', '2029-01-01'].forEach(targetDate => { const q = plan({ sex: 'F', division: 'general_w', weightKg: 60, heightCm: 155, bodyFatPct: 40, activity: 'sedentary', targetDate }); assert.ok(q.targets.warnings.filter(w => /ritmo|fecha/.test(w.text)).length <= 1, targetDate); });
   // El ajuste por pesajes corrige el gasto estimado, no el ritmo buscado.
   assert.equal(plan({}, 100).targets.rateKg, plan({}).targets.rateKg); assert.equal(plan({}, -100).targets.rateKg, plan({}).targets.rateKg);
   // Una fecha que parecía alcanzable deja de serlo si un límite recorta el déficit.
@@ -47,7 +51,7 @@ test('el ritmo, las semanas y la fecha salen del déficit que queda después de 
   assert.equal(p.targets.dateFeasible, false); assert.ok(p.targets.warnings.some(w => /fecha realista/.test(w.text)));
   // Sin déficit posible: ni ritmo, ni fecha, ni avisos que los nombren.
   const cero = plan({ sex: 'F', division: 'general_w', heightCm: 145, bodyFatPct: 35, weightKg: 40, activity: 'sedentary', targetDate: '2027-01-10' });
-  assert.equal(cero.targets.sinDeficit, true); assert.equal(cero.targets.rateKg, 0); assert.ok(!cero.warnings.some(w => /ritmo/i.test(w.text)), JSON.stringify(cero.warnings));
+  assert.equal(cero.targets.dateFeasible, false); assert.equal(cero.targets.sinDeficit, true); assert.equal(cero.targets.rateKg, 0); assert.ok(!cero.warnings.some(w => /ritmo/i.test(w.text)), JSON.stringify(cero.warnings));
 });
 
 test('la proteína mínima se cuenta sobre el peso meta, y sin mucha grasa no cambia', () => {
@@ -91,6 +95,13 @@ test('con bajo peso no hay déficit', () => {
   const imc = v => plan({ weightKg: v * 1.8 * 1.8, bodyFatPct: 14 });
   assert.equal(imc(18.4).pausaDeficit.motivo, 'imc'); assert.equal(imc(18.4).nutrition.delta, 0); assert.equal(imc(18.6).pausaDeficit, null); assert.ok(imc(18.6).nutrition.delta < 0);
   assert.ok(imc(18.4).targets.targetWeight >= imc(18.4).input.weightKg, 'ni una meta de peso más baja');
+  assert.equal(plan({ weightKg: 18 * 3.24, bodyFatPct: 25, targetBf: 10 }).targets.targetBf, 25, 'ni una meta de grasa que contradiga el mantenimiento');
+  // También con el promedio de los últimos pesajes, aunque el perfil diga otra cosa, y en cualquier objetivo un ajuste guardado no crea un déficit.
+  const con = (goal, ajuste, reciente) => E.buildPlan(Object.assign({}, BASE, { goal, weightKg: 62, bodyFatPct: 14 }), HOY, ajuste, reciente);
+  assert.equal(con('cut', 0, 59).pausaDeficit.motivo, 'imc'); assert.equal(con('cut', 0, 61).pausaDeficit, null); assert.equal(con('cut', 0, null).pausaDeficit, null);
+  assert.ok(con('maintain', -400, 61).nutrition.delta < 0); assert.equal(con('maintain', -400, 59).nutrition.delta, 0);
+  assert.ok(con('bulk', -900, 59).nutrition.delta >= -1); assert.ok(con('bulk', -900, 61).nutrition.delta < -100); assert.ok(con('maintain', 200, 59).nutrition.delta > 190);
+  assert.ok(!con('cut', 0, 59).nutrition.timing.some(t => /Pésate/.test(t)));
 });
 
 test('las señales son datos de salud: no salen en el export, no entran por un archivo y sobreviven a editar el perfil', () => {

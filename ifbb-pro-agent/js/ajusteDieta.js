@@ -18,7 +18,6 @@
   const PASO_KCAL = 100;
   const DIAS_MINIMOS = 14; // al menos 2 semanas de pesajes (pedido de Emanuel, 2026-12-22)
   const PERDIDA_MAXIMA_PCT = 1; // por semana: el tope de 0,5-1 % de Helms et al. 2014. E4 (revisión narrativa)
-  const MARGEN_SOBRE_LO_PREVISTO = 1.1; // criterio propio (E4): a quien se le previó 1 % por semana y lo cumple no se le propone comer más
   const DESVIO_MANTENIMIENTO_PCT = 0.5; // por semana: el "1 % en 2 semanas" que ya decía la app. Criterio propio (E4)
   const PESAJE_VIGENTE_DIAS = 7; // criterio propio (E4): con el último pesaje más viejo que una semana no se propone nada
   const PAUSA_AHORA_NO_DIAS = 7; // criterio propio (E4): "Ahora no" calla la propuesta una semana
@@ -34,7 +33,7 @@
 
   const dias = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
   const estado = perfil => Object.assign({ kcal: 0, desde: perfil.createdAt || '' }, perfil.ajusteDieta);
-  const planCon = (perfil, hoy, kcal) => ENGINE.buildPlan(perfil.data, hoy, kcal);
+  const planCon = (perfil, hoy, kcal) => ENGINE.buildPlan(perfil.data, hoy, kcal, PESO.reciente(perfil.log));
 
   const restar = (hoy, n) => new Date(Date.parse(hoy) - n * 86400000).toISOString().slice(0, 10);
 
@@ -59,7 +58,7 @@
   // Qué hacer según el ritmo, en kg por semana: 'baja' | 'sube' | null. `previsto` es la meta sin signo.
   function direccion(goal, ritmo, previsto, peso) {
     const pct = ritmo / peso * 100;
-    if (goal === 'cut') return -pct > PERDIDA_MAXIMA_PCT && -ritmo > previsto * MARGEN_SOBRE_LO_PREVISTO ? 'sube' : -ritmo < previsto / 2 ? 'baja' : null;
+    if (goal === 'cut') return -pct > PERDIDA_MAXIMA_PCT ? 'sube' : -ritmo < previsto / 2 ? 'baja' : null;
     if (goal === 'bulk') return ritmo > previsto * 2 ? 'baja' : ritmo <= 0 ? 'sube' : null;
     return pct > DESVIO_MANTENIMIENTO_PCT ? 'baja' : -pct > DESVIO_MANTENIMIENTO_PCT ? 'sube' : null;
   }
@@ -118,13 +117,14 @@
   }
 
   // Al cambiar los datos del perfil: con otro objetivo el ajuste deja de valer; si las calorías cambian un paso o más, los pesajes de antes ya no dicen cómo
-  // va la dieta nueva y la cuenta de 2 semanas empieza de nuevo. `antes`: los datos anteriores.
-  function alCambiarDatos(perfil, antes, hoy) {
+  // va la dieta nueva y la cuenta de pesajes empieza de nuevo. `antes`: los datos anteriores. `logAntes`: los pesajes anteriores, si lo que cambió fueron ellos
+  // (DEC-062: cruzar el bajo peso detiene el déficit, o lo devuelve).
+  function alCambiarDatos(perfil, antes, hoy, logAntes) {
     const e = estado(perfil), otro = ENGINE.normalizeProfile(antes).goal !== ENGINE.normalizeProfile(perfil.data).goal;
     // DEC-061: sin dieta (0) o al volver a tenerla, la cuenta también empieza de nuevo.
-    const cal = data => { const n = ENGINE.buildPlan(data, hoy, e.kcal).nutrition; return n ? n.calories : 0; };
+    const cal = (data, log) => { const n = ENGINE.buildPlan(data, hoy, e.kcal, PESO.reciente(log)).nutrition; return n ? n.calories : 0; };
     if (otro) perfil.ajusteDieta = { kcal: 0, desde: hoy };
-    else if (Math.abs(cal(perfil.data) - cal(antes)) >= PASO_KCAL) perfil.ajusteDieta = { kcal: e.kcal, desde: hoy };
+    else if (Math.abs(cal(perfil.data, perfil.log) - cal(antes, logAntes || perfil.log)) >= PASO_KCAL) perfil.ajusteDieta = { kcal: e.kcal, desde: hoy };
   }
 
   return { PASO_KCAL, DIAS_MINIMOS, SEMANAS_PARA_BAJAR, DIAS_CONTESTADOS_MINIMOS, estado, anotarCumplimiento, proponer, aplicar, ahoraNo, quitar, alCambiarDatos };

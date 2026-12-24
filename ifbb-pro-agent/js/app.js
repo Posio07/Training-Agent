@@ -39,7 +39,7 @@
   const active = () => ALMACEN.activo(state);
   let deferredPrompt = null; // la instalación que ofrece el navegador (ver PWA)
   // El plan de nutrición y medidas de un perfil, con el ajuste de calorías que aceptó (DEC-056).
-  const planDe = p => ENGINE.buildPlan(p.data, todayIso(), AJUSTE_DIETA.estado(p).kcal);
+  const planDe = p => ENGINE.buildPlan(p.data, todayIso(), AJUSTE_DIETA.estado(p).kcal, PESO.reciente(p.log));
 
   /* ---------- Utilidades ---------- */
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -160,7 +160,7 @@
         <div class="card plegables">${htmlFuentes()}</div>`;
     } else {
       const sem = semanaDe(p).numero, div = KNOWLEDGE.DIVISIONS[p.data.division], hs = plan.health;
-      view.innerHTML = `${ESCENAS.cielo({ alto: 236, semana: sem, tres: { lugar: 'carpa', alto: 290 }, comp: { mov: 'saluda', cara: 'neutro', asa: Math.min(1, sem / 10) }, alt: 'Tu compañero saluda en el mirador', texto: `<h2 class="tit" id="active-profile-label">${esc(p.data.name)}</h2><p class="fuerte corto">${FASE[p.data.goal] || ''}, semana ${sem}<br>${esc(div ? div.label : '')}</p>` })}
+      view.innerHTML = `${ESCENAS.cielo({ alto: 236, semana: sem, tres: { lugar: 'carpa', alto: 290 }, comp: { mov: 'saluda', cara: 'neutro', asa: Math.min(1, sem / 10) }, alt: 'Tu compañero saluda en el mirador', texto: `<h2 class="tit" id="active-profile-label">${esc(p.data.name)}</h2><p class="fuerte corto">${FASE[p.data.goal] || ''}${plan.pausaDeficit ? ' en pausa' : ''}, semana ${sem}<br>${esc(div ? div.label : '')}</p>` })}
       <div class="lienzo"><button class="gran med" id="btn-edit">Editar mis datos</button></div>
       ${hs.anyCondition ? `<p class="nota lienzo">${esc(hs.disclaimer)}</p>` : ''}
       ${avisosDeSalud(plan)}
@@ -417,7 +417,7 @@
   /* DEC-062: un toque al día. Solo en definición, que es donde se usa: para no proponer comer menos a quien no cumplió la dieta. */
   const ayerIso = () => { const d = new Date(todayIso() + 'T12:00:00'); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   function htmlCumplimiento(p, plan) {
-    if (plan.input.goal !== 'cut' || !plan.targets) return '';
+    if (plan.input.goal !== 'cut' || !plan.targets || plan.targets.sinDeficit) return '';
     const c = p.cumplimiento || {}, hoy = todayIso(), ayer = ayerIso();
     const fila = (fecha, titulo) => `<p class="fuerte">${titulo}</p><div class="tres-opciones">${[['si', 'Cumplí'], ['medio', 'Más o menos'], ['no', 'No']].map(([v, l]) => `<button type="button" class="seg" data-cumplio="${v}" data-fecha="${fecha}" aria-pressed="${c[fecha] === v}">${l}</button>`).join('')}</div>`;
     return `<div class="card" id="cumplimiento"><h3>¿Cumpliste la dieta?</h3>${fila(hoy, 'Hoy')}${!c[ayer] && p.createdAt < hoy ? fila(ayer, 'Ayer') : ''}
@@ -434,6 +434,7 @@
   function htmlSenales(p, plan) {
     if (p.data.goal !== 'cut' || !plan.metrics.bodyFat) return '';
     const marcadas = (p.data.health && p.data.health.senales) || [];
+    if (plan.targets.sinDeficit && !marcadas.length) return ''; // no hay déficit que detener
     const visibles = ENGINE.SENALES.filter(s => !s.sexo || s.sexo === p.data.sex), fuertes = visibles.filter(s => s.fuerte).length;
     return `<div class="card plegables"><details id="d-senales" ${ui.senalesAbiertas || marcadas.length ? 'open' : ''}><summary>¿Comes muy poco? Revisa estas señales</summary>
       <p class="help">Marca lo que te pasa desde que haces dieta. Con una de las ${fuertes === 2 ? 'dos' : 'tres'} primeras, o con dos de cualquiera, la app detiene el déficit.</p>
@@ -447,7 +448,7 @@
       const antes = p.data, lista = [...d.querySelectorAll('[data-senal]')].filter(c => c.checked).map(c => c.dataset.senal);
       p.data = Object.assign({}, p.data, { health: Object.assign({}, ENGINE.normalizeProfile(p.data).health, { senales: lista }) });
       AJUSTE_DIETA.alCambiarDatos(p, antes, todayIso()); // DEC-056: si cambian las calorías, la cuenta de pesajes empieza de nuevo
-      const pausa = q => !!q.pausaDeficit, cambio = pausa(planDe(p)) !== pausa(ENGINE.buildPlan(antes, todayIso()));
+      const cambio = !!planDe(p).pausaDeficit !== !!planDe(Object.assign({}, p, { data: antes })).pausaDeficit;
       ui.senalesAbiertas = true; p.updatedAt = todayIso(); save(); const y = window.scrollY; render(); window.scrollTo(0, cambio ? 0 : y);
       if (cambio) toast(planDe(p).pausaDeficit ? 'Déficit detenido' : 'La dieta vuelve a definición');
     });
@@ -493,7 +494,7 @@
         <details id="d-calculo"><summary>Cómo se calculó</summary><ul>
           <li>Gasto en reposo: <b>${n0(m.bmr)} kcal</b> (${m.bmrMethod === 'KATCH' ? 'Katch-McArdle sobre masa magra' : 'Mifflin-St Jeor'}) ${cite(m.bmrMethod)}. ${m.bmrKatch == null ? '' : `Mifflin: ${n0(m.bmrMifflin)} · Katch: ${n0(m.bmrKatch)}.`}</li>
           <li>Gasto total: ${n0(m.bmr)} × ${n2(m.activityFactor)} (${esc(m.activityLabel)}) = <b>${n0(m.tdee)} kcal</b>.</li>
-          <li>${t && t.sinDeficit ? 'Tu gasto ya está en el mínimo de la app, así que no hay déficit.' : p.goal === 'cut' ? `Ritmo de pérdida: ${n2(t.ratePct)} % del peso por semana (${n0(t.rateKg * 1000)} g), un déficit de ${n0(-n.delta)} kcal al día ${cite('HELMS_NUT')}.` : p.goal === 'bulk' ? `Superávit de ${n0(n.delta)} kcal al día${t ? ` para subir cerca de ${n2(t.ratePct)} % del peso por semana` : ''} ${cite('IRAKI')}.` : !t ? 'Comes lo que gastas.' : 'Calorías de mantenimiento. Para ganar músculo y perder grasa a la vez hacen falta proteína alta y subir de peso en tus ejercicios.'}</li>
+          <li>${t && t.sinDeficit ? 'Con estas calorías no hay déficit: están en el mínimo de la app o en tu gasto calculado.' : p.goal === 'cut' ? `Ritmo de pérdida: ${n2(t.ratePct)} % del peso por semana (${n0(t.rateKg * 1000)} g), un déficit de ${n0(-n.delta)} kcal al día ${cite('HELMS_NUT')}.` : p.goal === 'bulk' ? `Superávit de ${n0(n.delta)} kcal al día${t ? ` para subir cerca de ${n2(t.ratePct)} % del peso por semana` : ''} ${cite('IRAKI')}.` : !t ? 'Comes lo que gastas.' : 'Calorías de mantenimiento. Para ganar músculo y perder grasa a la vez hacen falta proteína alta y subir de peso en tus ejercicios.'}</li>
           <li>Proteína: ${esc(n.proteinRule)}.</li></ul>
           <p class="src">Fuentes: ${cite(n.sources)}</p></details>
       </div>`;
@@ -539,7 +540,7 @@
       </div>` : ''}
       <div class="card">
         <h3>Cuánto falta</h3>
-        ${p.goal === 'maintain' ? '<p>Fase de mantenimiento: vuelve a medirte cada 4 semanas.</p>' : t.sinDeficit ? '<p>Tu gasto ya está en el mínimo de calorías de la app, así que no hay déficit ni fecha estimada. Para bajar de peso, consulta a un nutricionista.</p>' : `
+        ${p.goal === 'maintain' ? '<p>Fase de mantenimiento: vuelve a medirte cada 4 semanas.</p>' : t.sinDeficit ? '<p>Con tus calorías de hoy no hay déficit, así que no hay ritmo ni fecha estimada. Si quieres bajar de peso, consulta a un nutricionista.</p>' : `
         <ul>
           <li>Ritmo: ${n2(t.ratePct)} % del peso por semana (${n0(t.rateKg * 1000)} g).</li>
           <li>Duración estimada: <b>${n0(t.weeksNeeded)} semanas</b> → ${fmtDate(t.estimatedDate)}.</li>
@@ -647,13 +648,13 @@
       const num = v => { const x = parseFloat(v); return isFinite(x) && x > 0 ? x : null; };
       const entry = { date: d.date, weightKg: num(d.weightKg), bodyFatPct: num(d.bodyFatPct), waistCm: num(d.waistCm), neckCm: num(d.neckCm), hipCm: num(d.hipCm), notes: (d.notes || '').trim() };
       if (!entry.weightKg) { toast('Indica el peso'); return; }
-      p.log = p.log || []; p.log.push(entry); p.updatedAt = todayIso(); save(); toast('Medición guardada'); renderProgress();
+      const logAntes = (p.log || []).slice(); p.log = logAntes.concat(entry); AJUSTE_DIETA.alCambiarDatos(p, p.data, todayIso(), logAntes); p.updatedAt = todayIso(); save(); toast('Medición guardada'); renderProgress();
     };
     view.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
       const target = log[Number(b.dataset.del)];
       // DEC-041: borrar una medición no se puede deshacer, así que se confirma.
       if (!(await confirmModal(`¿Borrar la medición del ${fmtDate(target.date)}? No se puede deshacer.`, { confirmLabel: 'Borrar', cancelLabel: 'Cancelar' }))) return;
-      p.log = p.log.filter(x => x !== target); save(); renderProgress();
+      const logAntes = p.log; p.log = p.log.filter(x => x !== target); AJUSTE_DIETA.alCambiarDatos(p, p.data, todayIso(), logAntes); save(); renderProgress();
     });
     // Fuerza por variante y sesiones registradas: los pinta core-v2/pantallas/progreso.js.
     montarNucleo('progreso', null, $('#progreso-variante'));
@@ -674,7 +675,7 @@
 
   function rateLabel(plan) {
     if (!plan.targets) return ''; // DEC-061: sin metas de peso
-    if (plan.targets.sinDeficit) return 'Sin déficit: tu gasto ya está en el mínimo de la app.';
+    if (plan.targets.sinDeficit) return 'Con tus calorías de hoy no hay déficit.';
     if (plan.input.goal === 'maintain') return 'Mantenimiento: sin ritmo de cambio de peso proyectado.';
     const sign = plan.input.goal === 'cut' ? '−' : '+';
     return `Ritmo previsto: ${sign}${n2(Math.abs(plan.targets.rateKg))} kg/semana · objetivo ${n1(plan.targets.targetWeight)} kg.`;

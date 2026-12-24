@@ -45,11 +45,21 @@ const { abrir, perfil, leer } = require('./e2e-comun.js');
   // «Borrar datos de salud» también borra las señales.
   await ir('profiles'); await page.click('#btn-edit'); await page.click('#btn-clear-health'); await page.click('#modal-confirm'); await page.waitForSelector('#btn-clear-health', { state: 'detached' });
   assert.ok(!(((await guardado()).data.health.senales) || []).length);
+  // Con el déficit en pausa, borrar la salud lo devuelve y la cuenta de pesajes empieza de nuevo: no propone bajar con pesajes de la pausa.
+  await ir('diet'); if (await page.locator('#d-senales').getAttribute('open') === null) await page.click('#d-senales summary');
+  await page.check('[data-senal=mareo]'); await page.waitForFunction(() => /detuvo el déficit/.test(document.querySelector('#view').textContent));
+  await page.evaluate(d => { const k = window.__CLAVE, s = JSON.parse(localStorage.getItem(k)); s.profiles[0].ajusteDieta = { kcal: 0, desde: d }; localStorage.setItem(k, JSON.stringify(s)); }, fecha(50)); await page.reload({ waitUntil: 'networkidle' });
+  await ir('profiles'); assert.match(await texto(), /Definición en pausa/); await page.click('#btn-edit'); await page.click('#btn-clear-health'); await page.click('#modal-confirm'); await page.waitForSelector('#btn-clear-health', { state: 'detached' });
+  assert.equal((await guardado()).ajusteDieta.desde, fecha(0)); await ir('diet'); assert.doesNotMatch(await page.textContent('#ajuste-dieta'), /Propuesta/);
 
   // Bajo peso: come lo que gasta, sin una meta más baja.
   await ir('profiles'); if (await page.locator('#d-perfiles').getAttribute('open') === null) await page.click('#d-perfiles summary');
   await page.click('.profile-item[data-id=p2] [data-act=open]'); await ir('diet');
   assert.match(await texto(), /Tu peso es bajo para tu estatura/); assert.match(await texto(), /lo mismo que gastas/); assert.equal(await page.locator('#cumplimiento').count(), 0); await foto(page, 'bajo-peso');
+  // Llegar al bajo peso con un pesaje, sin tocar el perfil, también detiene el déficit.
+  await page.evaluate(() => { const k = window.__CLAVE, s = JSON.parse(localStorage.getItem(k)); s.profiles[1].data.weightKg = 55; s.profiles[1].log = []; localStorage.setItem(k, JSON.stringify(s)); }); await page.reload({ waitUntil: 'networkidle' });
+  await ir('diet'); assert.match(await texto(), /menos de lo que gastas/); assert.doesNotMatch(await texto(), /bajo para tu estatura/);
+  await ir('progress'); await page.fill('#log-peso', '52'); await page.click('#log-form button[type=submit]'); await ir('diet'); assert.match(await texto(), /bajo para tu estatura/);
   assert.deepEqual(errores, [], errores.join('\n'));
   await cerrar();
   console.log('e2e reglas de la dieta sobre la app real: OK');
