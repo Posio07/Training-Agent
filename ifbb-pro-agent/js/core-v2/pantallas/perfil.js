@@ -110,7 +110,7 @@
           <select name="daysPerWeek">${Array.from({ length: DIAS_MAX - DIAS_MIN + 1 }, (_, i) => DIAS_MIN + i).map(n => `<option value="${n}" ${Number(d.daysPerWeek) === n ? 'selected' : ''}>${n} días</option>`).join('')}</select>
           <p class="help">Orientación según tu experiencia: principiante ${rangoDias('novice')}, intermedio ${rangoDias('intermediate')} y avanzado ${rangoDias('advanced')} días. Tú decides: con menos días, sesiones más completas. Con 2, deja al menos un día de descanso entre ellos.</p>
           <label>Grupos musculares rezagados (opcional)</label>
-          <p class="help">Reciben un 25 % más de series que el resto, por encima incluso del recorte que les tocaría por tu división.</p>
+          <p class="help">Llevan siempre las series completas de tu nivel, aunque tu división los reduzca o sean un grupo chico. A los que ya las llevan no les suma nada: los estudios no muestran una ventaja clara en ponerles un extra.</p>
           <div class="check-grid">${Object.entries(K.MUSCLE_LABELS).map(([id, label]) => `<label class="check"><input type="checkbox" name="laggingMuscles" value="${id}" ${(d.laggingMuscles || []).includes(id) ? 'checked' : ''}> ${esc(label)}</label>`).join('')}</div>
         </fieldset>
         <fieldset>
@@ -153,7 +153,7 @@
           <label class="check"><input type="checkbox" name="healthGoal" ${d.healthGoal ? 'checked' : ''}> Priorizar salud/funcional sobre estética</label>
           <p class="help">Suma sentadilla búlgara, step-up con carga y paseo del granjero en los días que entrenan cuádriceps.</p>
           <label class="check"><input type="checkbox" name="barbellRow" ${d.barbellRow ? 'checked' : ''}> Incluir remo con barra</label>
-          <p class="help">Por defecto el remo del plan es con apoyo de pecho, que carga menos la espalda baja. No hay estudios que muestren más hipertrofia de espalda con el remo con barra. Si lo incluyes, el plan puede avisarte cuando junte dos ejercicios de mucha demanda lumbar en un día.</p>
+          <p class="help">Por defecto el remo del plan es con apoyo de pecho, que carga menos la espalda baja. No hay estudios que muestren más hipertrofia de espalda con el remo con barra.</p>
         </fieldset>
         <fieldset>
           <legend>Dieta</legend>

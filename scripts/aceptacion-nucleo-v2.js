@@ -38,7 +38,6 @@ function barrido(perfiles, opciones) {
 
 const tipoDe = (f, i) => REP.TIPOS[f.claves[i]];
 const variante = id => CAT.variantePorId(id);
-const a2Permitido = f => !!f.p.barbellRow; // A2: con el remo con barra elegido el aviso es la salida (no la restricción)
 
 /* ---------- Criterios ---------- */
 function evaluar(filas, ctx) {
@@ -89,11 +88,11 @@ function evaluar(filas, ctx) {
     })));
     crit(4, 'La rutina corta cabe en el tiempo fijado, con los patrones obligatorios primero; si no caben todos, el aviso lo dice', v, { sobre: `${n} rutinas cortas (${minutos.join(', ')} min por cada sesión), ${conAviso} con aviso de patrones que no caben. Mide que todo patrón obligatorio del tipo esté o esté avisado: que los obligatorios entren primero es la estructura del reparto (paso 3), que aquí no se puede observar desde la salida` });
   }
-  // 5. Ninguna sesión por defecto tiene dos ejercicios de lumbar alta.
+  // 5. Ninguna sesión junta sentadilla y bisagra (A3; el tope de lumbar alta salió con DEC-071).
   {
     const v = [];
-    filas.forEach(f => f.pl.sesiones.forEach(s => { const n = s.ejercicios.filter(e => (CAT.perfilArticularDe(e.varianteId).lumbar || {}).nivel === 'alta').length; if (n > REG.valor('MAX_LUMBAR_ALTA_POR_SESION') && !a2Permitido(f)) v.push(`${nombrePlan(f)} · ${s.nombre}: ${n} de lumbar alta`); }));
-    crit(5, 'Ninguna sesión por defecto tiene dos ejercicios de lumbar alta', v);
+    filas.forEach(f => f.pl.sesiones.forEach(s => { const ps = s.ejercicios.map(e => e.patron); if (ps.includes('sentadilla') && ps.includes('bisagra')) v.push(`${nombrePlan(f)} · ${s.nombre}`); }));
+    crit(5, 'Ninguna sesión junta sentadilla y bisagra de cadera', v);
   }
   // 6. Ningún músculo supera 11 series fraccionadas por sesión (DEC-025), o queda sin cubrir con el aviso único.
   {
@@ -215,13 +214,12 @@ function evaluar(filas, ctx) {
   }
   // 14. No queda ningún número fuera del registro ni código muerto: lo calcula `revisarCodigo` (lectura del código), no el barrido.
   out.push(Object.assign({ id: 14, titulo: 'No queda ningún número fuera del registro ni código muerto' }, c.codigo || { estado: 'informe', resumen: 'no evaluado', detalle: [] }));
-  // 15. El caso del 5 nov no reproduce el día de sentadilla y peso muerto rumano juntos (A3).
+  // 15. El caso del 5 nov no reproduce el día de sentadilla y peso muerto rumano juntos (A3). El barrido completo lo mira el criterio 5.
   {
-    const v = []; let n = 0;
-    filas.forEach(f => f.pl.sesiones.forEach(s => { n++; const pats = s.ejercicios.map(e => e.patron); if (pats.includes('sentadilla') && pats.includes('bisagra')) v.push(`${nombrePlan(f)} · ${s.nombre}: sentadilla y bisagra juntas`); }));
+    const v = [];
     const emanuel = c.casoCincoNov;
     if (emanuel) emanuel.pl.sesiones.forEach(s => { const ids = s.ejercicios.map(e => e.varianteId); if (ids.some(i => /squat/.test(i)) && ids.includes('hamstrings.rdl')) v.push(`caso del 5 nov · ${s.nombre}: sentadilla y peso muerto rumano juntos`); });
-    crit(15, 'El caso del 5 nov no reproduce el día de sentadilla y peso muerto rumano juntos', v, { sobre: `${n} sesiones del barrido${emanuel ? ' y el perfil de Emanuel (pierna, definición, 4 días)' : ''}` });
+    crit(15, 'El caso del 5 nov no reproduce el día de sentadilla y peso muerto rumano juntos', v, { sobre: emanuel ? 'el perfil de Emanuel (pierna, definición, 4 días)' : 'sin el caso' });
   }
   return out;
 }

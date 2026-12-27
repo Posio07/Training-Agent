@@ -7,7 +7,7 @@ const R = require('../js/core-v2/registro.js');
 const REP = require('../js/core-v2/reparto.js');
 const DECS = new Set(fs.readdirSync(path.join(__dirname, '..', '..', 'docs', 'decisions')).map(f => (f.match(/^(DEC-\d+)\.md$/) || [])[1]).filter(Boolean));
 
-test('DEC-043: solo sube a M la regla cuyo valor fija NSCA; las demás siguen en E4 y los cinco criterios propios lo dicen', () => {
+test('DEC-043: solo sube a M la regla cuyo valor fija NSCA; las demás siguen en E4 y el criterio propio que queda lo dice', () => {
   const manual = ['CARDIO_INTENSIDAD_PORCENTAJE_FCMAX', 'CARDIO_SESIONES', 'DESCANSO_AISLAMIENTO_S', 'DESCANSO_MULTIARTICULAR_S', 'DESCANSO_TOP_SET_S', 'DESCARGA_DURACION_SEMANAS', 'DIAS_RECOMENDADOS_POR_NIVEL',
     'INTENSIDAD_PORCENTAJE_1RM', 'INTENSIDAD_REPETICIONES_PRINCIPAL', 'MAX_SERIES_POR_EJERCICIO', 'ORDEN_POR_DEMANDA', 'PROGRESION_CARGA', 'PROGRESION_REPETICIONES_EXTRA',
     'PROGRESION_SESIONES_SEGUIDAS', 'SERIES_MIN_PATRON_PRINCIPAL', 'TOP_SET_PORCENTAJE_1RM', 'TOP_SET_REPETICIONES', 'TOP_SET_RIR'];
@@ -15,7 +15,7 @@ test('DEC-043: solo sube a M la regla cuyo valor fija NSCA; las demás siguen en
   // Fuentes que no alcanzan para subir de nivel (revisión narrativa, un solo ensayo, supuesto de los autores o lectura de la app).
   ['NECESIDAD_SEMANAL_POR_NIVEL', 'DESCARGA_REDUCCION_VOLUMEN_PORCENTAJE', 'DESCARGA_INTERVALO_SEMANAS', 'INTENSIDAD_RIR', 'INTENSIDAD_REPETICIONES_ASISTENCIA', 'TOPE_SEMANAL_SERIES', 'TOP_SET_DIAS_POR_PATRON', 'CARDIO_INTENSIDAD_PRUDENTE_PORCENTAJE_FCMAX', 'FACTOR_PISO_MANTENIMIENTO', 'PESO_SERIE_INDIRECTA', 'UMBRAL_DOLOR_BANDERA', 'SUB_PATRONES_POR_MUSCULO']
     .forEach(id => assert.equal(R.regla(id).nivel, 'E4', id));
-  ['MAX_LUMBAR_ALTA_POR_SESION', 'MAX_SERIES_LUMBAR_MEDIA_POR_SESION', 'FACTOR_NECESIDAD_ENFASIS', 'FACTOR_NECESIDAD_GRUPO_CHICO', 'EXCLUSIONES_POR_LESION']
+  ['EXCLUSIONES_POR_LESION'] // DEC-071 quitó los otros cuatro
     .forEach(id => { assert.equal(R.regla(id).nivel, 'E4', id); assert.match(R.regla(id).fuente, /^criterio propio de la app/, id); });
 });
 
@@ -38,7 +38,7 @@ test('DEC-045: el mínimo por ejercicio es E1 con el ACSM; la descarga cita sus 
 
 test('DEC-043: ajustes y cálculos están fuera de las reglas y sin nivel; las 12 reglas quitadas ya no existen', () => {
   const clases = {
-    ajuste: ['ENFASIS_POR_DIVISION', 'MAX_EJERCICIOS_PRIORITARIOS', 'TIEMPO_DISPONIBLE_POR_DEFECTO_MIN'],
+    ajuste: ['MAX_EJERCICIOS_PRIORITARIOS', 'REDUCIDOS_POR_DIVISION', 'TIEMPO_DISPONIBLE_POR_DEFECTO_MIN'],
     calculo: ['DIAS_SEMANA', 'DIVISOR_1RM_EPLEY', 'FACTOR_UNILATERAL', 'ORDEN_EVIDENCIA', 'PESO_SIN_RELACION', 'SEGUNDOS_EJECUCION_SERIE'],
   };
   Object.entries(clases).forEach(([clase, ids]) => assert.deepEqual(R.PARAMETROS.filter(x => x.clase === clase).map(x => x.id).sort(), ids));
@@ -55,8 +55,10 @@ test('DEC-043: ajustes y cálculos están fuera de las reglas y sin nivel; las 1
     // DEC-048 a DEC-051
     'BACKOFF_REDUCCION_PORCENTAJE', 'PROGRESION_DOBLE', 'PROGRESION_CARGA_TREN_INFERIOR', 'DESCARGA_CAIDAS_DE_RENDIMIENTO_SESIONES', 'SEPARACION_SENTADILLA_BISAGRA',
     'MAX_DIAS_GRUPO_CHICO', 'TOP_SET_SOLO_EN_DEFINICION', 'UMBRAL_CUOTA_SUB_PATRON', 'CARDIO_SALUD_MINUTOS', 'CARDIO_DEFINICION_SESIONES', 'CARDIO_MANTENIMIENTO_SESIONES',
-    'DIAS_POR_SEMANA_POR_DEFECTO'].forEach(id => assert.throws(() => R.regla(id), /inexistente/, id));
-  assert.equal(R.REGLAS.length, 53); // DEC-057 agrega una; 65 tras DEC-047; DEC-048 a DEC-051 quitan 25 y agregan 12
+    'DIAS_POR_SEMANA_POR_DEFECTO',
+    // DEC-071
+    'MAX_LUMBAR_ALTA_POR_SESION', 'MAX_SERIES_LUMBAR_MEDIA_POR_SESION', 'FACTOR_NECESIDAD_DEFINICION', 'FACTOR_NECESIDAD_ENFASIS', 'FACTOR_NECESIDAD_GRUPO_CHICO'].forEach(id => assert.throws(() => R.regla(id), /inexistente/, id));
+  assert.equal(R.REGLAS.length, 48); // DEC-071 quita cinco; DEC-057 agrega una; 65 tras DEC-047; DEC-048 a DEC-051 quitan 25 y agregan 12
 });
 
 test('DEC-043: el mínimo de grupo chico y el énfasis reducido salen del factor de mantenimiento; el paseo del granjero, del mínimo por ejercicio', () => {

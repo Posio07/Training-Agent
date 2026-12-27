@@ -117,7 +117,6 @@
     (a.seguridad || []).forEach(x => out.push(`${nombre(x.varianteId)}: no entra en el plan (lesión declarada o variante no habilitada). La seguridad gana sobre la preferencia.`));
     (a.prioritariosSinLugar || []).forEach(id => out.push(`${nombre(id)}: ningún día de este split incluye su patrón, así que no pudo entrar como prioritario.`));
     (a.funcionalesSinLugar || []).forEach(x => out.push(`${x.sesion}: ${nombre(x.varianteId)} no entra (${x.motivo}).`));
-    (a.a2 || []).forEach(x => out.push(`${x.sesion}: ${x.motivo}.`));
     return out.concat(EXCLUSIONES.avisos(plan, datos)); // DEC-070
   }
 
@@ -147,7 +146,7 @@
     const siguiente = ctx.siguiente || 0, elegido = plan.sesiones[ctx.elegido] ? ctx.elegido : siguiente;
     // DEC-058: la semana del calendario, para marcar los días hechos. `ctx.semana` la calcula quien monta (CIERRE.semana); sin ella, nada hecho.
     const semana = ctx.semana || CIERRE.semana([], plan.sesiones.map(x => x.nombre), '2026-01-05'), enDescarga = !!ctx.avisoDescarga && ctx.avisoDescarga.tipo === 'en-descarga';
-    const filasSemana = Object.keys(plan.semanal).map(m => `<tr><td>${esc(K.MUSCLE_LABELS[m] || m)}${plan.semanal[m].rezagado ? ' <span class="cite" title="Grupo rezagado: +25 % de series">rezagado</span>' : ''}</td><td class="num">${n1(plan.semanal[m].cubierto)}</td><td class="num">${n1(plan.semanal[m].objetivo)}</td></tr>`).join('');
+    const filasSemana = Object.keys(plan.semanal).map(m => `<tr><td>${esc(K.MUSCLE_LABELS[m] || m)}${plan.semanal[m].rezagado ? ' <span class="cite" title="Grupo rezagado: lleva las series completas de tu nivel">rezagado</span>' : ''}</td><td class="num">${n1(plan.semanal[m].cubierto)}</td><td class="num">${n1(plan.semanal[m].objetivo)}</td></tr>`).join('');
     const avisos = avisosDelPlan(plan, datos);
     // DEC-046: ejercicios del plan guardado que hoy se evitan por lesión. Se pregunta si regenerar; con "Ahora no" queda el aviso de versión.
     const cambios = plan.sesiones.map(s => SESION.sustituirExcluidos(s, datos, ctx.workouts || []).cambios);

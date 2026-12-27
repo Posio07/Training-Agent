@@ -6,7 +6,7 @@ const PLAN = require('../js/core-v2/plan.js');
 
 (async () => {
   const PRENSA = 'quads.leg_press';
-  const per = C.perfil('yo', { daysPerWeek: 5, division: 'physique_m', laggingMuscles: ['quads', 'hamstrings', 'glutes'], tiempoDisponibleMin: 75 });
+  const per = C.perfil('yo', { daysPerWeek: 3, division: 'physique_m', laggingMuscles: ['quads', 'hamstrings', 'glutes'], tiempoDisponibleMin: 75 });
   per.planGuardado = PLAN.crearPlan(per.data, { id: 'v' });
   const dia = per.planGuardado.plan.sesiones.findIndex(s => s.ejercicios.some(e => e.varianteId === PRENSA));
   assert.ok(dia >= 0, 'el plan de partida trae la prensa');

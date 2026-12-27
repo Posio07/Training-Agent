@@ -16,7 +16,7 @@ const SS = require('../js/sessionStore.js');
 const { profiles } = require('../../scripts/perfiles-barrido.js');
 
 const PRENSA = 'quads.leg_press', RUMANO = 'hamstrings.rdl', DIAS = [2, 3, 4, 5, 6];
-const datos = { sex: 'M', age: 30, level: 'intermediate', daysPerWeek: 5, division: 'physique_m', goal: 'cut', laggingMuscles: ['quads', 'hamstrings', 'glutes'], tiempoDisponibleMin: 75 };
+const datos = { sex: 'M', age: 30, level: 'intermediate', daysPerWeek: 3, division: 'physique_m', goal: 'cut', laggingMuscles: ['quads', 'hamstrings', 'glutes'], tiempoDisponibleMin: 75 }; // 3 días: el plan trae la prensa
 const con = (excluidos, o) => Object.assign({}, datos, { excluidos }, o);
 const plan = d => PLAN.crearPlan(d, { id: 'x', ahora: '2026-12-27' });
 const ids = p => p.sesiones.flatMap(s => s.ejercicios.map(e => e.varianteId));
@@ -28,7 +28,7 @@ test('lo excluido nunca entra al plan ni a la rutina corta, con y sin lesión, d
     const d = Object.assign({}, p, { daysPerWeek, injuryZones, excluidos: [PRENSA, RUMANO] });
     assert.ok(!ids(REPARTO.generarPlan(d)).some(id => d.excluidos.includes(id)));
   }
-  for (let i = 0; i < 5; i++) assert.ok(!SESION.sesionConTiempo(con([PRENSA, RUMANO]), i, 30).ejercicios.some(e => [PRENSA, RUMANO].includes(e.varianteId)));
+  for (let i = 0; i < datos.daysPerWeek; i++) assert.ok(!SESION.sesionConTiempo(con([PRENSA, RUMANO]), i, 30).ejercicios.some(e => [PRENSA, RUMANO].includes(e.varianteId)));
 });
 
 test('sin exclusiones el plan es idéntico: lista vacía, sin campo o con ids que no existen', () => {
@@ -173,7 +173,7 @@ test('sesión en curso: lo excluido sin series se omite; con series registradas 
 });
 
 test('los grupos mayores se miden también en series directas (DEC-014): las fraccionadas alcanzan y aun así se rechaza', () => {
-  const d = { sex: 'M', level: 'novice', daysPerWeek: 2, division: 'physique_m', goal: 'cut', laggingMuscles: [], excluidos: ['quads.squat_back', 'quads.squat_hack'] };
+  const d = { sex: 'M', level: 'novice', daysPerWeek: 3, division: 'general_m', goal: 'cut', laggingMuscles: [], excluidos: ['shoulders.lateral_raise_db', 'shoulders.lateral_raise_cable'] };
   const hombros = REPARTO.generarPlan(d).semanal.shoulders;
   assert.ok(hombros.cubierto >= hombros.piso && hombros.directas < hombros.piso, 'el caso separa las dos cuentas');
   const r = EXC.revisar(d);
