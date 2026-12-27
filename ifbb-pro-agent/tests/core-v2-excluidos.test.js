@@ -70,7 +70,7 @@ test('sesión en curso: sin series se cambia; con series registradas queda y se 
   SS.markDone(b.rec, b.j, 0, { weight: 60, reps: 5 }, 2);
   PANTALLA.corregirSesionEnCurso(b.rec, b.p);
   assert.equal(b.rec.exercises[b.j].exerciseId, BANCA);
-  assert.match(b.rec.exercises[b.j].avisoLesion, /Ya registraste series/);
+  assert.match(b.rec.exercises[b.j].avisoEvitado, /Ya registraste series/);
   const c = enCurso('lower_back', 'quads.squat_back');
   PANTALLA.corregirSesionEnCurso(c.rec, c.p);
   assert.equal(c.rec.exercises[c.j].sets.length, 0);

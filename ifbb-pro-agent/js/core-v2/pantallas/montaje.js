@@ -14,9 +14,9 @@
  * (síntomas, o condición más sedentarismo, sin autorización médica; o lesiones sin autorización profesional), el plan no se muestra y se llama a
  * esta función. El almacenamiento lo pone quien monta. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../knowledge.js'), require('../../engine.js'), require('../plan.js'), require('../almacen.js'), require('../aviso.js'), require('./perfil.js'), require('./entreno.js'), require('./progreso.js'), require('./comun.js'), require('./sesion.js'), require('../descarga.js'), require('../cierre.js'), require('../../cumbre/escenas.js'));
-  else root.CORE_V2_MONTAJE = factory(root.KNOWLEDGE, root.ENGINE, root.CORE_V2_PLAN, root.CORE_V2_ALMACEN, root.CORE_V2_AVISO, root.CORE_V2_PERFIL, root.CORE_V2_ENTRENO, root.CORE_V2_PROGRESO, root.CORE_V2_COMUN, root.CORE_V2_SESION_PANTALLA, root.CORE_V2_DESCARGA, root.CORE_V2_CIERRE, root.CUMBRE_ESCENAS);
-})(typeof self !== 'undefined' ? self : this, function (K, ENGINE, PLAN, ALMACEN, AVISO, PERFIL, ENTRENO, PROGRESO, COMUN, SESION_PANTALLA, DESCARGA, CIERRE, ESCENAS) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../knowledge.js'), require('../../engine.js'), require('../plan.js'), require('../almacen.js'), require('../aviso.js'), require('./perfil.js'), require('./entreno.js'), require('./progreso.js'), require('./comun.js'), require('./sesion.js'), require('../descarga.js'), require('../cierre.js'), require('../../cumbre/escenas.js'), require('../exclusiones.js'));
+  else root.CORE_V2_MONTAJE = factory(root.KNOWLEDGE, root.ENGINE, root.CORE_V2_PLAN, root.CORE_V2_ALMACEN, root.CORE_V2_AVISO, root.CORE_V2_PERFIL, root.CORE_V2_ENTRENO, root.CORE_V2_PROGRESO, root.CORE_V2_COMUN, root.CORE_V2_SESION_PANTALLA, root.CORE_V2_DESCARGA, root.CORE_V2_CIERRE, root.CUMBRE_ESCENAS, root.CORE_V2_EXCLUSIONES);
+})(typeof self !== 'undefined' ? self : this, function (K, ENGINE, PLAN, ALMACEN, AVISO, PERFIL, ENTRENO, PROGRESO, COMUN, SESION_PANTALLA, DESCARGA, CIERRE, ESCENAS, EXCLUSIONES) {
   'use strict';
   const { esc } = COMUN;
 
@@ -119,8 +119,8 @@
       const reanudar = q('#btn-reanudar'); if (reanudar) reanudar.onclick = () => ctx.alReanudar(); // DEC-042
       const regenerar = () => { p.planGuardado = PLAN.regenerar(p.data, { id: ctx.id(), ahora: ctx.ahora() }); p.updatedAt = ctx.ahora(); guardar(); ctx.aviso('Plan regenerado'); renderPlan(); };
       raiz.querySelectorAll('[data-regenerar], [data-aplicar-version]').forEach(b => b.onclick = regenerar);
-      // DEC-046: "Ahora no" calla la pregunta hasta la próxima versión del generador; "Entendido" cierra el aviso del cambio por lesión.
-      raiz.querySelectorAll('[data-ahora-no]').forEach(b => b.onclick = () => { p.planGuardado.ahoraNo = PLAN.VERSION_MOTOR; guardar(); renderPlan(); });
+      // DEC-046: "Ahora no" calla la pregunta hasta la próxima versión del generador (y la de los excluidos, hasta que cambie la lista, DEC-070); "Entendido" cierra el aviso del cambio por lesión.
+      raiz.querySelectorAll('[data-ahora-no]').forEach(b => b.onclick = () => { p.planGuardado.ahoraNo = PLAN.VERSION_MOTOR; p.planGuardado.ahoraNoExcluidos = PLAN.claveExcluidos(p.data); guardar(); renderPlan(); });
       raiz.querySelectorAll('[data-entendido]').forEach(b => b.onclick = () => { delete p.planGuardado.cambioPorLesion; guardar(); renderPlan(); });
       // DEC-057: descarga. Los botones solo anotan la fecha; el plan no cambia.
       raiz.querySelectorAll('[data-descarga]').forEach(b => b.onclick = () => {
@@ -131,6 +131,9 @@
         const aviso = AVISO.avisoPendiente(AVISO.construirAviso(p.planGuardado.plan), p.data, p.planGuardado);
         const salida = aviso.salidas.find(s => s.id === b.dataset.salida);
         const r = AVISO.aplicarSalida(salida, p.data, p.planGuardado, { ahora: ctx.ahora() });
+        // DEC-070: con otros días o minutos, lo que excluyó puede dejar un músculo bajo su mínimo: no se aplica y se dice por qué.
+        const noAcepta = r.perfil === p.data ? [] : EXCLUSIONES.errores(r.perfil);
+        if (noAcepta.length) { ctx.aviso(noAcepta.join(' ')); return; }
         p.data = r.perfil; p.planGuardado = r.planGuardado;
         // "Más tiempo" y "más días" cambian el perfil: el plan se regenera (y la aceptación, que caduca, se vuelve a pedir si hace falta).
         if (PLAN.estadoDelPlan(p.planGuardado, p.data).regenerar) p.planGuardado = PLAN.regenerar(p.data, { id: ctx.id(), ahora: ctx.ahora() });
