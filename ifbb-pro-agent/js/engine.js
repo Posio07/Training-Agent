@@ -593,11 +593,11 @@
 
   // Copia del perfil lista para exportar: sin `health` (tamizaje, diabetes,
   // lesiones y fechas de autorización por zona), sin `painFlags` y sin el
-  // dolor registrado en cada serie (`workouts[].pain`). Tampoco lleva `ajusteDieta` (DEC-056), `descarga` (DEC-057), `cumplimiento` (DEC-062), `platos` (DEC-063) ni `planGuardado` (core-v2): el plan trae las lesiones declaradas
+  // dolor registrado en cada serie (`workouts[].pain`). Tampoco lleva `ajusteDieta` (DEC-056), `descarga` (DEC-057), `cumplimiento` (DEC-062), `platos` (DEC-063), `diario` (DEC-072) ni `planGuardado` (core-v2): el plan trae las lesiones declaradas
   // (`perfil.zonas`), que son salud; al importar se regenera. No muta el original.
   function exportProfile(profile) {
     const out = {};
-    Object.keys(profile).forEach(k => { if (k !== 'painFlags' && k !== 'planGuardado' && k !== 'ajusteDieta' && k !== 'cumplimiento' && k !== 'platos' && k !== 'descarga') out[k] = profile[k]; });
+    Object.keys(profile).forEach(k => { if (k !== 'painFlags' && k !== 'planGuardado' && k !== 'ajusteDieta' && k !== 'cumplimiento' && k !== 'platos' && k !== 'diario' && k !== 'descarga') out[k] = profile[k]; });
     out.data = stripHealthFields(profile.data || {});
     delete out.data.excluidos; // DEC-070: hay listas que la app solo acepta con una lesión declarada, así que exportarlas la delataría (DEC-009).
     if (Array.isArray(profile.workouts)) out.workouts = profile.workouts.map(w => { const c = Object.assign({}, w); delete c.pain; return c; });

@@ -109,7 +109,7 @@ test('las comidas guardadas se leen al abrir la app, sin lo que no se entiende',
 test('DEC-009: alergias y comidas no salen en el export, cuentan como datos de salud y editar el perfil las conserva', () => {
   const base = { name: 'A', sex: 'M', age: 30, heightCm: 178, weightKg: 80, bodyFatPct: 18, activity: 'moderate', level: 'intermediate', daysPerWeek: '4', division: 'general_m', goal: 'cut', diabetesType: 'none' };
   const data = Object.assign(E.normalizeProfile(base), {}); data.health = Object.assign({}, data.health, { alergias: con('mani') });
-  const txt = JSON.stringify(E.exportProfile({ id: 'x', data, platos: [[{ id: 'huevo', g: 50 }]] })); assert.doesNotMatch(txt, /alergias|mani|platos|huevo/);
+  const txt = JSON.stringify(E.exportProfile({ id: 'x', data, platos: [[{ id: 'huevo', g: 50 }]], diario: { '2026-12-27': [[{ id: 'huevo', g: 50 }]] } })); assert.doesNotMatch(txt, /alergias|mani|platos|diario|huevo/);
   assert.equal(E.healthHasContent(data.health), true); assert.equal(E.healthHasContent(Object.assign({}, data.health, { alergias: nada })), false);
   assert.deepEqual(leerPerfil(base, data).datos.health.alergias.marcadas, ['mani']);
 });

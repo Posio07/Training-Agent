@@ -295,7 +295,12 @@
     PANTALLA_COMIDAS.wire(view, p, plan, ctxComidas(p)); $('#d-alergias').ontoggle = e => { if (e.target.id === 'd-alergias') ui.alergiasAbiertas = e.target.open; };
   }
   // Guardar repinta la pestaña sin moverla de sitio ni perder el foco.
-  const ctxComidas = p => ({ esc, n0, cite, aviso: toast, confirmar: confirmModal, guardar: () => { p.updatedAt = todayIso(); save(); const y = window.scrollY, t = $('#d-tolerados'), abierto = t && t.open, f = document.activeElement, dato = f && [...f.attributes].find(a => a.name.startsWith('data-')); render(); if (abierto && $('#d-tolerados')) $('#d-tolerados').open = true; const v = dato && view.querySelector(`[${dato.name}="${dato.value}"]`); if (v && !document.querySelector('.velo-hoja')) v.focus({ preventScroll: true }); window.scrollTo(0, y); } });
+  // DEC-072: el día que se está viendo. Al cambiar la fecha del teléfono vuelve a hoy, para no anotar en el día equivocado con la app abierta de ayer.
+  let diaComidas = {};
+  const verComidas = p => { const hoy = todayIso(); if (diaComidas.hoy !== hoy || diaComidas.perfil !== p.id) diaComidas = { hoy, perfil: p.id, dia: hoy }; return diaComidas; };
+  const repintar = () => { const y = window.scrollY; render(); window.scrollTo(0, y); };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && ui.tab === 'diet' && diaComidas.hoy && diaComidas.hoy !== todayIso() && !document.querySelector('.velo-hoja, .modal-overlay')) repintar(); });
+  const ctxComidas = p => ({ dia: verComidas(p).dia, hoy: verComidas(p).hoy, diasAbiertos: diaComidas.abiertos, alAbrirDias: si => { diaComidas.abiertos = si; }, verDia: dia => { diaComidas.dia = dia; repintar(); }, esc, n0, cite, aviso: toast, confirmar: confirmModal, guardar: () => { p.updatedAt = todayIso(); save(); const y = window.scrollY, t = $('#d-tolerados'), abierto = t && t.open, f = document.activeElement, dato = f && [...f.attributes].find(a => a.name.startsWith('data-')); render(); if (abierto && $('#d-tolerados')) $('#d-tolerados').open = true; const v = dato && view.querySelector(`[${dato.name}="${dato.value}"]`); if (v && !document.querySelector('.velo-hoja')) v.focus({ preventScroll: true }); window.scrollTo(0, y); } });
 
   /* ---------- Montaje del núcleo nuevo ----------
    * Perfil, entreno y progreso por variante los pinta core-v2/pantallas/montaje.js.

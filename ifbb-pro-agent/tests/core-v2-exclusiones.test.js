@@ -188,3 +188,9 @@ test('la exportación no lleva la lista: con una lesión se aceptan exclusiones 
   assert.doesNotMatch(JSON.stringify(ENGINE.exportProfile(p)), /excluidos|leg_press/);
   assert.equal(p.data.excluidos.length, 4, 'el perfil no se toca');
 });
+
+test('Entreno muestra el movimiento que se pierde al excluir el rumano (sin él no queda bisagra)', () => {
+  const d = con([RUMANO]), html = ENTRENO.htmlEntreno({ datos: d, guardado: plan(d), workouts: [] });
+  EXC.avisos(plan(d).plan, d).forEach(a => assert.ok(html.includes(a), a));
+  assert.ok(EXC.avisos(plan(d).plan, d).some(a => /bisagra/.test(a)));
+});

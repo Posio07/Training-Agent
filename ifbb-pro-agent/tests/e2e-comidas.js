@@ -8,12 +8,13 @@ const { abrir, perfil, leer } = require('./e2e-comun.js');
   const menor = perfil('p2', { name: 'Menor', age: 16 });
   const { page, errores, cerrar } = await abrir({ seed: { profiles: [perfil('p1', { name: 'Prueba' }), menor], activeId: 'p1' } });
   const ir = async t => { await page.click(`[data-tab=${t}]`); await page.waitForTimeout(150); };
-  const mio = async () => (await leer(page)).profiles[0], num = async s => Number((await page.textContent(s)).replace(/[^\d]/g, ''));
+  const mio = async () => (await leer(page)).profiles[0], hoyDe = async () => { const d = (await mio()).diario; assert.equal(Object.keys(d).length, 1); return { platos: Object.values(d)[0] }; }, // DEC-072: lo de hoy
+     num = async s => Number((await page.textContent(s)).replace(/[^\d]/g, ''));
   const agregar = async (c, texto, id, g) => { await page.click(`[data-agregar="${c}"]`); await page.fill('#buscar-alimento', texto); await page.click(`#resultados [data-op=${id}]`); if (g) await page.fill('#gramos', String(g)); await page.click('.hoja button[type=submit]'); await page.waitForSelector('.hoja', { state: 'detached' }); };
 
   await ir('diet'); assert.equal(await page.locator('#comidas-kcal').count(), 0);
   await agregar(0, 'huevo', 'huevo', 150); await agregar(0, 'avena', 'avena_seca'); await agregar(1, 'arroz', 'arroz_blanco', 235); await agregar(1, 'pechuga de pollo', 'pollo_pechuga', 200);
-  assert.deepEqual((await mio()).platos[1], [{ id: 'arroz_blanco', g: 235 }, { id: 'pollo_pechuga', g: 200 }]);
+  assert.deepEqual((await hoyDe()).platos[1], [{ id: 'arroz_blanco', g: 235 }, { id: 'pollo_pechuga', g: 200 }]);
   assert.ok(Math.abs(await num('#comidas-kcal') - (155 * 1.5 + 379 * 0.81 + 130 * 2.35 + 330)) < 15, await page.textContent('#comidas-kcal'));
   // Total del día (DEC-068): también carbohidratos y grasa, sumados de lo que hay en la lista.
   const dia = await page.evaluate(() => { const C = window.COMIDAS || COMIDAS; return C.sumar([{ id: 'huevo', g: 150 }, { id: 'avena_seca', g: 81 }, { id: 'arroz_blanco', g: 235 }, { id: 'pollo_pechuga', g: 200 }]); });
@@ -23,10 +24,10 @@ const { abrir, perfil, leer } = require('./e2e-comun.js');
   // Medidas caseras (DEC-065): se ven en la lista, y el contador y los gramos se mueven juntos.
   assert.match(await page.textContent('[data-item="0,0"]'), /3 huevos · 150 g/); assert.match(await page.textContent('[data-item="1,0"]'), /cerca de 1½ tazas/);
   await page.click('[data-item="0,0"]'); assert.equal(await page.textContent('#medida'), '3 huevos'); await page.click('.hoja [data-mover="1"]'); assert.equal(await page.inputValue('#gramos'), '175'); assert.equal(await page.textContent('#medida'), '3½ huevos'); await page.waitForTimeout(400); await foto(page, 'medida');
-  await page.fill('#gramos', '100'); assert.equal(await page.textContent('#medida'), '2 huevos'); await page.click('.hoja [data-mover="-1"]'); await page.click('.hoja button[type=submit]'); assert.equal((await mio()).platos[0][0].g, 75); await page.click('[data-item="0,0"]'); await page.fill('#gramos', '150'); await page.click('.hoja button[type=submit]');
+  await page.fill('#gramos', '100'); assert.equal(await page.textContent('#medida'), '2 huevos'); await page.click('.hoja [data-mover="-1"]'); await page.click('.hoja button[type=submit]'); assert.equal((await hoyDe()).platos[0][0].g, 75); await page.click('[data-item="0,0"]'); await page.fill('#gramos', '150'); await page.click('.hoja button[type=submit]');
   assert.ok(await page.evaluate(async () => { const f = getComputedStyle(document.querySelector('.ali')).backgroundImage, i = new Image(); i.src = f.slice(5, -2); await i.decode(); return i.naturalWidth === 864 && i.naturalHeight === 2016; }), 'el dibujo carga');
   // Copiar una comida y repetir lo que ya usa.
-  await page.click('[data-copiar="2"]'); await page.waitForTimeout(400); await foto(page, 'copiar'); await page.click('.hoja [data-de="0"]'); assert.deepEqual((await mio()).platos[2], (await mio()).platos[0]); assert.equal(await page.locator('[data-copiar="2"]').count(), 0);
+  await page.click('[data-copiar="2"]'); await page.waitForTimeout(400); await foto(page, 'copiar'); await page.click('.hoja [data-de="0"]'); assert.deepEqual((await hoyDe()).platos[2], (await hoyDe()).platos[0]); assert.equal(await page.locator('[data-copiar="2"]').count(), 0);
   for (let i = 0; i < 2; i++) { await page.click('[data-item="2,0"]'); await page.click('#quitar-item'); }
   await page.click('[data-agregar="2"]'); assert.match(await page.textContent('#resultados'), /Los que ya usas/); await page.click('#resultados [data-op=arroz_blanco]'); assert.equal(await page.inputValue('#gramos'), '235'); await page.click('[data-cerrar]');
 
@@ -51,14 +52,14 @@ const { abrir, perfil, leer } = require('./e2e-comun.js');
   await page.click('#d-tolerados summary'); await page.check('[data-tolerado=corvina]'); assert.doesNotMatch(await page.textContent('[data-item="1,1"]'), /Tiene/);
   await page.selectOption('#quitar-otro', 'arroz_blanco'); assert.match(await page.textContent('[data-item="1,0"]'), /Lo quitaste/); await page.click('[data-devolver=arroz_blanco]'); assert.doesNotMatch(await page.textContent('[data-item="1,0"]'), /quitaste/);
   await page.click('[data-item="2,0"]'); await page.click('#otra-marca'); assert.match(await page.textContent('[data-item="2,0"]'), /etiqueta/, 'con otra marca se revisa de nuevo');
-  await page.click('[data-item="2,0"]'); await page.click('#quitar-item'); assert.equal((await mio()).platos[2].length, 0);
+  await page.click('[data-item="2,0"]'); await page.click('#quitar-item'); assert.equal((await hoyDe()).platos[2].length, 0);
 
   // El recordatorio de pescado no sale a quien es alérgico, y los suplementos avisan de la leche.
   await page.click('[data-item="1,1"]'); await page.click('#quitar-item'); assert.doesNotMatch(await page.textContent('#comidas'), /por pescado que no/);
   assert.doesNotMatch(await page.textContent('#suplementos'), /son leche/); await page.check('[data-alergeno=leche]'); assert.match(await page.textContent('#suplementos'), /El suero y la caseína son leche: no los tomes/); await page.uncheck('[data-alergeno=leche]');
   // Un marisco pariente pregunta antes de entrar.
   await page.check('[data-alergeno=crustaceos]'); await page.click('[data-agregar="1"]'); await page.fill('#buscar-alimento', 'pulpo'); await page.click('#resultados [data-op=pulpo]'); assert.match(await page.textContent('.modal-card'), /a veces también reacciona/); await foto(page, 'pariente');
-  await page.click('#modal-cancel'); assert.equal(await page.locator('#gramos').count(), 0); await page.click('#resultados [data-op=pulpo]'); await page.click('#modal-confirm'); await page.click('.hoja button[type=submit]'); assert.equal((await mio()).platos[1][1].id, 'pulpo'); await page.uncheck('[data-alergeno=crustaceos]');
+  await page.click('#modal-cancel'); assert.equal(await page.locator('#gramos').count(), 0); await page.click('#resultados [data-op=pulpo]'); await page.click('#modal-confirm'); await page.click('.hoja button[type=submit]'); assert.equal((await hoyDe()).platos[1][1].id, 'pulpo'); await page.uncheck('[data-alergeno=crustaceos]');
 
   // Celiaquía: la sospecha no quita nada y avisa; el diagnóstico filtra, y la avena pide que diga «sin gluten».
   await page.selectOption('#celiaquia', 'sospecha'); assert.match(await page.textContent('#celiaquia-nota'), /No quites el gluten todavía/); assert.equal((await mio()).data.health.alergias.marcadas.includes('gluten'), false);
@@ -77,7 +78,7 @@ const { abrir, perfil, leer } = require('./e2e-comun.js');
   await page.reload({ waitUntil: 'networkidle' }); await ir('diet'); assert.ok(await page.isChecked('[data-alergeno=huevo]'));
   await ir('profiles'); await page.click('#btn-edit'); await page.click('#form button[type=submit]'); await page.waitForTimeout(300); assert.deepEqual((await mio()).data.health.alergias.marcadas, ['pescado', 'huevo']);
   await ir('profiles'); await page.click('#btn-edit'); await page.click('#btn-clear-health'); await page.click('#modal-confirm'); await page.waitForSelector('#btn-clear-health', { state: 'detached' });
-  assert.equal((await mio()).data.health.alergias, undefined); assert.equal((await mio()).platos[1].length, 2);
+  assert.equal((await mio()).data.health.alergias, undefined); assert.equal((await hoyDe()).platos[1].length, 2);
   // A un menor no se le pide contar lo que come.
   await page.evaluate(() => { const k = window.__CLAVE, s = JSON.parse(localStorage.getItem(k)); s.activeId = 'p2'; localStorage.setItem(k, JSON.stringify(s)); }); await page.reload({ waitUntil: 'networkidle' }); await ir('diet');
   assert.equal(await page.locator('#comidas').count(), 0); await page.click('#d-alergias summary'); await page.check('[data-alergeno=pescado]'); assert.equal(await page.getByText('Qué alimentos elegir').count(), 0); await page.selectOption('#celiaquia', 'si'); assert.match(await page.textContent('#celiaquia-nota'), /Aquí la app no revisa tus comidas/); assert.doesNotMatch(await page.textContent('#view'), /NaN|undefined/);
