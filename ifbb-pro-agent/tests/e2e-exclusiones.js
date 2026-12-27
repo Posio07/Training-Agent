@@ -52,4 +52,15 @@ const PLAN = require('../js/core-v2/plan.js');
 
   assert.deepEqual(app.errores, []);
   await app.cerrar();
+
+  // "Más días" del aviso único también pasa por el límite: con 2 días la pantorrilla ya estaba bajo el mínimo; con 3 caería por lo excluido.
+  const pocos = C.perfil('p2', { name: 'Pocos', level: 'novice', daysPerWeek: 2, division: 'general_m', goal: 'cut', tiempoDisponibleMin: 75, excluidos: ['calves.calf_raise_standing', 'calves.calf_raise_seated'] });
+  const dos = await C.abrir({ seed: { profiles: [pocos], activeId: 'p2' } });
+  await dos.page.click('[data-tab=plan]');
+  await dos.page.click('#aviso-unico summary'); await dos.page.click('[data-salida="mas-dias"]');
+  await dos.page.getByText(/Pantorrillas queda con 0 series por semana/).first().waitFor();
+  assert.equal((await C.leer(dos.page)).profiles[0].data.daysPerWeek, 2, 'los días no cambian');
+  console.log('ok: "más días" no se aplica si deja un músculo bajo el mínimo');
+  assert.deepEqual(dos.errores, []);
+  await dos.cerrar();
 })().catch(e => { console.error(e); process.exit(1); });

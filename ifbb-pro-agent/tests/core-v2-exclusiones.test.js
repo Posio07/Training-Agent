@@ -171,3 +171,20 @@ test('sesión en curso: lo excluido sin series se omite; con series registradas 
   const b = armar(); SS.markDone(b.rec, b.j, 0, { weight: 100, reps: 10 }, 2); PANTALLA.corregirSesionEnCurso(b.rec, b.p, '2026-12-27');
   assert.ok(b.rec.exercises[b.j].sets.length > 0); assert.equal(b.rec.exercises[b.j].avisoEvitado, undefined);
 });
+
+test('los grupos mayores se miden también en series directas (DEC-014): las fraccionadas alcanzan y aun así se rechaza', () => {
+  const d = { sex: 'M', level: 'novice', daysPerWeek: 2, division: 'physique_m', goal: 'cut', laggingMuscles: [], excluidos: ['quads.squat_back', 'quads.squat_hack'] };
+  const hombros = REPARTO.generarPlan(d).semanal.shoulders;
+  assert.ok(hombros.cubierto >= hombros.piso && hombros.directas < hombros.piso, 'el caso separa las dos cuentas');
+  const r = EXC.revisar(d);
+  assert.equal(r.acepta, false); assert.deepEqual(r.bajoMinimo.map(x => x.musculo), ['shoulders']);
+});
+
+test('la exportación no lleva la lista: con una lesión se aceptan exclusiones que sin ella se rechazan, y verlas la delataría (DEC-009)', () => {
+  const ENGINE = require('../js/engine.js');
+  const data = con([PRENSA, 'quads.squat_back', 'quads.squat_hack', 'quads.leg_extension']);
+  assert.equal(EXC.revisar(data).acepta, false); assert.equal(EXC.revisar(Object.assign({}, data, { injuryZones: ['knee'] })).acepta, true);
+  const p = { id: 'p', data, workouts: [], sessions: [] };
+  assert.doesNotMatch(JSON.stringify(ENGINE.exportProfile(p)), /excluidos|leg_press/);
+  assert.equal(p.data.excluidos.length, 4, 'el perfil no se toca');
+});

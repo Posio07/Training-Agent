@@ -37,6 +37,7 @@ DEC-023 permite resetear los datos durante el año de prueba, así que el núcle
 | --- | --- | --- |
 | Tiempo disponible por día | Minutos por sesión, con un valor general y la opción de cambiarlo por día | Es la capacidad de cada sesión en el reparto |
 | Ejercicios prioritarios | Hasta tres variantes que el usuario quiere siempre (por ejemplo dominadas y fondos) | Entran fijos en los días cuyo tipo de sesión incluye su patrón, antes del relleno |
+| Ejercicios que no quiero (`excluidos`) | Variantes que el usuario no quiere, sin tope (DEC-070, Propuesto) | Nunca entran al plan ni a la sesión. Sin lesión declarada se rechazan si un músculo cae bajo su mínimo semanal; con lesión solo se avisa. Sin prensa, el día B de 3 días usa flexión de rodilla. No sale en la exportación |
 | Incluir remo con barra | Casilla, como en DEC-022 | Habilita esa variante; aplican A2 y A3 |
 
 Un ejercicio prioritario no convierte la rutina en calistenia: solo garantiza su lugar. Si una lesión declarada lo contraindica (A7) o si la bandera de dolor de su zona está activa (A6), la seguridad gana sobre la preferencia y la app lo avisa. Las variantes con peso corporal registran la carga añadida o la asistencia para poder seguir el progreso.
