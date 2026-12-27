@@ -111,13 +111,15 @@
   // La respuesta a «¿ya había vuelto a como estaba antes de entrenar?» por la sesión que se preguntó. `cedio` null: «Ahora no», que no cambia la marca.
   // No muta lo recibido.
   function responder(banderas, zona, sesionId, cedio, hoy) {
-    const sig = copiar((banderas || {})[zona], hoy), l = sig.lecturas.find(x => x.sesionId === sesionId);
+    const sig = copiar((banderas || {})[zona], hoy), lugar = id => sig.lecturas.findIndex(x => x.sesionId === id), l = sig.lecturas[lugar(sesionId)];
     if (!l || cedio == null) sig.preguntada = hoy;
     else {
       l.cedio = cedio;
-      if (!cedio) marcar(sig, 'manana', l.sesionId);
-      // Una sesión que pasó del límite o subió de la semana anterior es la que marca (`marcadaEn`), así que nunca se quita a sí misma.
-      else if (sig.marcada && l.trabajo && sig.marcadaEn !== l.sesionId) Object.assign(sig, { marcada: false, motivo: null, marcadaEn: null });
+      // Puede responder por una sesión anterior a la que marcó: esa no quita la marca ni la mueve hacia atrás. Si la que marcó ya no está en las lecturas
+      // (venció, o la marca es del formato anterior), cualquiera de las que quedan es posterior.
+      const posterior = lugar(sesionId) > lugar(sig.marcadaEn);
+      if (!cedio) { if (!sig.marcada || posterior) marcar(sig, 'manana', l.sesionId); }
+      else if (sig.marcada && posterior && l.trabajo && !(l.maximo > valor('UMBRAL_DOLOR_BANDERA'))) Object.assign(sig, { marcada: false, motivo: null, marcadaEn: null });
     }
     return Object.assign({}, banderas, { [zona]: sig });
   }

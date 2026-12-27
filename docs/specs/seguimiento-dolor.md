@@ -12,11 +12,11 @@ La app pregunta el dolor durante la serie y nada más. El modelo del que sale el
 
 | Qué pasó | Qué dice y qué hace |
 | --- | --- |
-| Hasta 2 | Nada |
-| De 3 a 5, y cedió | "Dentro de lo aceptable. Sigue igual." |
+| Menos de 2 | Nada |
+| De 2 a 5, y cedió | "Dentro de lo aceptable. Sigue igual." |
 | Más de 5 en una serie | "Para este ejercicio por hoy." Marca la zona |
 | No cedió a la mañana siguiente | Marca la zona |
-| El máximo de esta semana supera al de la anterior y pasa de 2 | Marca la zona |
+| El máximo de esta semana supera al de la anterior y llega a 2 o más | Marca la zona |
 
 **Zona marcada** (igual que hoy): los ejercicios que más exigen esa zona van sin top set y sin subir carga, y la app propone una variante más suave que el usuario confirma. Se recomienda consultar a un profesional.
 
@@ -26,7 +26,7 @@ La app pregunta el dolor durante la serie y nada más. El modelo del que sale el
 
 ## Qué reglas quedan
 - **Se quedan:** `UMBRAL_DOLOR_BANDERA` (5).
-- **Nueva:** `DOLOR_LEVE` (2), el borde entre "nada" y "aceptable" (modelo de Thomeé, citado por Raulline Ullern 2025).
+- **Nueva:** `DOLOR_ACEPTABLE_DESDE` (2): por debajo no se hace nada; de 2 a 5 es aceptable si cede (modelo citado por Raulline Ullern 2025).
 - **Salen:** `DOLOR_VENTANA_DIAS`, `DOLOR_SESIONES_MINIMAS`, `DOLOR_SESIONES_LIMPIAS_DESMARCAR` y `MAX_HOMBRO_ALTO_POR_SESION`.
 
 ## Datos

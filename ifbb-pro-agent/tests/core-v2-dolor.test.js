@@ -63,6 +63,22 @@ test('DEC-073: una sesión que no trabajó la zona no quita la marca, aunque ano
   assert.equal(D.registrarDolor({}, { zona: 'lumbar', dolor: 6 }, 's9', dia(4)).lumbar.marcada, true);
 });
 
+test('DEC-073: responder por una sesión anterior a la que marcó no quita la marca ni la mueve hacia atrás', () => {
+  const b = hecha(hecha({}, 'lumbar', 3, 'lunes', dia(2)), 'lumbar', 8, 'miercoles', dia(4)); // el lunes quedó sin responder
+  assert.equal(D.preguntasDeHoy(b, dia(4))[0].sesionId, 'lunes');
+  const si = D.responder(b, 'lumbar', 'lunes', true, dia(4)); assert.equal(si.lumbar.marcada, true);
+  const no = D.responder(b, 'lumbar', 'lunes', false, dia(4)); assert.equal(no.lumbar.marcadaEn, 'miercoles');
+  [si, no].forEach(x => assert.equal(D.responder(x, 'lumbar', 'miercoles', true, dia(5)).lumbar.marcada, true, 'la del 8 no se quita a sí misma'));
+  assert.equal(D.responder(hecha(D.responder(no, 'lumbar', 'miercoles', true, dia(5)), 'lumbar', 1, 'viernes', dia(6)), 'lumbar', 'viernes', true, dia(7)).lumbar.marcada, false, 'una posterior sí');
+});
+
+test('DEC-073: cuando la sesión que marcó ya venció, la marca se puede quitar; nunca con una que pasó de 5', () => {
+  const b = hecha(hecha({}, 'lumbar', 8, 's1', dia(1)), 'lumbar', 1, 's2', dia(20)); assert.ok(!b.lumbar.lecturas.some(l => l.sesionId === 's1'));
+  assert.equal(b.lumbar.marcada, true); assert.equal(D.responder(b, 'lumbar', 's2', true, dia(21)).lumbar.marcada, false);
+  const rara = { lumbar: { marcada: true, marcadaEn: null, lecturas: [{ sesionId: 's3', fecha: dia(20), maximo: 8, cedio: null, trabajo: true }] } };
+  assert.equal(D.responder(rara, 'lumbar', 's3', true, dia(21)).lumbar.marcada, true);
+});
+
 test('DEC-073: la sesión en curso no se pregunta, y un dolor nuevo al reanudarla borra la respuesta anterior', () => {
   let b = D.registrarDolor({}, { zona: 'hombro', dolor: 3 }, 's1', dia(1));
   assert.deepEqual(D.preguntasDeHoy(b, dia(2), 's1'), []); assert.equal(D.preguntasDeHoy(b, dia(2), null).length, 1);
