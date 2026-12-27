@@ -27,7 +27,6 @@
     return !cat.excluidaPorLesion(v.id, n.zonas);
   }
 
-
   // Variantes que el usuario puede elegir para un ejercicio de la sesión: las del mismo patrón y habilitadas, menos las que ya están en
   // la sesión. Con la planificada y la última usada marcadas.
   function variantesDelEjercicio(planSesion, indice, perfil, workouts, catalogo) {

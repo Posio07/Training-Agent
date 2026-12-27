@@ -131,5 +131,5 @@ Criterios de `docs/specs/nucleo-v2.md` ("Criterios de aceptación") evaluados so
 
 ## 15. El caso del 5 nov no reproduce el día de sentadilla y peso muerto rumano juntos
 
-**✅ cumple.** 0 incumplimientos en 1800 sesiones del barrido y el perfil de Emanuel (pierna, definición, 4 días).
+**✅ cumple.** 0 incumplimientos en el perfil de Emanuel (pierna, definición, 4 días).
 

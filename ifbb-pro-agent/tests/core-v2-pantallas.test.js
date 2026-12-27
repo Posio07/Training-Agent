@@ -209,3 +209,8 @@ test('las pantallas nuevas no copian lo que se queda en app.js: resumen, dieta, 
   });
   assert.ok(CAT.VARIANTES.length > 0);
 });
+
+test('DEC-071: el perfil dice que marcar un rezagado no suma series por encima de las del nivel', () => {
+  const h = P.htmlPerfil(null);
+  assert.match(h, /las series completas de tu nivel/); assert.match(h, /no les suma nada/); assert.doesNotMatch(h, /25 ?%/);
+});

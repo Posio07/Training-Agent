@@ -1,6 +1,6 @@
 # Depuración de los criterios propios del entrenamiento
 
-Revisión del 2026-12-27, para DEC-070, DEC-071 y B-093. Base: `main` en 1b9a7d2, `registro.js` con 53 reglas, 27 de ellas en E4. No cubre la dieta.
+Revisión del 2026-12-27, para DEC-071 y B-093. Base: `main` en 1b9a7d2, `registro.js` con 53 reglas, 27 de ellas en E4. No cubre la dieta.
 
 ## Regla de depuración
 1. Con un estudio que apoye la regla, se queda con su fuente y su límite.
@@ -25,7 +25,7 @@ Revisión del 2026-12-27, para DEC-070, DEC-071 y B-093. Base: `main` en 1b9a7d2
 Los DOI se comprobaron en Crossref; ninguno figura como retractado.
 
 ## Bajar series en definición (×0,85)
-- Roth 2023: 38 hombres entrenados, 6 semanas en déficit con proteína alta, 12 contra 20 series semanales de cuádriceps. La masa magra perdida fue parecida y el grosor del recto femoral no difirió.
+- Roth 2023: 38 hombres entrenados, 6 semanas en déficit con proteína alta, 5 contra 3 series por ejercicio. La masa magra perdida fue parecida y el grosor del recto femoral no difirió.
 - Roth 2022 (revisión, 15 estudios): reducir series durante el déficit podría perjudicar la masa magra, pero la evidencia no alcanza para afirmar que más volumen la protege.
 - **Conclusión:** no está probado que recortar sea dañino; no hay motivo para el recorte.
 
@@ -41,7 +41,7 @@ Los DOI se comprobaron en Crossref; ninguno figura como retractado.
 El ACSM 2026 (PMID 41843416) apoya 10 o más series por grupo muscular y no separa los chicos. Se usa ese 10 en lugar del factor.
 
 ## Topes lumbares
-Sin fuente para "un ejercicio" ni para "8 series". Medido: no cambian ninguno de los 450 planes sin lesión.
+Sin fuente para "un ejercicio" ni para "8 series". Medido: no cambian ninguno de los 450 planes sin lesión ni meta de salud.
 
 ## Sub-patrones de glúteos e isquios
 - Glúteos (Attarieh, 17 adultos, 10 semanas): la extensión de cadera hizo crecer más el glúteo mayor, sobre todo abajo; la abducción, la parte alta.

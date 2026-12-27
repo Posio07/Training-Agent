@@ -34,7 +34,6 @@
   // Etiqueta de un manual de referencia (DEC-043): no es un estudio. Vale menos que E1, E2 y E3, y más que E4.
   const MANUAL = 'M';
 
-
   // e(): una entrada del registro. `estado` arranca en 'pendiente'; las que lee catalogo.js se marcan abajo.
   const e = (id, valor, unidad, dec, nivel, fuente, props) => Object.assign({
     id, valor, unidad, dec, nivel, fuente, fuentes: [], tipo: 'estricta', paso: null, estado: 'pendiente', cuando: null, origen: null,
@@ -61,7 +60,7 @@
     e('SERIES_MIN_POR_EJERCICIO', 2, 'series', 'DEC-026', 'E1', ACSM_2026_TEXTO + ', p. 865: aconseja a los adultos sanos completar al menos dos series por ejercicio', { paso: 5, estado: 'implementada', origen: 'engine.js (mínimo de series por ejercicio)', nota: 'E1 como mínimo por ejercicio (DEC-045). La cuota por sub-patrón, el ejercicio directo semanal y el paseo del granjero usan el mismo número, pero son lectura de la app.' }),
 
     /* ---- Paso 4 · necesidad semanal y demandas mínimas ---- */
-    e('NECESIDAD_SEMANAL_POR_NIVEL', { advanced: 18, intermediate: 14, novice: 10 }, 'series por semana', 'DEC-026', 'E4', SIN_RESPALDO_PUNTUAL, { paso: 4, estado: 'implementada', origen: 'engine.js (volumen base 18/14/10)', nota: 'Contexto: ACSM 2026 (PMID 41843416), pp. 856 y 865, según docs/specs/registro-simplificado.md. No fija estos tres valores; el 14 es punto medio entre 10 y 18. DEC-071: vale igual en todas las fases; con 12 o 20 series semanales de cuádriceps en déficit, la masa magra cambió parecido (Roth et al. 2023, Scand J Med Sci Sports 33(1):20-35, doi 10.1111/sms.14237, PMID 36114738; solo resumen).' }),
+    e('NECESIDAD_SEMANAL_POR_NIVEL', { advanced: 18, intermediate: 14, novice: 10 }, 'series por semana', 'DEC-026', 'E4', SIN_RESPALDO_PUNTUAL, { paso: 4, estado: 'implementada', origen: 'engine.js (volumen base 18/14/10)', nota: 'Contexto: ACSM 2026 (PMID 41843416), pp. 856 y 865, según docs/specs/registro-simplificado.md. No fija estos tres valores; el 14 es punto medio entre 10 y 18. DEC-071: vale igual en todas las fases; con 5 o 3 series por ejercicio en déficit, la masa magra cambió parecido (Roth et al. 2023, Scand J Med Sci Sports 33(1):20-35, doi 10.1111/sms.14237, PMID 36114738; solo resumen).' }),
     e('TOPE_SEMANAL_SERIES', 20, 'series por semana', 'DEC-049', 'E4', ACSM_2026_TEXTO + ', p. 865: el beneficio se aplana hacia 18-20 series por semana. La fuente no lo fija como tope', { paso: 4, estado: 'implementada', origen: 'engine.js (tope de 20 para rezagados)', nota: 'Tope de la necesidad semanal de todos los músculos (antes, solo de los rezagados).' }),
     // El mínimo de 4 series por semana (NECESIDAD_MINIMA_SERIES) se eliminó en el paso 2: era redundante (DEC-026, análisis del 2026-11-08).
     e('PISO_SEMANAL_GRUPO', 10, 'series fraccionadas por semana', 'DEC-017', 'E1', ACSM_2026, { paso: 4, estado: 'implementada', origen: 'VALIDATOR_RULES.minWeeklySetsPerMuscle', nota: 'Piso protector de los grupos mayores; se informa para todos (T11, aprobado). Es también la necesidad de los grupos chicos (DEC-071): la fuente habla de cada grupo muscular y no separa los chicos. Verificado contra el material oficial del ACSM, no contra el artículo completo.' }),

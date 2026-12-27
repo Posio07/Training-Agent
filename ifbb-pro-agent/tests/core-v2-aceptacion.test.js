@@ -30,7 +30,7 @@ test('cada criterio sobre el plan generado falla si se rompe su regla', () => {
   rompe(6, f => { f[0].pl.sesiones[0].fraccionado.chest = 14; f[0].pl.avisos.r1Excedido = []; });
   rompe(11, f => { const k = f.findIndex(x => x.claves.length); const s = f[k].pl.sesiones[0]; const pr = REP.TIPOS[f[k].claves[0]].principal; s.ejercicios.filter(e => e.patron === pr).forEach(e => { e.series = 1; }); f[k].pl.avisos.principalReducido = []; f[k].pl.avisos.obligatoriosSinLugar = []; });
   rompe(12, f => { f[0].pl.sesiones.forEach(s => s.ejercicios.forEach(e => { if (e.grupo === 'biceps') e.series = 1; })); f[0].pl.avisos.sinDirecto = []; f[0].pl.avisoUnico = null; });
-  rompe(15, f => { const s = f[0].pl.sesiones[0]; s.ejercicios.push({ varianteId: 'quads.squat_back', patron: 'sentadilla', series: 3 }, { varianteId: 'hamstrings.rdl', patron: 'bisagra', series: 3 }); });
+  rompe(15, () => {}, { casoCincoNov: { pl: { sesiones: [{ nombre: 'Pierna', ejercicios: [{ varianteId: 'quads.squat_back' }, { varianteId: 'hamstrings.rdl' }] }] } } });
   rompe(9, f => { f[0].pl.semanal.chest.cubierto = 1; f[0].pl.avisoUnico = null; });
   rompe(14, () => {}, { codigo: { estado: 'no cumple', resumen: 'x', detalle: [] } });
 });

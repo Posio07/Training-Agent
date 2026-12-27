@@ -214,13 +214,12 @@ function evaluar(filas, ctx) {
   }
   // 14. No queda ningún número fuera del registro ni código muerto: lo calcula `revisarCodigo` (lectura del código), no el barrido.
   out.push(Object.assign({ id: 14, titulo: 'No queda ningún número fuera del registro ni código muerto' }, c.codigo || { estado: 'informe', resumen: 'no evaluado', detalle: [] }));
-  // 15. El caso del 5 nov no reproduce el día de sentadilla y peso muerto rumano juntos (A3).
+  // 15. El caso del 5 nov no reproduce el día de sentadilla y peso muerto rumano juntos (A3). El barrido completo lo mira el criterio 5.
   {
-    const v = []; let n = 0;
-    filas.forEach(f => f.pl.sesiones.forEach(s => { n++; const pats = s.ejercicios.map(e => e.patron); if (pats.includes('sentadilla') && pats.includes('bisagra')) v.push(`${nombrePlan(f)} · ${s.nombre}: sentadilla y bisagra juntas`); }));
+    const v = [];
     const emanuel = c.casoCincoNov;
     if (emanuel) emanuel.pl.sesiones.forEach(s => { const ids = s.ejercicios.map(e => e.varianteId); if (ids.some(i => /squat/.test(i)) && ids.includes('hamstrings.rdl')) v.push(`caso del 5 nov · ${s.nombre}: sentadilla y peso muerto rumano juntos`); });
-    crit(15, 'El caso del 5 nov no reproduce el día de sentadilla y peso muerto rumano juntos', v, { sobre: `${n} sesiones del barrido${emanuel ? ' y el perfil de Emanuel (pierna, definición, 4 días)' : ''}` });
+    crit(15, 'El caso del 5 nov no reproduce el día de sentadilla y peso muerto rumano juntos', v, { sobre: emanuel ? 'el perfil de Emanuel (pierna, definición, 4 días)' : 'sin el caso' });
   }
   return out;
 }
