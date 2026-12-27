@@ -72,6 +72,12 @@ test('DEC-073: responder por una sesión anterior a la que marcó no quita la ma
   assert.equal(D.responder(hecha(D.responder(no, 'lumbar', 'miercoles', true, dia(5)), 'lumbar', 1, 'viernes', dia(6)), 'lumbar', 'viernes', true, dia(7)).lumbar.marcada, false, 'una posterior sí');
 });
 
+test('DEC-073: si la fecha del teléfono retrocede, una sesión vieja tampoco quita la marca', () => {
+  const b = hecha(hecha({}, 'lumbar', 3, 's1', dia(2)), 'lumbar', 8, 's2', dia(5));
+  const r = D.responder(b, 'lumbar', 's1', true, dia(4)); assert.equal(r.lumbar.marcada, true); assert.equal(r.lumbar.lecturas.length, 2);
+  assert.ok(!D.preguntasDeHoy(b, dia(4)).some(q => q.sesionId === 's2'), 'la futura no se pregunta');
+});
+
 test('DEC-073: cuando la sesión que marcó ya venció, la marca se puede quitar; nunca con una que pasó de 5', () => {
   const b = hecha(hecha({}, 'lumbar', 8, 's1', dia(1)), 'lumbar', 1, 's2', dia(20)); assert.ok(!b.lumbar.lecturas.some(l => l.sesionId === 's1'));
   assert.equal(b.lumbar.marcada, true); assert.equal(D.responder(b, 'lumbar', 's2', true, dia(21)).lumbar.marcada, false);

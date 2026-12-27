@@ -53,7 +53,8 @@
   //   `trabajo`: la sesión terminó con series hechas que trabajan la zona. Solo una así puede quitar la marca; para marcar, cuenta cualquiera.
   const SEMANA = valor('DIAS_SEMANA'); // se guardan las lecturas de esta semana y la anterior
   const dias = (desde, hasta) => Math.round((Date.parse(hasta) - Date.parse(desde)) / 86400000);
-  const vigentes = (rec, hoy) => ((rec && rec.lecturas) || []).filter(l => { const e = dias(l.fecha, hoy); return e >= 0 && e < 2 * SEMANA; }).map(l => Object.assign({}, l));
+  // Una lectura con fecha futura (el teléfono cambió de fecha hacia atrás) se conserva: si fue la que marcó, tiene que seguir contando.
+  const vigentes = (rec, hoy) => ((rec && rec.lecturas) || []).filter(l => dias(l.fecha, hoy) < 2 * SEMANA).map(l => Object.assign({}, l));
   const copiar = (rec, hoy) => ({ marcada: !!(rec && rec.marcada), motivo: (rec && rec.motivo) || null, marcadaEn: (rec && rec.marcadaEn) || null, preguntada: (rec && rec.preguntada) || null, lecturas: vigentes(rec, hoy) });
   const marcar = (sig, motivo, sesionId) => Object.assign(sig, { marcada: true, motivo, marcadaEn: sesionId });
 
