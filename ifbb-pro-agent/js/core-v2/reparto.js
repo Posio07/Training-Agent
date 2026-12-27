@@ -63,7 +63,7 @@
     return {
       dias, level,
       goal: ['cut', 'bulk', 'maintain'].includes(s.goal) ? s.goal : 'cut',
-      division: valor('ENFASIS_POR_DIVISION')[s.division] ? s.division : 'general_m',
+      division: valor('REDUCIDOS_POR_DIVISION')[s.division] ? s.division : 'general_m',
       laggingMuscles: [...new Set(lag.filter(m => MUSCULOS.includes(m)))],
       zonas, healthGoal: !!s.healthGoal, barbellRow: !!s.barbellRow,
       minutosPorDia: Array.from({ length: dias }, (_, i) => (minutos && parseFloat(minutos[i]) > 0 ? parseFloat(minutos[i]) : general)),
@@ -72,28 +72,20 @@
   }
 
   /* ---------- Paso 4 · necesidad semanal y demandas mínimas ---------- */
-  // La necesidad se mide en series fraccionadas por semana. Los modificadores (definición, énfasis, rezagados) se
-  // aplican UNA sola vez, acá, y nunca como pesos dentro de la cobertura marginal.
+  // La necesidad se mide en series fraccionadas por semana. Es la del nivel, igual en todas las fases y divisiones (DEC-071). La división solo reduce a
+  // mantenimiento los grupos que no prioriza, y los grupos chicos piden lo que el ACSM da por grupo muscular. Un rezagado va siempre con la necesidad completa.
   function demandas(perfil) {
     const base = valor('NECESIDAD_SEMANAL_POR_NIVEL')[perfil.level];
-    const defin = perfil.goal === 'cut' ? valor('FACTOR_NECESIDAD_DEFINICION') : 1;
-    const enf = valor('ENFASIS_POR_DIVISION')[perfil.division];
+    const reducidos = valor('REDUCIDOS_POR_DIVISION')[perfil.division];
     const out = {};
     MUSCULOS.forEach(m => {
-      const lag = perfil.laggingMuscles.includes(m);
-      let n;
-      if (lag) n = Math.round(base * defin * valor('FACTOR_NECESIDAD_ENFASIS')); // DEC-001: el rezagado anula el énfasis de la división
-      else {
-        let x = base * defin;
-        if (GRUPOS_CHICOS.includes(m)) x *= valor('FACTOR_NECESIDAD_GRUPO_CHICO');
-        if (enf.up.includes(m)) x *= valor('FACTOR_NECESIDAD_ENFASIS');
-        if (enf.down.includes(m)) x *= valor('FACTOR_PISO_MANTENIMIENTO');
-        n = Math.round(x);
-      }
+      const lag = perfil.laggingMuscles.includes(m), reducido = reducidos.includes(m) && !lag;
+      let n = GRUPOS_CHICOS.includes(m) && !lag ? valor('PISO_SEMANAL_GRUPO') : base;
+      if (reducido) n = Math.round(n * valor('FACTOR_PISO_MANTENIMIENTO'));
       n = Math.min(valor('TOPE_SEMANAL_SERIES'), n); // DEC-049: el tope vale para todos los músculos
       // Piso: 10 en los grupos mayores (5 si la división los reduce y no son rezagados, DEC-017); mínimo de grupo chico (DEC-020).
       let piso;
-      if (GRUPOS_MAYORES.includes(m)) piso = enf.down.includes(m) && !lag ? valor('PISO_SEMANAL_GRUPO') * valor('FACTOR_PISO_MANTENIMIENTO') : valor('PISO_SEMANAL_GRUPO');
+      if (GRUPOS_MAYORES.includes(m)) piso = reducido ? valor('PISO_SEMANAL_GRUPO') * valor('FACTOR_PISO_MANTENIMIENTO') : valor('PISO_SEMANAL_GRUPO');
       else piso = valor('PISO_SEMANAL_GRUPO') * valor('FACTOR_PISO_MANTENIMIENTO'); // DEC-020 y DEC-043: se calcula, no es una regla aparte
       out[m] = { necesidad: n, piso, objetivo: Math.max(n, piso), rezagado: lag };
     });
@@ -130,14 +122,6 @@
     const pesos = {};
     cat.VARIANTES.forEach(v => { pesos[v.id] = pesosDe(cat, v.id); });
     const lumbarAlta = id => (cat.perfilArticularDe(id).lumbar || {}).nivel === 'alta';
-    // A2 (DEC-022): una sola variante de lumbar alta por sesión. Es restricción por defecto; si el usuario eligió el remo con barra, esa variante puede
-    // sumarse a otra de lumbar alta y el plan lo avisa (aviso, no restricción).
-    const bloqueaA2 = (ses, v) => lumbarAlta(v.id) && ses.nLumbarAlta >= valor('MAX_LUMBAR_ALTA_POR_SESION') && v.habilitaPor !== 'remoConBarra';
-    // Tope de lumbar media por sesión (DEC-040): en series, no en ejercicios. `seriesLumbarMedia` cuenta las series de la sesión de variantes de lumbar `media`.
-    const TOPE_LUMBAR_MEDIA = valor('MAX_SERIES_LUMBAR_MEDIA_POR_SESION');
-    const lumbarMedia = id => (cat.perfilArticularDe(id).lumbar || {}).nivel === 'media';
-    const seriesLumbarMedia = ses => ses.ejercicios.reduce((a, e) => a + (lumbarMedia(e.v.id) ? e.series : 0), 0);
-    const pasaLumbarMedia = (ses, v, series) => lumbarMedia(v.id) && seriesLumbarMedia(ses) + series > TOPE_LUMBAR_MEDIA;
 
     // Paso 2 · seguridad y variantes habilitadas por el perfil.
     const elegible = v => {
@@ -154,12 +138,12 @@
     const split = SPLITS[perfil.dias];
     const sesiones = split.map(([nombre, clave], i) => {
       const spec = T[clave];
-      return { indice: i, nombre, clave, spec, capacidadSeg: perfil.minutosPorDia[i] * 60, seg: 0, frac: {}, ejercicios: [], patrones: new Set(), nLumbarAlta: 0, hayTopSet: false };
+      return { indice: i, nombre, clave, spec, capacidadSeg: perfil.minutosPorDia[i] * 60, seg: 0, frac: {}, ejercicios: [], patrones: new Set(), hayTopSet: false };
     });
     const uso = {}; // veces que se usó cada variante en la semana (variedad entre días)
     const cubierto = {}, directas = {};
     MUSCULOS.forEach(m => { cubierto[m] = 0; directas[m] = 0; });
-    const avisos = { obligatoriosSinLugar: [], seguridad: [], prioritariosSinLugar: [], a2: [], r1Excedido: [], principalReducido: [], sinDirecto: [], funcionalesSinLugar: [] };
+    const avisos = { obligatoriosSinLugar: [], seguridad: [], prioritariosSinLugar: [], r1Excedido: [], principalReducido: [], sinDirecto: [], funcionalesSinLugar: [] };
 
     const lados = v => (v.unilateral ? valor('FACTOR_UNILATERAL') : 1);
     const descanso = v => (v.tipo === 'multiarticular' ? valor('DESCANSO_MULTIARTICULAR_S') : valor('DESCANSO_AISLAMIENTO_S'));
@@ -175,10 +159,6 @@
       ses.patrones.add(v.patron);
       ses.seg += series * segSerie(v) + (topSet ? extraTopSet(v) : 0);
       if (topSet) ses.hayTopSet = true;
-      if (lumbarAlta(v.id)) {
-        ses.nLumbarAlta++;
-        if (ses.nLumbarAlta > valor('MAX_LUMBAR_ALTA_POR_SESION')) avisos.a2.push({ sesion: ses.nombre, motivo: 'dos variantes de lumbar alta: el remo con barra elegido se suma a otra' });
-      }
       sumar(ses, ex, series);
       uso[v.id] = (uso[v.id] || 0) + 1;
       const g = cat.grupoDe(v.id);
@@ -207,7 +187,7 @@
     sesiones.forEach(ses => {
       ses.spec.obligatorios.forEach(patron => {
         const conTopSet = ses.spec.principal === patron && (topSetsPorPatron[patron] || 0) < valor('TOP_SET_DIAS_POR_PATRON'); // DEC-008: el top set solo va a variantes elegibles
-        const todas = candidatas.filter(v => v.patron === patron && !bloqueaA2(ses, v));
+        const todas = candidatas.filter(v => v.patron === patron);
         // Un prioritario garantiza su lugar: gana sobre la elegibilidad del top set (la sesión queda sin top set si no es elegible).
         const elegidaPrior = prior.find(p => p.patron === patron && todas.includes(p));
         const ops = conTopSet && todas.some(v => v.topSetElegible && !v.sinTopSet) ? todas.filter(v => v.topSetElegible && !v.sinTopSet) : todas;
@@ -265,9 +245,8 @@
         if (mejorOpcion) return;
         sesiones.forEach(ses => {
           if (!ses.spec.grupos.includes(m)) return;
-          candidatas.filter(v => cat.grupoDe(v.id) === m && !ses.patrones.has(v.patron) && !fueraDeSuDia(ses, v.patron) && !bloqueaA2(ses, v)).forEach(v => {
+          candidatas.filter(v => cat.grupoDe(v.id) === m && !ses.patrones.has(v.patron) && !fueraDeSuDia(ses, v.patron)).forEach(v => {
             const w = pesos[v.id], seg = minDirecto * segSerie(v);
-            if (pasaLumbarMedia(ses, v, minDirecto)) return; // tope de lumbar media (DEC-040)
             if (ses.seg + seg > ses.capacidadSeg + EPS) return;
             if (Object.keys(w).some(x => (ses.frac[x] || 0) + w[x] * minDirecto > R1 + EPS && !(permitir && minimoSinCubrir(x)))) return;
             const resto = ses.capacidadSeg - ses.seg - seg;
@@ -302,7 +281,6 @@
     function evaluar(ses, mov, permitirExceso, sinNecesidad) {
       const w = pesos[mov.v.id], seg = mov.series * segSerie(mov.v);
       if (ses.seg + seg > ses.capacidadSeg + EPS) return { ok: false, motivo: 'capacidad' };
-      if (pasaLumbarMedia(ses, mov.v, mov.series)) return { ok: false, motivo: 'lumbarMedia' }; // DEC-040: restricción dura, no cede a nada
       const excedeR1 = [];
       for (const m of Object.keys(w)) {
         if ((ses.frac[m] || 0) + w[m] * mov.series > R1 + EPS) {
@@ -317,14 +295,13 @@
       if (util <= EPS && !sinNecesidad) return { ok: false, motivo: 'sin necesidad' };
       return { ok: true, util, seg, porSegundo: util / seg, excedeR1 };
     }
-    // ¿Puede la variante entrar como ejercicio nuevo en la sesión? Patrón libre, A3, grupo compatible y A2.
+    // ¿Puede la variante entrar como ejercicio nuevo en la sesión? Patrón libre, A3 y grupo compatible.
     // Una segunda variante del mismo patrón entra solo cuando las que hay ya llegaron al tope por ejercicio (DEC-053).
     const patronOcupado = (ses, v) => ses.ejercicios.some(ex => ex.v.patron === v.patron && (ex.v.id === v.id || cat.grupoDe(ex.v.id) !== cat.grupoDe(v.id) || ex.series < TOPE));
     function puedeEntrar(ses, v) {
       const g = cat.grupoDe(v.id);
       if (patronOcupado(ses, v) || fueraDeSuDia(ses, v.patron)) return false;
       if (!ses.spec.grupos.includes(g)) return false;
-      if (bloqueaA2(ses, v)) return false; // A2
       return true;
     }
     function movimientos(ses) {
@@ -350,18 +327,18 @@
       Object.keys(mapaSubPatrones[m]).forEach(sp => {
         const patrones = mapaSubPatrones[m][sp];
         if (sp === SIN_CUOTA || subPatronCubierto(m, patrones)) return;
-        let mejor = null, hayVariante = false, porR1 = false, porLumbarMedia = false;
+        let mejor = null, hayVariante = false, porR1 = false;
         sesiones.forEach(ses => candidatas.forEach(v => {
           if (cat.grupoDe(v.id) !== m || !patrones.includes(v.patron) || !puedeEntrar(ses, v)) return;
           hayVariante = true;
           const r = evaluar(ses, { v, series: MIN_EJERCICIO, nuevo: true }, false, true);
-          if (!r.ok) { if (r.motivo === 'R1') porR1 = true; if (r.motivo === 'lumbarMedia') porLumbarMedia = true; return; }
+          if (!r.ok) { if (r.motivo === 'R1') porR1 = true; return; }
           const clave = claveDecision(v, r.porSegundo), resto = ses.capacidadSeg - ses.seg;
           const c = mejor ? comparar(clave, mejor.clave) : -1;
           if (!mejor || c < 0 || (c === 0 && resto > mejor.resto + EPS)) mejor = { ses, v, clave, resto };
         }));
         if (mejor) agregar(mejor.ses, mejor.v, MIN_EJERCICIO, false);
-        else avisos.cuotaSinCubrir.push({ musculo: m, subPatron: sp, causa: !hayVariante ? 'sin ejercicios disponibles' : porR1 ? 'R1' : porLumbarMedia ? 'lumbar media' : 'tiempo' });
+        else avisos.cuotaSinCubrir.push({ musculo: m, subPatron: sp, causa: !hayVariante ? 'sin ejercicios disponibles' : porR1 ? 'R1' : 'tiempo' });
       });
     });
 
@@ -401,11 +378,6 @@
       permitirExceso = false; // tras un movimiento vuelve la restricción estricta
     }
 
-    // Tope de lumbar media (DEC-040): lo que la estructura (patrones obligatorios, prioritarios, funcionales) mete en una sesión no se descarta por el tope, que
-    // es una restricción del relleno: si la sesión queda sobre el tope, el aviso único lo dice (nunca se ignora en silencio).
-    avisos.lumbarMediaExcedida = sesiones.filter(ses => seriesLumbarMedia(ses) > TOPE_LUMBAR_MEDIA)
-      .map(ses => ({ sesion: ses.nombre, series: seriesLumbarMedia(ses), tope: TOPE_LUMBAR_MEDIA }));
-
     /* Sub-patrones (DEC-037) · la cobertura del músculo, abierta por sub-patrón: `cubierto` en series fraccionadas,
      * `directas` en series reales de ejercicios del grupo y `sesiones` en cuántos días aparece. Sirve para que una cuota
      * pueda exigir volumen en cada sub-patrón; en este paso SOLO SE INFORMA: ninguna regla la usa todavía, así que las
@@ -440,7 +412,7 @@
       const falta = faltaDe(m), faltaReal = faltaRealDe(m);
       let causa = null;
       if (falta > EPS || faltaReal > EPS) {
-        const motivos = { R1: 0, capacidad: 0, lumbarMedia: 0 };
+        const motivos = { R1: 0, capacidad: 0 };
         let candidatos = 0;
         sesiones.forEach(ses => movimientos(ses).forEach(mov => {
           if (!pesos[mov.v.id][m]) return;
@@ -449,18 +421,17 @@
           const bloqueaR1 = Object.keys(w).some(x => (ses.frac[x] || 0) + w[x] * mov.series > R1 + EPS && !minimoSinCubrir(x));
           if (ses.seg + seg > ses.capacidadSeg + EPS) motivos.capacidad++;
           else if (bloqueaR1) motivos.R1++;
-          else if (pasaLumbarMedia(ses, mov.v, mov.series)) motivos.lumbarMedia++;
         }));
         // R1 deja la necesidad sin cubrir si alguna sesión tenía tiempo y solo R1 impidió sumar.
-        causa = motivos.R1 > 0 ? 'R1' : motivos.lumbarMedia > 0 ? 'lumbar media' : (candidatos === 0 ? 'sin ejercicios disponibles' : 'tiempo');
+        causa = motivos.R1 > 0 ? 'R1' : (candidatos === 0 ? 'sin ejercicios disponibles' : 'tiempo');
       }
       semanal[m] = Object.assign({}, dem[m], { cubierto: Math.round(cubierto[m] * 100) / 100, directas: directas[m], faltaReal: Math.round(faltaReal * 100) / 100, sesiones: sesiones.filter(s => (s.frac[m] || 0) > 0).length, falta: Math.round(falta * 100) / 100, causa, porSubPatron: coberturaPorSubPatron(m) });
     });
     const sinCubrir = MUSCULOS.filter(m => semanal[m].falta > EPS || semanal[m].faltaReal > EPS);
     // Frecuencia mínima de los grupos mayores (DEC-036): un grupo mayor que entrena menos días por semana que el mínimo va al aviso único, no se fuerza (no es una restricción).
     const frecuenciaBaja = GRUPOS_MAYORES.filter(m => semanal[m].sesiones < valor('FRECUENCIA_MINIMA_GRUPOS_MAYORES')).map(m => ({ musculo: m, sesiones: semanal[m].sesiones, minimo: valor('FRECUENCIA_MINIMA_GRUPOS_MAYORES') }));
-    const avisoUnico = (sinCubrir.length || avisos.cuotaSinCubrir.length || avisos.lumbarMediaExcedida.length || avisos.obligatoriosSinLugar.length || avisos.sinDirecto.length || avisos.principalReducido.length || frecuenciaBaja.length)
-      ? { sinCubrir: sinCubrir.map(m => ({ musculo: m, falta: semanal[m].falta, faltaReal: semanal[m].faltaReal, causa: semanal[m].causa })), obligatoriosSinLugar: avisos.obligatoriosSinLugar, sinDirecto: avisos.sinDirecto, principalReducido: avisos.principalReducido, frecuenciaBaja, cuotaSinCubrir: avisos.cuotaSinCubrir, lumbarMediaExcedida: avisos.lumbarMediaExcedida, salidas: ['más tiempo ese día', 'más días', 'aceptar la sesión con esas demandas sin cubrir'] }
+    const avisoUnico = (sinCubrir.length || avisos.cuotaSinCubrir.length || avisos.obligatoriosSinLugar.length || avisos.sinDirecto.length || avisos.principalReducido.length || frecuenciaBaja.length)
+      ? { sinCubrir: sinCubrir.map(m => ({ musculo: m, falta: semanal[m].falta, faltaReal: semanal[m].faltaReal, causa: semanal[m].causa })), obligatoriosSinLugar: avisos.obligatoriosSinLugar, sinDirecto: avisos.sinDirecto, principalReducido: avisos.principalReducido, frecuenciaBaja, cuotaSinCubrir: avisos.cuotaSinCubrir, salidas: ['más tiempo ese día', 'más días', 'aceptar la sesión con esas demandas sin cubrir'] }
       : null;
 
     // Paso 6 · orden (A1): lumbar alta primero, luego multiarticulares (el hip thrust al final de ellos) y al final los aislamientos;
@@ -479,7 +450,6 @@
         series: ses.ejercicios.reduce((a, e) => a + e.series, 0),
         minutos: Math.round(ses.seg / 60), capacidadMin: Math.round(ses.capacidadSeg / 60),
         fraccionado: Object.keys(ses.frac).reduce((o, m) => { o[m] = Math.round(ses.frac[m] * 100) / 100; return o; }, {}),
-        lumbarAltaEnSesion: ses.nLumbarAlta,
       };
     });
     return { version: 'core-v2-paso2', catalogo: cat.nombre || 'nuevo', perfil, sesiones: salida, semanal, avisoUnico, avisos };

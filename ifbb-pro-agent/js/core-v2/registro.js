@@ -34,7 +34,6 @@
   // Etiqueta de un manual de referencia (DEC-043): no es un estudio. Vale menos que E1, E2 y E3, y más que E4.
   const MANUAL = 'M';
 
-  const DEFINICION = { goal: 'cut' };
 
   // e(): una entrada del registro. `estado` arranca en 'pendiente'; las que lee catalogo.js se marcan abajo.
   const e = (id, valor, unidad, dec, nivel, fuente, props) => Object.assign({
@@ -48,10 +47,6 @@
     e('DESCANSO_PISO_RESPALDADO_S', 60, 's', 'DEC-024', 'E2', 'Singer et al. 2024, Front Sports Act Living 6:1429789 (PMID 39205815) y otras; leídas en resumen. E2 con salvedad: respalda un piso de 60 a 90 s, no los valores por tipo de ejercicio', { paso: 1, origen: 'DECISIONS.md DEC-024', nota: 'Ningún descanso del registro puede bajar de este piso (test).' }),
 
     /* ---- Paso 2 · restricciones de seguridad ---- */
-    e('MAX_LUMBAR_ALTA_POR_SESION', 1, 'ejercicios', 'DEC-022', 'E4', CRITERIO_PROPIO + '; para el contexto: ' + KEOGH_TUNG, { paso: 2, estado: 'implementada', tipo: 'aviso', origen: 'VALIDATOR_RULES.maxLumbarHighPerSession', nota: 'A2. Ninguna fuente prueba que el tope prevenga lesiones.' }),
-    // DEC-040: tope de series de lumbar `media` por sesión, análogo a A2 pero en series. Restricción dura del relleno, de la cuota
-    // y del ejercicio directo semanal; un patrón obligatorio entra aunque lo pase y el aviso único lo dice.
-    e('MAX_SERIES_LUMBAR_MEDIA_POR_SESION', 8, 'series', 'DEC-040', 'E4', CRITERIO_PROPIO + '; para el contexto: ' + KEOGH_TUNG, { paso: 2, estado: 'implementada', reviewRequired: true, origen: 'DEC-040 (decisión de Emanuel, 2026-11-13: tope de 8)', nota: 'Parametrizable. Ninguna fuente prueba que el tope prevenga lesiones ni mide la compresión lumbar de los ejercicios de nivel media: el nivel del hip thrust (media) es criterio de diseño E4, `a_verificar`, confianza baja (revisión del investigador, 2026-11-13). Pendiente de revisión del investigador.' }),
     e('UMBRAL_DOLOR_BANDERA', 5, '0-10', 'DEC-011', 'E4', 'Pain-Monitoring Model (Thomeé 1997; adaptado en Silbernagel et al. 2007, Am J Sports Med 35(6):897-906, PMID 17307888). Umbral verificado en una fuente secundaria (Sprague et al. 2021); la especificación registra además la lectura del texto completo, pp. 899 y 902', { paso: 2, estado: 'implementada', fuentes: ['SILBERNAGEL_2007'], origen: 'VALIDATOR_RULES.painFlagThreshold', nota: 'A6. Marcado para revisión. Se usa como techo. La fuente solo estudió el tendón de Aquiles; aplicarlo a otras zonas es una extrapolación.' }),
     e('DOLOR_SESIONES_MINIMAS', 2, 'sesiones', 'DEC-011', 'E4', CRITERIO, { paso: 2, estado: 'implementada', origen: 'VALIDATOR_RULES.painAdviceMinSessions', nota: 'Sesiones distintas con dolor sobre el umbral en la misma zona (DEC-034; el motor viejo contaba por patrón).' }),
     e('DOLOR_VENTANA_DIAS', 28, 'días', 'DEC-011', 'E4', CRITERIO, { paso: 2, estado: 'implementada', origen: 'VALIDATOR_RULES.painAdviceWindowDays', nota: 'Últimas 4 semanas, contadas hacia atrás.' }),
@@ -66,14 +61,11 @@
     e('SERIES_MIN_POR_EJERCICIO', 2, 'series', 'DEC-026', 'E1', ACSM_2026_TEXTO + ', p. 865: aconseja a los adultos sanos completar al menos dos series por ejercicio', { paso: 5, estado: 'implementada', origen: 'engine.js (mínimo de series por ejercicio)', nota: 'E1 como mínimo por ejercicio (DEC-045). La cuota por sub-patrón, el ejercicio directo semanal y el paseo del granjero usan el mismo número, pero son lectura de la app.' }),
 
     /* ---- Paso 4 · necesidad semanal y demandas mínimas ---- */
-    e('NECESIDAD_SEMANAL_POR_NIVEL', { advanced: 18, intermediate: 14, novice: 10 }, 'series por semana', 'DEC-026', 'E4', SIN_RESPALDO_PUNTUAL, { paso: 4, estado: 'implementada', origen: 'engine.js (volumen base 18/14/10)', nota: 'Contexto: ACSM 2026 (PMID 41843416), pp. 856 y 865, según docs/specs/registro-simplificado.md. No fija estos tres valores; el 14 es punto medio entre 10 y 18.' }),
-    e('FACTOR_NECESIDAD_DEFINICION', 0.85, '×', 'DEC-001', 'E4', SIN_RESPALDO_PUNTUAL, { paso: 4, estado: 'implementada', cuando: DEFINICION, origen: 'engine.js (×0,85)', nota: 'Se aplica una sola vez, sobre la necesidad.' }),
-    e('FACTOR_NECESIDAD_ENFASIS', 1.25, '×', 'DEC-001', 'E4', CRITERIO_PROPIO, { paso: 4, estado: 'implementada', origen: 'engine.js (×1,25 énfasis y rezagados)', nota: 'Rezagados y énfasis de la división; se aplica una sola vez, sobre la necesidad.' }),
-    e('FACTOR_NECESIDAD_GRUPO_CHICO', 0.6, '×', 'DEC-026', 'E4', CRITERIO_PROPIO, { paso: 4, estado: 'implementada', origen: 'engine.js (×0,6 grupos chicos)', nota: 'Aprobado el 2026-11-07 como criterio de diseño.' }),
+    e('NECESIDAD_SEMANAL_POR_NIVEL', { advanced: 18, intermediate: 14, novice: 10 }, 'series por semana', 'DEC-026', 'E4', SIN_RESPALDO_PUNTUAL, { paso: 4, estado: 'implementada', origen: 'engine.js (volumen base 18/14/10)', nota: 'Contexto: ACSM 2026 (PMID 41843416), pp. 856 y 865, según docs/specs/registro-simplificado.md. No fija estos tres valores; el 14 es punto medio entre 10 y 18. DEC-071: vale igual en todas las fases; con 12 o 20 series semanales de cuádriceps en déficit, la masa magra cambió parecido (Roth et al. 2023, Scand J Med Sci Sports 33(1):20-35, doi 10.1111/sms.14237, PMID 36114738; solo resumen).' }),
     e('TOPE_SEMANAL_SERIES', 20, 'series por semana', 'DEC-049', 'E4', ACSM_2026_TEXTO + ', p. 865: el beneficio se aplana hacia 18-20 series por semana. La fuente no lo fija como tope', { paso: 4, estado: 'implementada', origen: 'engine.js (tope de 20 para rezagados)', nota: 'Tope de la necesidad semanal de todos los músculos (antes, solo de los rezagados).' }),
     // El mínimo de 4 series por semana (NECESIDAD_MINIMA_SERIES) se eliminó en el paso 2: era redundante (DEC-026, análisis del 2026-11-08).
-    e('PISO_SEMANAL_GRUPO', 10, 'series fraccionadas por semana', 'DEC-017', 'E1', ACSM_2026, { paso: 4, estado: 'implementada', origen: 'VALIDATOR_RULES.minWeeklySetsPerMuscle', nota: 'Piso protector de los grupos mayores; se informa para todos (T11, aprobado). Verificado contra el material oficial del ACSM, no contra el artículo completo.' }),
-    e('FACTOR_PISO_MANTENIMIENTO', 0.5, '×', 'DEC-017', 'E4', 'Spiering et al. 2021, J Strength Cond Res 35(5):1449-1458 (revisión narrativa), p. 1456: se mantiene con 33 a 66 % menos de volumen. El 0,5 cae en ese rango, pero la fuente no lo fija', { paso: 4, estado: 'implementada', fuentes: ['SPIERING_MANT_2021'], origen: 'VALIDATOR_RULES.maintenanceFloorFactor', nota: 'Convención alineada con DEC-001: el grupo con énfasis reducido solo se mantiene. Es también el factor del énfasis reducido y el del mínimo de los grupos chicos (DEC-043).' }),
+    e('PISO_SEMANAL_GRUPO', 10, 'series fraccionadas por semana', 'DEC-017', 'E1', ACSM_2026, { paso: 4, estado: 'implementada', origen: 'VALIDATOR_RULES.minWeeklySetsPerMuscle', nota: 'Piso protector de los grupos mayores; se informa para todos (T11, aprobado). Es también la necesidad de los grupos chicos (DEC-071): la fuente habla de cada grupo muscular y no separa los chicos. Verificado contra el material oficial del ACSM, no contra el artículo completo.' }),
+    e('FACTOR_PISO_MANTENIMIENTO', 0.5, '×', 'DEC-017', 'E4', 'Spiering et al. 2021, J Strength Cond Res 35(5):1449-1458 (revisión narrativa), p. 1456: se mantiene con 33 a 66 % menos de volumen. El 0,5 cae en ese rango, pero la fuente no lo fija', { paso: 4, estado: 'implementada', fuentes: ['SPIERING_MANT_2021'], origen: 'VALIDATOR_RULES.maintenanceFloorFactor', nota: 'Convención alineada con DEC-001: el grupo con énfasis reducido solo se mantiene. Es también el factor de los grupos que la división reduce y el del mínimo de los grupos chicos (DEC-043).' }),
     e('FRECUENCIA_MINIMA_GRUPOS_MAYORES', 2, 'sesiones por semana', 'DEC-010', 'E1', 'ACSM 2026, postura sobre prescripción del entrenamiento de fuerza (resumen)', { paso: 4, estado: 'implementada', tipo: 'aviso', origen: 'VALIDATOR_RULES.minWeeklyFrequencyMajorGroups', nota: 'DEC-036: un grupo mayor que entrena menos días que este mínimo entra al aviso único; no se fuerza (el ACSM 2026 dice que, con igual volumen, la frecuencia no cambia los resultados).' }),
 
     /* ---- Paso 5 · relleno por cobertura marginal ---- */
@@ -115,7 +107,7 @@
         bisagra_cadera: ['bisagra'],
         flexion_rodilla: ['flexion_rodilla'],
       },
-    }, 'patrones por sub-patrón', 'DEC-037', 'E4', ACSM_2026_TEXTO + ', p. 866: las direcciones horizontal y vertical pueden considerarse para el tren superior. En este mapa solo toca la espalda', { paso: 4, estado: 'implementada', origen: 'DEC-037 (pedido de Emanuel, 2026-11-12)', nota: 'Es un criterio de equilibrio entre movimientos, no una exigencia de la evidencia; qué patrón entra en cada sub-patrón es lectura de la app. Pendiente de validar por el investigador: qué movimientos cubren qué porción de cada músculo. La patada de glúteo entra en extensión de cadera (es extensión, no abducción) y el pullover queda sin cuota (no es tirón vertical ni horizontal).' }),
+    }, 'patrones por sub-patrón', 'DEC-037', 'E4', ACSM_2026_TEXTO + ', p. 866: las direcciones horizontal y vertical pueden considerarse para el tren superior. En este mapa solo toca la espalda. Glúteos: Attarieh et al. 2026, J Strength Cond Res, doi 10.1519/JSC.0000000000005701 (17 adultos, 10 semanas; solo resumen): la extensión y la abducción de cadera hacen crecer zonas distintas. Isquios: Bourne et al. 2017, Br J Sports Med 51(5):469-477, doi 10.1136/bjsports-2016-096130 (30 hombres, 10 semanas; leído en un resumen automático del manuscrito, sin la corrección de 2019): la extensión de cadera aumentó más la cabeza larga del bíceps femoral que el curl nórdico', { paso: 4, estado: 'implementada', origen: 'DEC-037 (pedido de Emanuel, 2026-11-12)', nota: 'Es un criterio de equilibrio entre movimientos, no una exigencia de la evidencia; qué patrón entra en cada sub-patrón es lectura de la app. DEC-071: los estudios de glúteos e isquios apoyan separar los movimientos, no exigir una cantidad; el de isquios no probó el peso muerto rumano ni el curl en máquina. Pendiente de validar por el investigador: qué movimientos cubren qué porción de cada músculo. La patada de glúteo entra en extensión de cadera (es extensión, no abducción) y el pullover queda sin cuota (no es tirón vertical ni horizontal).' }),
     e('EXCLUSIONES_POR_LESION', {
       shoulder: ['chest.bench_press_barbell', 'chest.dip_parallel', 'chest.press_machine', 'shoulders.press_overhead_barbell', 'shoulders.press_overhead_db', 'shoulders.press_overhead_db_seated', 'triceps.close_grip_press', 'triceps.dips'],
       elbow: ['biceps.curl_barbell', 'biceps.curl_ez', 'triceps.close_grip_press', 'triceps.dips'],
@@ -161,17 +153,12 @@
   const PARAMETROS = [
     p('TIEMPO_DISPONIBLE_POR_DEFECTO_MIN', 75, 'min por sesión', 'propuesta del agente', 'ajuste', { paso: 1, estado: 'implementada', origen: 'propuesta del agente (nivel 2)', nota: 'Capacidad de la sesión cuando el perfil no declara su tiempo. 75 min está dentro del rango de las sesiones del motor viejo (53 a 82 min en el perfil de Emanuel). Emanuel lo confirma o lo cambia.' }),
     p('MAX_EJERCICIOS_PRIORITARIOS', 3, 'variantes', 'spec núcleo v2', 'ajuste', { paso: 3, estado: 'implementada', origen: 'docs/specs/nucleo-v2.md', nota: 'Decidido por Emanuel (2026-11-07).' }),
-    p('ENFASIS_POR_DIVISION', {
-      bodybuilding_m: { up: ['back', 'quads'], down: [] },
-      classic_m: { up: ['shoulders', 'back', 'quads'], down: [] },
-      physique_m: { up: ['shoulders', 'back', 'abs'], down: ['quads', 'hamstrings', 'glutes'] },
-      physique_w: { up: ['shoulders', 'back', 'quads'], down: [] },
-      figure_w: { up: ['shoulders', 'back', 'glutes'], down: [] },
-      bikini_w: { up: ['glutes', 'hamstrings', 'shoulders'], down: ['quads', 'chest', 'biceps', 'triceps'] },
-      wellness_w: { up: ['glutes', 'quads', 'hamstrings'], down: ['chest', 'shoulders', 'biceps', 'triceps'] },
-      general_m: { up: [], down: [] },
-      general_w: { up: [], down: [] },
-    }, 'grupos', 'DEC-001', 'ajuste', { paso: 4, estado: 'implementada', origen: 'engine.js (EMPHASIS_MAP)', nota: 'Tabla de datos (grupos con énfasis ×1,25 y reducido ×0,5 por división), copiada tal cual del motor viejo.' }),
+    p('REDUCIDOS_POR_DIVISION', {
+      bodybuilding_m: [], classic_m: [], physique_w: [], figure_w: [], general_m: [], general_w: [],
+      physique_m: ['quads', 'hamstrings', 'glutes'],
+      bikini_w: ['quads', 'chest', 'biceps', 'triceps'],
+      wellness_w: ['chest', 'shoulders', 'biceps', 'triceps'],
+    }, 'grupos', 'DEC-071', 'ajuste', { paso: 4, estado: 'implementada', origen: 'engine.js (EMPHASIS_MAP)', nota: 'Los grupos que la división no prioriza: solo se mantienen (FACTOR_PISO_MANTENIMIENTO). Es una elección estética del usuario, no evidencia. El énfasis hacia arriba (×1,25) se quitó en DEC-071.' }),
     p('SEGUNDOS_EJECUCION_SERIE', 45, 's', 'DEC-024', 'calculo', { paso: 1, estado: 'implementada', origen: 'VALIDATOR_RULES.setExecutionSeconds', nota: 'Transición más ejecución por serie. Supuesto fijo: se calibrará con los tiempos reales del modo sesión.' }),
     p('DIAS_SEMANA', 7, 'días', 'DEC-057', 'calculo', { paso: 'fuera', estado: 'implementada', origen: 'DEC-057 (conversión de semanas a días)' }),
     p('FACTOR_UNILATERAL', 2, '×', 'DEC-007', 'calculo', { paso: 1, estado: 'implementada', origen: 'engine.js (unilateralFactor)', nota: 'Los unilaterales cuentan ambos lados.' }),

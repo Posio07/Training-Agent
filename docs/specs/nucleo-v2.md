@@ -37,7 +37,7 @@ DEC-023 permite resetear los datos durante el año de prueba, así que el núcle
 | --- | --- | --- |
 | Tiempo disponible por día | Minutos por sesión, con un valor general y la opción de cambiarlo por día | Es la capacidad de cada sesión en el reparto |
 | Ejercicios prioritarios | Hasta tres variantes que el usuario quiere siempre (por ejemplo dominadas y fondos) | Entran fijos en los días cuyo tipo de sesión incluye su patrón, antes del relleno |
-| Incluir remo con barra | Casilla, como en DEC-022 | Habilita esa variante; aplican A2 y A3 |
+| Incluir remo con barra | Casilla, como en DEC-022 | Habilita esa variante; aplica A3 |
 
 Un ejercicio prioritario no convierte la rutina en calistenia: solo garantiza su lugar. Si una lesión declarada lo contraindica (A7) o si la bandera de dolor de su zona está activa (A6), la seguridad gana sobre la preferencia y la app lo avisa. Las variantes con peso corporal registran la carga añadida o la asistencia para poder seguir el progreso.
 
@@ -63,7 +63,7 @@ Cada día del split tiene un tipo, y el tipo define los patrones obligatorios y 
 | Pierna con sentadilla | Sentadilla y flexión de rodilla | Sentadilla |
 | Pierna con bisagra | Bisagra y flexión de rodilla | Bisagra |
 | Torso | Un empuje y un tirón | Alternancia semanal (criterio de diseño, E4): el primer torso de la semana, empuje horizontal; el segundo, tirón vertical |
-| Cuerpo completo | Un patrón de pierna, un empuje y un tirón | Rotación de cuerpo completo ×3 (criterio de diseño, E4): sentadilla el día 1, empuje horizontal el día 2 y bisagra el día 3; nunca dos de lumbar alta en la misma sesión |
+| Cuerpo completo | Un patrón de pierna, un empuje y un tirón | Rotación de cuerpo completo ×3 (criterio de diseño, E4): sentadilla el día 1, empuje horizontal el día 2 y bisagra el día 3; nunca juntas en la misma sesión (A3) |
 | Cuerpo completo ×2 (DEC-051, Aceptado) | Día A: sentadilla, empuje horizontal y tirón horizontal. Día B: bisagra, empuje vertical y tirón vertical | Sentadilla el día A, bisagra el día B |
 
 - El top set va siempre al patrón principal del tipo, nunca al primer ejercicio de la lista.
@@ -97,7 +97,7 @@ La bisagra no figura en los sub-patrones de glúteos aunque sea extensión de ca
 
 **Variantes de la abducción de cadera (DEC-038, Aceptado; B-044).** El patrón `abduccion_cadera` pasa de una a cuatro variantes: máquina, polea de pie (`verificado (1 estudio)`), lateral tumbado (`probable`) y banda (`a_verificar`), las tres nuevas unilaterales. El reparto no cambia: al llegar al tope de 5 series el relleno ya sigue con otra variante del mismo patrón. **Marca de evidencia:** cada ejercicio del plan lleva `evidenciaPorVerificar`, verdadero cuando su relación directa con el músculo de su grupo está `a_verificar` (se calcula de los datos, sin lista de ids), y Entreno muestra "Evidencia por verificar". El orden por evidencia del relleno sigue siendo el punto 5 de DEC-037 (paso 2).
 
-**Tope de series de lumbar media por sesión (DEC-040, Propuesto; B-062).** `MAX_SERIES_LUMBAR_MEDIA_POR_SESION` (8 series, E4, análogo a A2 pero en series): restricción dura del relleno, de la cuota por sub-patrón y del ejercicio directo semanal. **Un patrón obligatorio (o un prioritario o un funcional) que superaría el tope entra igual** y el aviso único lo dice (`lumbarMediaExcedida`); si un músculo queda sin cubrir por el tope, la causa del aviso es `lumbar media`. El nivel `media` del hip thrust es criterio de diseño E4, `a_verificar`, confianza baja (revisión del investigador, `docs/research/tope-lumbar-media.md`).
+**Sin topes lumbares (DEC-071, Propuesto).** Se quitaron A2 (un ejercicio de lumbar alta por sesión) y el tope de 8 series de lumbar media de DEC-040: ninguna fuente los fija y casi no cambiaban los planes. Siguen A1 (orden) y A3 (sentadilla y bisagra nunca juntas).
 
 ## Algoritmo de reparto
 
@@ -106,14 +106,14 @@ Un solo paso, en este orden. Ningún paso posterior corrige a uno anterior.
 1. **Capacidad (DEC-024).** Cada sesión tiene como capacidad los minutos disponibles del perfil, o los del día si el usuario los cambió, **menos el cardio programado ese día**. La duración de una serie es el tiempo de trabajo más el descanso de esa variante, ambos tomados del registro de reglas; los unilaterales cuentan ambos lados (DEC-007). Esto reemplaza el tope de 25 series.
 2. **Restricciones de seguridad.** Se aplican las lesiones declaradas (A7, cuando tenga fuente), las banderas de dolor activas (A6) y las variantes habilitadas por el perfil.
 3. **Estructura.** Se ubican los patrones obligatorios de cada tipo de sesión y los ejercicios prioritarios del usuario. **El patrón principal de cada sesión recibe aquí su volumen propio: al menos 3 series de trabajo (el top set más sus back-offs), antes del relleno (DEC-029; 3 en lugar de 4 por DEC-049, Aceptado).** **Todo grupo del perfil lleva por semana al menos un ejercicio directo (del grupo) con 2 series o más** (DEC-029; E4): es el equivalente de la regla de DEC-020 "nunca se quita el último ejercicio directo de un grupo", que la trazabilidad no había detectado (fila T20). Se ubica en la sesión compatible con más tiempo libre; si no hay lugar, el aviso único lo dice.
-4. **Necesidad semanal y demandas mínimas.** La **necesidad semanal por grupo** sale del registro: 18, 14 o 10 series semanales según el nivel (avanzado, intermedio, novato; criterio de diseño E4), y el modificador 1,25 (grupos rezagados y énfasis de la división) **se aplica una sola vez, sobre la necesidad**, nunca como pesos dentro de la cobertura marginal. Los demás números del cálculo actual (×0,5 de énfasis reducido, ×0,6 de grupos chicos, tope de 20, que DEC-049 (Aceptado) extiende a todos los músculos) pasan al registro como criterio de diseño (propuesta en la sección 7 de la trazabilidad). La garantía de series reales de los grupos mayores (DEC-014), el piso de mantenimiento (DEC-017) y el mínimo de grupos chicos (DEC-020) entran como demandas que el reparto debe cubrir, no como correcciones posteriores.
+4. **Necesidad semanal y demandas mínimas.** La **necesidad semanal por grupo** sale del registro: 18, 14 o 10 series semanales según el nivel (avanzado, intermedio, novato; criterio de diseño E4), igual en todas las fases (DEC-071, Propuesto). Los grupos chicos (bíceps, tríceps, pantorrilla y abdomen) piden 10. Un grupo que la división no prioriza baja a la mitad; uno rezagado lleva siempre la necesidad completa del nivel, sin extra. El tope es de 20 para todos (DEC-049). La garantía de series reales de los grupos mayores (DEC-014), el piso de mantenimiento (DEC-017) y el mínimo de grupos chicos (DEC-020) entran como demandas que el reparto debe cubrir, no como correcciones posteriores.
 5. **Relleno por cobertura marginal.** Mientras quede capacidad, entra la serie candidata con más necesidad no cubierta por minuto. La necesidad se mide en series fraccionadas, así que un ejercicio redundante aporta poco: si el press de banca ya cubrió deltoide anterior y tríceps, el press militar suma menos que las elevaciones laterales, que cubren el deltoide lateral con pocos músculos adicionales. Ningún músculo supera el umbral de R1: **11 series fraccionadas por músculo y sesión** (DEC-025). Si la necesidad semanal de un músculo no cabe sin superarlo, queda sin cubrir y el aviso único lo explica. R1 se aplica de forma estricta primero; solo cuando no queda ningún movimiento posible y una demanda mínima sigue sin cubrir, R1 cede para esa demanda. **Cuando R1 choca con una demanda mínima (el piso de DEC-017 o la garantía de series reales de DEC-014), ganan las demandas mínimas**, porque R1 como restricción ya es más estricta que su fuente. **Cierre del paso: tope de 5 series por ejercicio y sesión (DEC-031, E4); el excedente pasa, en orden, (a) a otra variante del mismo patrón si existe y cabe y (b) a otro ejercicio del mismo músculo que entre en la sesión; si no hay destino se queda y el aviso lo dice (el volumen no se recorta; mover series a otro día queda fuera, DEC-037).**
 6. **Orden y top set.** Se aplica A1 (lumbar alta primero, luego multiarticulares, al final aislamientos) y el top set va al patrón principal del tipo de sesión.
 7. **Si no alcanza.** Si las demandas mínimas no entran en la capacidad (o la necesidad de un músculo no cabe bajo R1), la app muestra un solo aviso con tres salidas: más tiempo ese día, más días o aceptar la sesión con esas demandas sin cubrir.
 
    **Aceptación.** Se acepta **una sesión concreta de un plan concreto** y se guarda **en el plan, no en el perfil**. Caduca al regenerar el plan y al cambiar el tiempo disponible, los días o el objetivo del perfil.
 
-**Quién cede cuando no entra todo.** La cobertura marginal decide qué ejercicio cede: sale primero el que menos necesidad no cubierta aporta por minuto. El énfasis ya está en la necesidad (0,85 y 1,25, una sola vez): la cobertura marginal no agrega pesos propios. Los patrones obligatorios y las demandas mínimas no ceden.
+**Quién cede cuando no entra todo.** La cobertura marginal decide qué ejercicio cede: sale primero el que menos necesidad no cubierta aporta por minuto. Lo que la división reduce ya está en la necesidad: la cobertura marginal no agrega pesos propios. Los patrones obligatorios y las demandas mínimas no ceden.
 
 **Límite conocido.** El paso 5 elige la mejor serie en cada momento, no el plan óptimo global. Se acepta porque cada decisión se puede explicar: la app puede mostrar por qué está cada ejercicio.
 
@@ -128,14 +128,14 @@ Todas las reglas y todos los números del núcleo viven en un solo registro (hoy
 
 Los ajustes del usuario y las constantes de cálculo no son reglas: van en la lista `PARAMETROS` del mismo archivo, sin nivel ni fuente (DEC-043; la simplificación por fases está en `docs/specs/registro-simplificado.md`).
 
-Ningún número puede quedar escrito dentro del código. El inventario encontró varios fuera del registro (18/14/10, 0,85, 1,25, los descansos y otros): cada uno entra al registro con su fuente, se justifica como E4 o se elimina.
+Ningún número puede quedar escrito dentro del código. El inventario encontró varios fuera del registro (18/14/10, los descansos y otros): cada uno entra al registro con su fuente, se justifica como E4 o se elimina.
 
 **Evidencia ya investigada** (`docs/research/nucleo-v2-evidencia.md`)
 
 - **Conteo fraccionado** (directa 1, indirecta 0,5, ninguna 0): que el fraccionado prediga mejor que contar todo o solo lo directo es **E2 con salvedad** (Pelland et al. 2026, *Sports Med* 56(2):481-505, doi 10.1007/s40279-025-02344-w, revisado por pares; leído solo en resumen). El valor 0,5 es **criterio de diseño** (convención de los autores).
 - **Descansos:** fijos, tomados del registro. Hay un piso de 60 a 90 s respaldado (E2 con salvedad); los valores por tipo de ejercicio son criterio de diseño (E4). Usar el descanso real registrado en las sesiones queda para después.
 - **Cobertura mínima por tipo de sesión:** sin evidencia directa; sigue siendo criterio de diseño (E4).
-- **18/14/10, 0,85 y 1,25:** ningún estudio respalda los valores puntuales. Entran al registro con nombres que dicen lo que son: `NECESIDAD_SEMANAL_POR_NIVEL` (18, 14 y 10), `FACTOR_NECESIDAD_DEFINICION` (0,85) y `FACTOR_NECESIDAD_ENFASIS` (1,25). Campo de fuente de las tres entradas: **"rango general consistente con la literatura; valores puntuales sin respaldo, criterio de diseño E4"**. Los identificadores de fuente `SCHOENFELD_VOL` y `HELMS_TRAIN` dejan de usarse como etiqueta de estos números.
+- **18/14/10:** ningún estudio respalda los valores puntuales. `NECESIDAD_SEMANAL_POR_NIVEL` lo dice en su campo de fuente: **"rango general consistente con la literatura; valores puntuales sin respaldo, criterio de diseño E4"**. Los identificadores de fuente `SCHOENFELD_VOL` y `HELMS_TRAIN` dejan de usarse como etiqueta de estos números. Los factores 0,85 (definición) y 1,25 (énfasis) salieron con DEC-071.
 
 ## Fuera del núcleo v2
 
@@ -183,7 +183,7 @@ El núcleo está listo para el corte cuando, en el barrido de 450 planes (90 per
 - [ ] Todo día de tirón tiene tirón vertical y horizontal, y su top set es un tirón.
 - [ ] Ninguna sesión tiene el top set fuera del patrón principal de su tipo.
 - [ ] La rutina corta cabe en el tiempo fijado, con los patrones obligatorios del tipo primero; si no caben todos, el aviso lo dice (sin tope ni piso de ejercicios).
-- [ ] Ninguna sesión por defecto tiene dos ejercicios de lumbar alta.
+- [ ] Ninguna sesión junta sentadilla y bisagra de cadera (A3).
 - [ ] Ningún músculo supera 11 series fraccionadas por sesión (DEC-025), o queda sin cubrir con el aviso único.
 - [ ] Se reporta el **porcentaje de planes** (de los 360) en que R1 deja necesidad semanal sin cubrir, por músculo y por número de días; Emanuel lo revisa en la primera simulación del núcleo nuevo.
 - [ ] La aceptación de una sesión se guarda en el plan y caduca al regenerarlo o al cambiar tiempo, días u objetivo del perfil.
@@ -197,7 +197,7 @@ El núcleo está listo para el corte cuando, en el barrido de 450 planes (90 per
 
 **Decisiones tomadas por Emanuel (7 nov 2026)**
 
-- Los rezagados y los de énfasis reducido no llevan peso extra en la cobertura marginal: el énfasis (0,85 y 1,25) se aplica una sola vez, sobre la necesidad.
+- Los rezagados y los de énfasis reducido no llevan peso extra en la cobertura marginal: lo que cambia la necesidad se aplica una sola vez, sobre ella (DEC-071 quitó los factores 0,85 y 1,25).
 - Límite de ejercicios prioritarios: **3**.
 - Descansos fijos desde el registro, con piso de 60 a 90 s respaldado y valores por tipo como criterio de diseño; usar el descanso real registrado queda para después.
 - Orden de la construcción: **catálogo y registro, después el reparto, después la interfaz**.

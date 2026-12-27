@@ -136,7 +136,7 @@ test('Entreno: el cardio muestra la meta de 150 min, y con la bandera de salud a
   const d = Object.assign({}, holgado, { goal: 'cut', healthGoal: true });
   const h = E.htmlEntreno({ datos: d, guardado: guardado(d) });
   assert.match(h, /150 min por semana, en 3 sesiones o más/); assert.match(h, /consulta a un médico/); assert.match(h, /búlgara/i);
-  const conAviso = E.avisosDelPlan({ avisos: { seguridad: [{ varianteId: 'quads.squat_back' }], prioritariosSinLugar: ['quads.leg_press'], funcionalesSinLugar: [{ sesion: 'Día 2', varianteId: 'functional.step_up', motivo: 'no cabe en el tiempo de la sesión' }], a2: [] } });
+  const conAviso = E.avisosDelPlan({ avisos: { seguridad: [{ varianteId: 'quads.squat_back' }], prioritariosSinLugar: ['quads.leg_press'], funcionalesSinLugar: [{ sesion: 'Día 2', varianteId: 'functional.step_up', motivo: 'no cabe en el tiempo de la sesión' }] } });
   assert.equal(conAviso.length, 3); conAviso.forEach(x => assert.ok(!/undefined|\[object/.test(x)));
 });
 
@@ -155,7 +155,7 @@ test('Entreno: no dice que sobra tiempo en los días que el aviso propone alarga
   const sobra = dia => (dia.match(/sobran? \d+ min/) || [null])[0];
   const dias = (d, g) => E.htmlEntreno({ datos: d, guardado: g }).split(DIA).slice(1);
   // Dos días con minutos libres: uno que el aviso incluye en "Más tiempo en esos días" y otro que no.
-  const d = { sex: 'M', level: 'intermediate', daysPerWeek: 4, division: 'general_m', goal: 'cut', laggingMuscles: ['quads', 'hamstrings', 'glutes'], tiempoDisponibleMin: 60 };
+  const d = { sex: 'M', level: 'intermediate', daysPerWeek: 5, division: 'general_m', goal: 'cut', laggingMuscles: ['quads', 'hamstrings', 'glutes'], tiempoDisponibleMin: 50 };
   const g = guardado(d), salida = AVISO.construirAviso(g.plan).salidas.find(x => x.id === 'mas-tiempo');
   const libres = g.plan.sesiones.map(s => s.capacidadMin - s.minutos);
   assert.ok(salida.disponible && salida.sesiones.some(i => libres[i] > 0), 'el aviso propone alargar un día que tiene minutos libres');
@@ -164,10 +164,10 @@ test('Entreno: no dice que sobra tiempo en los días que el aviso propone alarga
   comprobar(dias(d, g));
   comprobar(dias(d, AVISO.aplicarSalida(AVISO.construirAviso(g.plan).salidas.find(x => x.id === 'aceptar'), d, g, { ahora: '2026-11-14' }).planGuardado));
   // Si el problema es solo el tope de series por sesión, alargar no es una salida: el aviso no habla de tiempo y los minutos libres se muestran.
-  const r1 = { sex: 'M', level: 'intermediate', daysPerWeek: 6, division: 'classic_m', goal: 'bulk', laggingMuscles: ['glutes'], tiempoDisponibleMin: 60 };
+  const r1 = { sex: 'M', level: 'intermediate', daysPerWeek: 4, division: 'general_m', goal: 'bulk', laggingMuscles: ['biceps', 'triceps'], tiempoDisponibleMin: 75 };
   const gR1 = guardado(r1), avisoR1 = AVISO.construirAviso(gR1.plan);
   assert.ok(avisoR1.hay && avisoR1.salidas.find(x => x.id === 'mas-tiempo').disponible === false && avisoR1.sesionesAfectadas.length > 0, 'un aviso sin la salida de más tiempo');
-  dias(r1, gR1).forEach((h, i) => { const s = gR1.plan.sesiones[i]; assert.equal(sobra(h), `sobran ${s.capacidadMin - s.minutos} min`, s.nombre); });
+  dias(r1, gR1).forEach((h, i) => { const s = gR1.plan.sesiones[i], n = s.capacidadMin - s.minutos; assert.equal(sobra(h), n === 0 ? null : n === 1 ? 'sobra 1 min' : `sobran ${n} min`, s.nombre); });
 });
 
 test('Entreno: la leyenda de la barra cuenta las series de cada tipo, suma las del día y solo lista los tipos que el día tiene', () => {

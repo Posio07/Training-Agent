@@ -58,7 +58,7 @@ test('por defecto arranca con la última variante usada del patrón; sin histori
   assert.equal(SES.ultimaVariante([fila('no.existe', '2026-11-01', 's', 'normal', 1, 1, 1)], 'tiron_vertical'), null);
 });
 
-test('cambiar de variante avisa (A2, top set) y nunca bloquea; una variante no disponible sí se rechaza', () => {
+test('cambiar de variante avisa (top set) y nunca bloquea; una variante no disponible sí se rechaza', () => {
   const s = conUnTironVertical();
   const i = idx(s, 'tiron_vertical'), otra = s.ejercicios[i].varianteId === 'back.pull_up' ? 'back.lat_pulldown' : 'back.pull_up';
   const ok = SES.evaluarCambio(s, i, otra, perfil());
@@ -71,13 +71,6 @@ test('cambiar de variante avisa (A2, top set) y nunca bloquea; una variante no d
   assert.ok(e.ejercicios[k].topSet);
   const c = SES.evaluarCambio(e, k, 'chest.press_machine', perfil());
   assert.ok(c.avisos.some(a => a.regla === 'top-set'));
-  // A2: poner un remo con barra (lumbar alta) en un día que ya tiene otro de lumbar alta avisa.
-  const pierna = plan().sesiones.find(x => x.principal === 'sentadilla');
-  assert.equal(pierna.ejercicios.filter(x => C.perfilArticularDe(x.varianteId).lumbar.nivel === 'alta').length, 1);
-  const j = pierna.ejercicios.findIndex(x => x.patron === 'flexion_rodilla');
-  const fake = Object.assign({}, C, { variantePorId: id => C.variantePorId(id), perfilArticularDe: id => (id === 'hamstrings.leg_curl_lying' ? { lumbar: { nivel: 'alta' } } : C.perfilArticularDe(id)) });
-  const a2 = SES.evaluarCambio(pierna, j, 'hamstrings.leg_curl_lying', perfil(), fake);
-  assert.ok(a2.avisos.some(a => a.regla === 'A2'));
 });
 
 test('los ejercicios de la sesión salen en el formato de sessionStore, con el id de la variante, y sessionStore los acepta', () => {

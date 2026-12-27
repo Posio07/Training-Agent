@@ -27,7 +27,6 @@
     return !cat.excluidaPorLesion(v.id, n.zonas);
   }
 
-  const lumbarAlta = (cat, id) => (cat.perfilArticularDe(id).lumbar || {}).nivel === 'alta';
 
   // Variantes que el usuario puede elegir para un ejercicio de la sesión: las del mismo patrón y habilitadas, menos las que ya están en
   // la sesión. Con la planificada y la última usada marcadas.
@@ -90,8 +89,8 @@
     return regla ? regla.texto : null;
   }
 
-  // ¿Qué pasa si el usuario cambia la variante? Nunca bloquea (el usuario decide): avisa. A2 (dos de lumbar alta, aviso) y el top set,
-  // que solo va a variantes elegibles (DEC-008): el ejercicio lo pierde si la nueva no lo es.
+  // ¿Qué pasa si el usuario cambia la variante? Nunca bloquea (el usuario decide): avisa si pierde el top set,
+  // que solo va a variantes elegibles (DEC-008).
   function evaluarCambio(planSesion, indice, varianteId, perfil, catalogo) {
     const cat = catalogo || CATALOGO;
     const ej = planSesion.ejercicios[indice], nueva = cat.variantePorId(varianteId);
@@ -99,8 +98,6 @@
     const opciones = variantesDelEjercicio(planSesion, indice, perfil, [], cat);
     const avisos = [];
     if (!opciones.some(o => o.varianteId === varianteId)) avisos.push({ regla: 'no-disponible', texto: 'Esa variante no está disponible para este perfil o ya está en la sesión.' });
-    const otrasAltas = planSesion.ejercicios.filter((e, i) => i !== indice && !e.omitido && lumbarAlta(cat, e.varianteId)).length;
-    if (lumbarAlta(cat, varianteId) && otrasAltas >= valor('MAX_LUMBAR_ALTA_POR_SESION')) avisos.push({ regla: 'A2', texto: 'Con esta variante la sesión tendría dos ejercicios de demanda lumbar alta.' });
     if (ej.topSet && !nueva.topSetElegible) avisos.push({ regla: 'top-set', texto: 'Esta variante no es elegible para el top set (DEC-008): el ejercicio pasa a series normales.' });
     return { permitido: avisos.every(a => a.regla !== 'no-disponible'), avisos };
   }

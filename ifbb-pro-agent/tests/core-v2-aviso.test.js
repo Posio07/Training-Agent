@@ -74,18 +74,18 @@ test('una salida desconocida falla', () => {
 });
 
 test('un aviso con faltantes por R1 y por tiempo a la vez: dice las dos causas y "más tiempo" sigue siendo una salida', () => {
-  const p = { sex: 'M', level: 'intermediate', daysPerWeek: 2, division: 'general_m', goal: 'bulk', tiempoDisponibleMin: 120 };
+  const p = { sex: 'M', level: 'advanced', daysPerWeek: 6, division: 'physique_m', goal: 'bulk', laggingMuscles: ['glutes'], tiempoDisponibleMin: 45 };
   const g = nuevo(p);
-  assert.deepEqual(g.plan.avisoUnico.sinCubrir.map(x => x.musculo + ':' + x.causa), ['back:tiempo', 'triceps:R1']);
+  assert.deepEqual(g.plan.avisoUnico.sinCubrir.map(x => x.musculo + ':' + x.causa), ['back:tiempo', 'glutes:R1']);
   const a = AVISO.construirAviso(g.plan);
   assert.equal(a.soloR1, false);
   assert.equal(a.salidas[0].disponible, true); // más tiempo sí ayuda
 });
 
 test('un faltante solo por R1 también se puede aceptar: las sesiones afectadas son las que están en el tope por sesión', () => {
-  const p = { sex: 'M', level: 'intermediate', daysPerWeek: 6, division: 'classic_m', goal: 'bulk', laggingMuscles: ['glutes'], tiempoDisponibleMin: 60 };
+  const p = { sex: 'M', level: 'intermediate', daysPerWeek: 4, division: 'general_m', goal: 'bulk', laggingMuscles: ['biceps', 'triceps'], tiempoDisponibleMin: 75 };
   const g = nuevo(p);
-  assert.deepEqual(g.plan.avisoUnico.sinCubrir.map(x => x.musculo + ':' + x.causa), ['glutes:R1']);
+  assert.deepEqual(g.plan.avisoUnico.sinCubrir.map(x => x.musculo + ':' + x.causa), ['triceps:R1']);
   const a = AVISO.construirAviso(g.plan);
   assert.ok(a.sesionesAfectadas.length > 0 && a.soloR1);
   assert.equal(a.salidas[0].disponible, false); // más tiempo no ayuda: sobra tiempo

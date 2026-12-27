@@ -65,11 +65,11 @@ CARDIO_MINIMO_SALUD (150 min, OMS, E1) pasa a ser la meta para todos los perfile
 
 ## Criterios propios, sin fuente para el valor (E4)
 
-MAX_LUMBAR_ALTA_POR_SESION (1), MAX_SERIES_LUMBAR_MEDIA_POR_SESION (8), FACTOR_NECESIDAD_ENFASIS (1,25), FACTOR_NECESIDAD_GRUPO_CHICO (0,6), EXCLUSIONES_POR_LESION (lista).
+EXCLUSIONES_POR_LESION (lista). Los otros cuatro (MAX_LUMBAR_ALTA_POR_SESION, MAX_SERIES_LUMBAR_MEDIA_POR_SESION, FACTOR_NECESIDAD_ENFASIS y FACTOR_NECESIDAD_GRUPO_CHICO) salieron con DEC-071 (Propuesto).
 
 ## Dejan de ser reglas de entrenamiento (8)
 
-- Ajustes del usuario: TIEMPO_DISPONIBLE_POR_DEFECTO_MIN, MAX_EJERCICIOS_PRIORITARIOS, ENFASIS_POR_DIVISION (plantilla editable).
+- Ajustes del usuario: TIEMPO_DISPONIBLE_POR_DEFECTO_MIN, MAX_EJERCICIOS_PRIORITARIOS, REDUCIDOS_POR_DIVISION (antes ENFASIS_POR_DIVISION; DEC-071).
 - Cálculos: SEGUNDOS_EJECUCION_SERIE, FACTOR_UNILATERAL, PESO_SIN_RELACION, ORDEN_EVIDENCIA, DIVISOR_1RM_EPLEY (estimar solo con menos de 10 repeticiones; según NSCA 1225 es más preciso así y con más del 75 % del 1RM).
 
 ## Fases: un PR por fase, siempre desde `main` ya actualizado
@@ -158,6 +158,8 @@ Diseño en `docs/specs/seguimiento-dolor.md`, pendiente de aprobación. Sin cód
 Preguntar por el dolor a la mañana siguiente y comparar semana con semana. Quitar DOLOR_VENTANA_DIAS, DOLOR_SESIONES_LIMPIAS_DESMARCAR y MAX_HOMBRO_ALTO_POR_SESION. Cambia el modelo de datos: primero el diseño, después el código. El dato no sale del dispositivo (DEC-009). Que el dolor baje no prueba que el tejido sanó (NSCA 1652): el texto no debe decir "recuperado". Se mantiene la recomendación de consultar a un profesional.
 
 ### Fase 7. Quitar ×0,85 en definición
+Implementada con DEC-071 (Propuesto), junto con el ×1,25 y el ×0,6.
+
 Quitar FACTOR_NECESIDAD_DEFINICION en un PR propio, fácil de revertir. Emanuel lo prueba dos semanas en su plan. Medido junto con la fase 4: 35511 series, 192 planes con aviso, 510 músculos sin cubrir.
 
 ### Fase 8. Días por nivel

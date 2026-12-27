@@ -39,9 +39,9 @@ test('registro: E1 a E3 llevan fuente real; "criterio de diseño" solo en E4', (
   });
   // La etiqueta M (manual de referencia) es NSCA y nada más (DEC-043).
   R.REGLAS.filter(r => r.nivel === 'M').forEach(r => assert.match(r.fuente, /^NSCA,/, `${r.id}: M sin NSCA`));
-  // La necesidad y el factor de definición conservan el texto que pidió Emanuel (2026-11-07).
-  ['NECESIDAD_SEMANAL_POR_NIVEL', 'FACTOR_NECESIDAD_DEFINICION'].forEach(id => assert.equal(R.regla(id).fuente, 'rango general consistente con la literatura; valores puntuales sin respaldo, criterio de diseño E4', id));
-  ['NECESIDAD_SEMANAL_POR_NIVEL', 'FACTOR_NECESIDAD_DEFINICION', 'FACTOR_NECESIDAD_ENFASIS'].forEach(id => assert.deepEqual(R.regla(id).fuentes, [], `${id}: no debe citar SCHOENFELD_VOL ni HELMS_TRAIN`));
+  // La necesidad conserva el texto que pidió Emanuel (2026-11-07).
+  ['NECESIDAD_SEMANAL_POR_NIVEL'].forEach(id => assert.equal(R.regla(id).fuente, 'rango general consistente con la literatura; valores puntuales sin respaldo, criterio de diseño E4', id));
+  ['NECESIDAD_SEMANAL_POR_NIVEL'].forEach(id => assert.deepEqual(R.regla(id).fuentes, [], `${id}: no debe citar SCHOENFELD_VOL ni HELMS_TRAIN`));
 });
 
 test('registro: el estado coincide con el uso real (implementada = la lee código de core-v2)', () => {
@@ -128,7 +128,7 @@ test('catálogo: la duración de una serie sale del registro (150/75 s + 45 s; u
 test('registro: los números de la especificación aprobada están tal cual (docs/specs/registro-simplificado.md)', () => {
   const aprobados = {
     NECESIDAD_SEMANAL_POR_NIVEL: { advanced: 18, intermediate: 14, novice: 10 },
-    FACTOR_NECESIDAD_DEFINICION: 0.85, FACTOR_NECESIDAD_ENFASIS: 1.25, FACTOR_NECESIDAD_GRUPO_CHICO: 0.6,
+    PISO_SEMANAL_GRUPO: 10, FACTOR_PISO_MANTENIMIENTO: 0.5,
     TOPE_SEMANAL_SERIES: 20, MAX_SERIES_FRACCIONADAS_MUSCULO_SESION: 11, MAX_EJERCICIOS_PRIORITARIOS: 3,
     DESCANSO_MULTIARTICULAR_S: 150, DESCANSO_AISLAMIENTO_S: 75, DESCANSO_TOP_SET_S: 180, FACTOR_UNILATERAL: 2,
     TOP_SET_REPETICIONES: [4, 6], TOP_SET_RIR: [1, 2], SERIES_MIN_PATRON_PRINCIPAL: 3, TOP_SET_PORCENTAJE_1RM: 85, TOP_SET_DIAS_POR_PATRON: 1,
@@ -280,7 +280,7 @@ test('B-031: los 31 perfiles propios fijan lumbar/hombro/rodilla (a=alta, m=medi
 
 test('DEC-026: ninguna regla queda sin DEC de origen y las ratificadas apuntan a DEC-026', () => {
   assert.deepEqual(R.REGLAS.filter(r => r.dec === 'sin DEC').map(r => r.id), []);
-  const ratificadas = ['NECESIDAD_SEMANAL_POR_NIVEL', 'FACTOR_NECESIDAD_GRUPO_CHICO', 'SERIES_MIN_POR_EJERCICIO'];
+  const ratificadas = ['NECESIDAD_SEMANAL_POR_NIVEL', 'SERIES_MIN_POR_EJERCICIO'];
   ratificadas.forEach(id => { assert.equal(R.regla(id).dec, 'DEC-026', id); assert.equal(R.regla(id).nivel, id === 'SERIES_MIN_POR_EJERCICIO' ? 'E1' : 'E4', id); }); // DEC-045 sube el mínimo por ejercicio
   assert.throws(() => R.regla('NECESIDAD_MINIMA_SERIES'), /inexistente/, 'el mínimo de 4 series se eliminó en el paso 2 (DEC-026)');
 });
@@ -292,30 +292,29 @@ const barrido = [];
 [3, 4, 5, 6].forEach(d => PERFILES_BARRIDO.forEach(p => barrido.push({ d, p, plan: REP.generarPlan(Object.assign({}, p, { daysPerWeek: d })) })));
 const emanuelRef = { sex: 'M', level: 'intermediate', daysPerWeek: 5, division: 'physique_m', goal: 'cut', laggingMuscles: ['quads', 'hamstrings', 'glutes'] };
 
-test('paso 4: la necesidad aplica 0,85 y 1,25 una sola vez, sin mínimo de 4 (perfil de Emanuel)', () => {
-  const d = REP.demandas(REP.normalizarPerfil(emanuelRef));
-  // intermedio 14 × 0,85 = 11,9 → 12; énfasis de physique_m (hombros, espalda, abdomen) ×1,25; rezagados ×1,25 con el 0,85 y sin énfasis.
-  assert.equal(d.chest.necesidad, 12);
-  assert.equal(d.shoulders.necesidad, 15);
-  assert.equal(d.back.necesidad, 15);
-  assert.equal(d.quads.necesidad, 15);
-  assert.equal(d.calves.necesidad, 7); // grupo chico ×0,6
-  assert.equal(d.abs.necesidad, 9); // grupo chico ×0,6 y énfasis ×1,25
-  assert.equal(d.chest.piso, 10);
-  assert.equal(d.quads.piso, 10, 'un rezagado anula la reducción de la división y usa el piso completo (DEC-017)');
+test('DEC-071: la necesidad es la del nivel en todas las fases, sin énfasis hacia arriba; los grupos chicos, 10; la división solo reduce', () => {
+  for (const goal of ['cut', 'bulk', 'maintain']) {
+    const d = REP.demandas(REP.normalizarPerfil(Object.assign({}, emanuelRef, { goal })));
+    ['chest', 'shoulders', 'back', 'quads', 'hamstrings', 'glutes'].forEach(m => assert.equal(d[m].necesidad, 14, `${goal} ${m}`));
+    ['biceps', 'triceps', 'calves', 'abs'].forEach(m => assert.equal(d[m].necesidad, 10, `${goal} ${m}`));
+    assert.equal(d.quads.piso, 10, 'un rezagado anula la reducción de la división y usa el piso completo (DEC-017)');
+  }
+  const sinRezago = REP.demandas(REP.normalizarPerfil(Object.assign({}, emanuelRef, { laggingMuscles: [] })));
+  assert.equal(sinRezago.quads.necesidad, 7, 'Men\'s Physique reduce la pierna a la mitad'); assert.equal(sinRezago.quads.piso, 5);
+  assert.equal(sinRezago.back.necesidad, 14, 'la división ya no sube a nadie');
 });
 
-test('paso 4: sin mínimo de 4 series, y el piso de mantenimiento de un grupo reducido y no rezagado es la mitad', () => {
+test('DEC-071: rezagado = la necesidad completa del nivel, también en un grupo chico; a uno que ya la lleva no le suma', () => {
+  const d = lag => REP.demandas(REP.normalizarPerfil({ level: 'advanced', division: 'bikini_w', laggingMuscles: lag }));
+  assert.equal(d([]).biceps.necesidad, 5); assert.equal(d(['biceps']).biceps.necesidad, 18);
+  assert.equal(d([]).back.necesidad, 18); assert.equal(d(['back']).back.necesidad, 18);
+});
+
+test('paso 4: el piso de mantenimiento de un grupo reducido y no rezagado es la mitad', () => {
   const d = REP.demandas(REP.normalizarPerfil({ sex: 'F', level: 'novice', daysPerWeek: 4, division: 'bikini_w', goal: 'cut' }));
-  assert.equal(d.biceps.necesidad, 3, '10 × 0,85 × 0,6 × 0,5 = 2,55 → 3: ya no se sube a 4');
   assert.equal(d.quads.piso, R.valor('PISO_SEMANAL_GRUPO') * R.valor('FACTOR_PISO_MANTENIMIENTO'));
   assert.equal(d.biceps.piso, 5);
   assert.ok(d.quads.objetivo >= d.quads.piso);
-});
-
-test('paso 4: el tope de 20 de los rezagados se respeta', () => {
-  const d = REP.demandas(REP.normalizarPerfil({ level: 'advanced', goal: 'bulk', division: 'general_m', laggingMuscles: ['chest'] }));
-  assert.equal(d.chest.necesidad, 20, '18 × 1,25 = 22,5 se recorta a 20');
 });
 
 test('paso 1: ninguna sesión supera su capacidad en minutos (360 planes)', () => {
@@ -367,8 +366,10 @@ test('DEC-014: la garantía de series reales: cada grupo mayor tiene al menos su
 });
 
 test('paso 5: lo que R1 impide queda como necesidad sin cubrir y el aviso único lo explica', () => {
-  const conR1 = barrido.filter(({ plan }) => Object.values(plan.semanal).some(x => x.causa === 'R1'));
-  assert.ok(conR1.length > 0, 'el barrido debería tener planes donde R1 deja necesidad sin cubrir');
+  // Desde DEC-071 ningún plan del barrido choca con R1: se agregan perfiles con bíceps y tríceps rezagados, que sí.
+  const brazos = ['general_m', 'classic_m', 'physique_m'].map(division => ({ plan: REP.generarPlan({ sex: 'M', level: 'intermediate', daysPerWeek: 4, division, goal: 'bulk', laggingMuscles: ['biceps', 'triceps'] }) }));
+  const conR1 = barrido.concat(brazos).filter(({ plan }) => Object.values(plan.semanal).some(x => x.causa === 'R1'));
+  assert.ok(conR1.length >= brazos.length, 'debería haber planes donde R1 deja necesidad sin cubrir');
   conR1.forEach(({ plan }) => {
     assert.ok(plan.avisoUnico, 'sin aviso único');
     assert.ok(plan.avisoUnico.sinCubrir.some(x => x.causa === 'R1'));
@@ -430,37 +431,19 @@ test('paso 6: el top set rota en cuerpo completo (sentadilla, empuje horizontal,
   assert.deepEqual([t4.sesiones[0].principal, t4.sesiones[2].principal], ['empuje_horizontal', 'tiron_vertical']);
 });
 
-test('A1/A2/A3: lumbar alta primero; una sola por sesión salvo el remo con barra elegido, que se avisa; sentadilla y bisagra nunca juntas (360 planes, con y sin remo con barra)', () => {
+test('A1/A3: lumbar alta primero; sentadilla y bisagra nunca juntas (360 planes, con y sin remo con barra)', () => {
   const conBarra = [];
   [3, 4, 5, 6].forEach(d => PERFILES_BARRIDO.forEach(p => conBarra.push({ d, plan: REP.generarPlan(Object.assign({}, p, { daysPerWeek: d, barbellRow: true })) })));
-  barrido.forEach(({ d, plan }) => assert.equal(plan.avisos.a2.length, 0, `${d} días: sin remo con barra no hay dos de lumbar alta`));
   barrido.concat(conBarra).forEach(({ d, plan }) => plan.sesiones.forEach(s => {
-    if (s.lumbarAltaEnSesion > R.valor('MAX_LUMBAR_ALTA_POR_SESION')) {
-      assert.ok(plan.avisos.a2.some(x => x.sesion === s.nombre), `${d} días ${s.nombre}: dos de lumbar alta sin aviso`);
-      assert.ok(s.ejercicios.some(e => ['back.row_barbell', 'back.row_pendlay'].includes(e.varianteId)), `${s.nombre}: la segunda lumbar alta debe ser el remo con barra`);
-    }
     const altas = s.ejercicios.map(e => e.lumbarAlta);
-    assert.deepEqual(altas, [...altas].sort((a, b) => b - a), `${s.nombre}: la lumbar alta no va primero`);
+    assert.deepEqual(altas, [...altas].sort((a, b) => b - a), `${d} días ${s.nombre}: la lumbar alta no va primero`);
     const pats = s.ejercicios.map(e => e.patron);
     assert.ok(!(pats.includes('sentadilla') && pats.includes('bisagra')), `${s.nombre}: sentadilla y bisagra juntas`);
   }));
 });
 
-test('A2 es un aviso cuando el usuario elige el remo con barra: se suma a la sentadilla y el plan lo avisa', () => {
-  const tipo = REP.TIPOS.cc1, original = tipo.obligatorios.slice();
-  try {
-    tipo.obligatorios.push('tiron_horizontal'); // escenario forzado: el día de sentadilla pide también un tirón horizontal
-    const plan = REP.generarPlan({ sex: 'M', level: 'intermediate', daysPerWeek: 3, division: 'general_m', goal: 'bulk', barbellRow: true, prioritarios: ['back.row_barbell'] });
-    const s = plan.sesiones[0];
-    assert.equal(s.lumbarAltaEnSesion, 2);
-    assert.ok(plan.avisos.a2.some(x => x.sesion === s.nombre));
-    const sin = REP.generarPlan({ sex: 'M', level: 'intermediate', daysPerWeek: 3, division: 'general_m', goal: 'bulk', barbellRow: false });
-    assert.equal(sin.sesiones[0].lumbarAltaEnSesion, 1, 'sin la casilla del remo con barra no hay dos de lumbar alta');
-  } finally { tipo.obligatorios.length = 0; original.forEach(x => tipo.obligatorios.push(x)); }
-});
-
 test('A3 por sí sola: aunque la sentadilla no sea de lumbar alta, el día de sentadilla no lleva peso muerto rumano', () => {
-  // Catálogo donde la sentadilla trasera (lumbar alta) no está disponible: el día usa el hack (lumbar media) y A2 no frena a la bisagra, solo A3.
+  // Catálogo donde la sentadilla trasera (lumbar alta) no está disponible: el día usa el hack (lumbar media) y solo A3 frena a la bisagra.
   const sinTrasera = Object.assign({}, C, { excluidaPorLesion: (id, z) => id === 'quads.squat_back' || C.excluidaPorLesion(id, z) });
   const plan = REP.generarPlan(emanuelRef, { catalogo: sinTrasera });
   const sent = plan.sesiones.find(s => s.principal === 'sentadilla');
@@ -494,10 +477,13 @@ test('paso 3: los ejercicios prioritarios entran en todos los días de su patró
   assert.equal(lesion.avisos.seguridad.length, 1);
 });
 
-test('DEC-049: el tope de 20 series por semana vale para todos los músculos, no solo para los rezagados', () => {
-  // Avanzado con énfasis en espalda: 18 × 1,25 = 22,5, que antes pasaba de 20 sin ser rezagado.
-  const d = REP.demandas(REP.normalizarPerfil({ level: 'advanced', daysPerWeek: 5, goal: 'bulk', division: 'bodybuilding_m' }));
-  assert.equal(d.back.necesidad, 20);
+test('DEC-049: el tope de 20 series por semana vale para todos los músculos (hoy ninguna necesidad lo alcanza, DEC-071)', () => {
+  const regla = R.regla('NECESIDAD_SEMANAL_POR_NIVEL'), antes = regla.valor;
+  try {
+    regla.valor = Object.assign({}, antes, { advanced: 25 });
+    const d = REP.demandas(REP.normalizarPerfil({ level: 'advanced', division: 'general_m', laggingMuscles: ['chest'] }));
+    assert.deepEqual([d.back.necesidad, d.chest.necesidad], [20, 20]);
+  } finally { regla.valor = antes; }
   barrido.forEach(({ plan }) => REP.MUSCULOS.forEach(m => assert.ok(plan.semanal[m].objetivo <= R.valor('TOPE_SEMANAL_SERIES'), m)));
 });
 
@@ -517,13 +503,13 @@ test('splits: los nombres de día son distintos en cada split (de eso depende el
   [2, 3, 4, 5, 6].forEach(d => assert.equal(REP.SPLITS[d].length, d));
 });
 
-test('DEC-051: con 2 días hay sentadilla, bisagra, los dos empujes y los dos tirones; ninguna sesión pasa del tiempo ni junta dos de lumbar alta, y lo que falta se avisa', () => {
+test('DEC-051: con 2 días hay sentadilla, bisagra, los dos empujes y los dos tirones; ninguna sesión pasa del tiempo y lo que falta se avisa', () => {
   PERFILES_BARRIDO.forEach(p => {
     const plan = REP.generarPlan(Object.assign({}, p, { daysPerWeek: 2 }));
     assert.equal(plan.sesiones.length, 2);
     const patrones = new Set(plan.sesiones.flatMap(s => s.ejercicios.map(e => e.patron)));
     ['sentadilla', 'bisagra', 'empuje_horizontal', 'empuje_vertical', 'tiron_horizontal', 'tiron_vertical'].forEach(x => assert.ok(patrones.has(x), `${p.level}/${p.division}: falta ${x}`));
-    plan.sesiones.forEach(s => { assert.ok(s.minutos <= s.capacidadMin + 1e-9, s.nombre); assert.ok(s.lumbarAltaEnSesion <= 1, s.nombre); });
+    plan.sesiones.forEach(s => { assert.ok(s.minutos <= s.capacidadMin + 1e-9, s.nombre); });
     const falta = REP.MUSCULOS.filter(m => plan.semanal[m].cubierto < plan.semanal[m].piso - 1e-9);
     falta.forEach(m => assert.ok(plan.avisoUnico && plan.avisoUnico.sinCubrir.some(x => x.musculo === m), `${m} falta sin aviso`));
   });
@@ -647,10 +633,9 @@ test('DEC-053: una sesión lleva dos ejercicios del mismo patrón solo si el pri
   assert.ok(dobles > 0, 'el barrido debería tener algún patrón con dos variantes');
 });
 
-test('DEC-053: el tope no rompe la capacidad, ni A2, ni R1', () => {
+test('DEC-053: el tope no rompe la capacidad ni R1', () => {
   barrido.forEach(({ d, plan }) => plan.sesiones.forEach(s => {
     assert.ok(s.minutos <= s.capacidadMin, `${d} días ${s.nombre}`);
-    assert.ok(s.lumbarAltaEnSesion <= R.valor('MAX_LUMBAR_ALTA_POR_SESION'), `${d} días ${s.nombre}: A2`);
     Object.values(s.fraccionado).forEach(v => assert.ok(v <= 11 + 1e-9 || plan.avisos.r1Excedido.length > 0, `${d} días ${s.nombre}: R1`));
   }));
 });
