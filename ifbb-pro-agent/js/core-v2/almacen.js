@@ -9,16 +9,17 @@
  *   - `painFlags`: las banderas de dolor por zona, la clave que el export ya excluye (DEC-009);
  *   - `ajusteDieta`: el ajuste de calorías que aceptó el usuario (DEC-056); tampoco se exporta;
  *   - `cumplimiento`: si cumplió la dieta, por día (DEC-062); tampoco se exporta;
- *   - `platos`: lo que come en un día normal, una lista por comida (DEC-063, js/comidas.js); tampoco se exporta;
+ *   - `platos`: su día normal, una lista por comida (DEC-063, js/comidas.js); tampoco se exporta;
+ *   - `diario`: lo que comió cada día (DEC-072, js/diario.js); tampoco se exporta;
  *   - `descarga`: la fecha de la última semana de descarga (DEC-057); tampoco se exporta;
  *   - `planGuardado`: el plan guardado de `core-v2/plan.js`.
  * Sin migraciones (DEC-023, DEC-032): un estado ilegible o de otra versión se ignora y se empieza vacío; un plan guardado inválido se descarta y se regenera.
  * La sesión en curso (DEC-015) vive aparte, en su propia clave de `sessionStore.js`, que el corte no cambia: una sesión guardada por el modo anterior no se puede
  * reanudar y se descarta (pantalla de sesión). Todo son funciones con el almacenamiento inyectado (`getItem`, `setItem`). */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./plan.js'));
-  else root.CORE_V2_ALMACEN = factory(root.CORE_V2_PLAN);
-})(typeof self !== 'undefined' ? self : this, function (PLAN) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./plan.js'), require('../diario.js'));
+  else root.CORE_V2_ALMACEN = factory(root.CORE_V2_PLAN, root.DIARIO);
+})(typeof self !== 'undefined' ? self : this, function (PLAN, DIARIO) {
   'use strict';
 
   // La clave definitiva (DEC-032): distinta de la de la app actual ('ifbb-agent:v1'), cuyos datos quedan ignorados dos semanas tras el corte.
@@ -42,6 +43,7 @@
       ajusteDieta: leerAjuste(p.ajusteDieta),
       cumplimiento: p.cumplimiento && typeof p.cumplimiento === 'object' && !Array.isArray(p.cumplimiento) ? p.cumplimiento : {},
       platos: leerPlatos(p.platos),
+      diario: DIARIO.leer(p.diario, leerPlatos),
       ketti: p.ketti && typeof p.ketti === 'object' ? p.ketti : null, // DEC-067: la ropa del compañero; quien la usa la revisa (cumbre/ropa.js)
       descarga: p.descarga && typeof p.descarga === 'object' ? p.descarga : null,
       planGuardado: PLAN.leerPlanGuardado(p.planGuardado), // inválido → null: se regenera con `asegurarPlan`
@@ -80,7 +82,7 @@
   function crearPerfil(datos, opciones) {
     const o = opciones || {};
     if (!o.id || !o.planId) throw new Error('crearPerfil necesita un id y un id de plan');
-    return { id: o.id, createdAt: o.ahora || '', updatedAt: o.ahora || '', data: datos, log: [medicionInicial(datos, o.ahora || '')], workouts: [], sessions: [], painFlags: {}, ajusteDieta: null, cumplimiento: {}, platos: [], ketti: null, descarga: null, planGuardado: PLAN.crearPlan(datos, { id: o.planId, ahora: o.ahora }) };
+    return { id: o.id, createdAt: o.ahora || '', updatedAt: o.ahora || '', data: datos, log: [medicionInicial(datos, o.ahora || '')], workouts: [], sessions: [], painFlags: {}, ajusteDieta: null, cumplimiento: {}, platos: [], diario: {}, ketti: null, descarga: null, planGuardado: PLAN.crearPlan(datos, { id: o.planId, ahora: o.ahora }) };
   }
 
   // Si el perfil no tiene un plan guardado válido (por ejemplo, el guardado era ilegible), se genera uno. Devuelve true si lo regeneró.

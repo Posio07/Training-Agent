@@ -113,6 +113,13 @@
       url: 'https://doi.org/10.3390/nu13020661',
       type: 'Metaanálisis',
     },
+    RABER_2021: {
+      id: 'RABER_2021',
+      short: 'Anotar lo que se come para bajar de peso (Raber 2021)',
+      title: 'Raber M et al. A systematic review of the use of dietary self-monitoring in behavioural weight loss interventions: delivery, intensity and effectiveness. Public Health Nutr 2021. 59 estudios con adultos con sobrepeso u obesidad: bajaron más de peso que el grupo de comparación en 27 de 44 que anotaban todo y en 10 de 15 que anotaban solo una parte. No separa el efecto de anotar del resto del programa.',
+      url: 'https://doi.org/10.1017/S136898002100358X',
+      type: 'Revisión sistemática',
+    },
     USDA_SR: {
       id: 'USDA_SR',
       short: 'Composición de alimentos de USDA',

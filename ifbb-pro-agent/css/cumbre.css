@@ -351,6 +351,16 @@ button.franja { cursor: pointer; }
 #resultados { margin-top: var(--esp-4); }
 #alergias label[for="quitar-otro"], #alergias label[for="celiaquia"] { display: block; margin: var(--esp-4) 0 var(--esp-2); }
 #alergias .alert { margin-top: var(--esp-4); }
+/* El día que se ve en «Tus comidas» (DEC-072). */
+.dia-nav { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); margin: var(--esp-3) 0 var(--esp-4); }
+.dia-nav b { flex: 1; text-align: center; font-size: 1.2rem; }
+.dia-nav b::first-letter { text-transform: uppercase; }
+.dia-nav .btn { min-width: 52px; font-size: 1.4rem; }
+#comidas > .btn-block { margin-bottom: var(--esp-4); }
+#comidas > .btn-block:has(+ .btn-block) { margin-bottom: var(--esp-2); }
+#comidas > .btn-row, #d-dias { margin-top: var(--esp-4); }
+#d-dias summary { min-height: 44px; }
+.comida-item[aria-current] { outline: 2px solid var(--texto-suave); }
 /* Dibujos de los alimentos y medidas caseras (DEC-065). */
 .ali { flex: none; width: 46px; height: 46px; margin: 0 0 0 calc(-1 * var(--esp-1)); background: url(../iconos/alimentos.webp) 0 0 / 600% 1400% no-repeat; }
 .comida-item .ali + span { flex: 1; min-width: 0; }

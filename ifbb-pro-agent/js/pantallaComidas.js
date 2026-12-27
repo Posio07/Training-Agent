@@ -1,7 +1,7 @@
-/* La tarjeta «Tus comidas» de la pestaña Dieta y la de alergias (DEC-063), con la celiaquía (DEC-064). Las cuentas y los filtros están en comidas.js; las medidas caseras, en medidas.js (DEC-065). */
+/* La tarjeta «Tus comidas» de la pestaña Dieta y la de alergias (DEC-063), con la celiaquía (DEC-064). Las cuentas y los filtros están en comidas.js; las medidas caseras, en medidas.js (DEC-065); lo de cada día, en diario.js (DEC-072). */
 (function () {
   'use strict';
-  const C = window.COMIDAS, M = window.MEDIDAS, I = window.ICONOS_ALIMENTOS, GRAMOS_MAXIMOS = 2000, cual = l => l.map(x => C.NOMBRES[x].toLowerCase()).join(', ');
+  const C = window.COMIDAS, D = window.DIARIO, M = window.MEDIDAS, I = window.ICONOS_ALIMENTOS, GRAMOS_MAXIMOS = 2000, cual = l => l.map(x => C.NOMBRES[x].toLowerCase()).join(', ');
   // En una pregunta: si ya tolera esa nuez, lo que falta descartar son las otras.
   const buscado = (a, al) => C.porBuscar(a, al).map(x => (x === 'nueces' && a.alergenos.includes(x) ? 'otras nueces que te hagan reacción' : x === 'gluten' ? 'gluten (trigo, cebada, centeno o malta)' : cual([x]))).join(', ');
   const FRITO = ['patacones', 'tajadas', 'huevo_frito']; // se hacen en casa: lo que puede traer un alérgeno es el aceite
@@ -10,9 +10,29 @@
   // «3 huevos · 150 g · pesado ya cocido»
   const cantidad = (a, g, ctx) => [M.texto(a, g), `${ctx.n0(g)} g`, ESTADO[a.estado]].filter(Boolean).join(' · ');
 
-  // ctx: { esc, n0, guardar, aviso, confirmar, cite, repintar }
+  const nombreDia = (f, hoy) => (f === D.NORMAL ? 'Mi día normal' : f === hoy ? 'Hoy' : f === D.mover(hoy, -1) ? 'Ayer' : new Date(f + 'T00:00:00').toLocaleDateString('es', { weekday: 'short', day: 'numeric', month: 'short' }));
+
+  // Arriba de las comidas: qué día se está viendo y cómo moverse. `ctx.dia` es una fecha o D.NORMAL.
+  function htmlDia(p, ctx) {
+    const { esc, dia, hoy } = ctx;
+    if (dia === D.NORMAL) return `<p class="fuerte" id="comidas-dia">Mi día normal</p><p class="help">Es tu plantilla: nada de aquí cuenta como comido. Desde cada día la cargas con un toque y cambias lo distinto.</p><button type="button" class="btn btn-block" data-dia="${hoy}">Volver a hoy</button>`;
+    const flecha = (n, txt, no) => `<button type="button" class="btn" data-dia="${D.mover(dia, n)}" aria-label="${txt}" ${no ? 'disabled' : ''}>${n < 0 ? '‹' : '›'}</button>`;
+    const anterior = D.mover(dia, -1), carga = [[D.NORMAL, 'Cargar mi día normal'], [anterior, dia === hoy ? 'Igual que ayer' : 'Igual que el día anterior']].filter(([o]) => D.tiene(p, o));
+    return `<div class="dia-nav">${flecha(-1, 'Día anterior')}<b id="comidas-dia" aria-live="polite">${esc(nombreDia(dia, hoy))}</b>${flecha(1, 'Día siguiente', dia >= hoy)}</div>
+      ${D.tiene(p, dia) ? '' : `<p class="help">${dia === hoy ? 'Todavía no anotas nada hoy.' : 'Sin registro este día.'} Anota lo que puedas: registrar solo una parte también puede ayudar. ${ctx.cite('RABER_2021')}</p>
+      ${carga.map(([o, t]) => `<button type="button" class="btn btn-block" data-cargar="${o}">${t}</button>`).join('')}`}`;
+  }
+  // Debajo: los últimos días y la plantilla. Un día sin anotar dice «Sin registro», no 0; no hay rachas ni promedio.
+  function htmlDias(p, ctx) {
+    const { esc, n0, dia, hoy } = ctx; if (dia === D.NORMAL) return '';
+    return `<div class="btn-row">${D.tiene(p, dia) ? '<button type="button" class="btn" data-hacer-normal>Guardar como mi día normal</button><button type="button" class="btn btn-danger" data-vaciar>Borrar este día</button>' : ''}<button type="button" class="btn" data-dia="${D.NORMAL}">${D.tiene(p, D.NORMAL) ? 'Ver' : 'Armar'} mi día normal</button></div>
+      <details id="d-dias" ${ctx.diasAbiertos ? 'open' : ''}><summary>Tus últimos ${D.DIAS_A_LA_VISTA} días</summary>${D.semana(p, hoy).map(d => `<button type="button" class="comida-item" data-ver="${d.fecha}" ${d.fecha === dia ? 'aria-current="date"' : ''}><span><b>${esc(nombreDia(d.fecha, hoy))}</b></span><span class="num">${d.suma ? `${n0(d.suma.kcal)} kcal<small>${n0(d.suma.proteina)} g prot.</small>` : '<small>Sin registro</small>'}</span></button>`).join('')}
+      <p class="help">Es lo que anotaste, que puede no ser todo lo que comiste. La app no cambia tus calorías por esto: se guía por tu peso, tu cintura y si dices que cumpliste.</p></details>`;
+  }
+
+  // ctx: { esc, n0, guardar, aviso, confirmar, cite, dia, hoy, verDia, cambioElDia, repintar, diasAbiertos }
   function html(p, plan, comidas, ctx, abiertas) {
-    const { esc, n0 } = ctx, al = C.alergiasDe(p.data), platos = p.platos || [], n = plan.nutrition;
+    const { esc, n0 } = ctx, al = C.alergiasDe(p.data), { dia, hoy } = ctx, platos = D.de(p, dia), n = plan.nutrition;
     const cuantas = Math.max(comidas.length, platos.reduce((m, x, i) => (x && x.length ? i + 1 : m), 0));
     const todo = platos.flat().filter(Boolean), t = C.sumar(todo), falta = n.protein - t.proteina;
     const item = (it, c, i) => {
@@ -21,20 +41,22 @@
       const nota = e === 'no' ? (malo.length ? `Tiene ${cual(malo)}: cámbialo o quítalo` : 'Lo quitaste de tu lista') : e === 'pariente' ? `A veces reacciona quien tiene alergia a ${cual(C.pariente(a, al))}: consulta antes` : e === 'etiqueta' ? (al.marcadas.includes('gluten') && C.AVENA.includes(a.id) ? 'Solo si el paquete dice «sin gluten»: revísalo' : 'Revisa la etiqueta antes de comerlo') : '';
       return `<button type="button" class="comida-item" data-item="${c},${i}">${I.html(a)}<span><b>${esc(a.nombre)}</b><small>${cantidad(a, it.g, ctx)}</small>${nota ? `<small class="estado-mal">${esc(nota)}</small>` : ''}</span><span class="num">${n0(x.kcal)} kcal<small>${n0(x.proteina)} g prot.</small></span></button>`;
     };
+    // La dieta de un día pasado pudo ser otra: ahí se muestra lo anotado, sin compararlo con la de hoy.
+    const meta = dia === hoy || dia === D.NORMAL, cifra = (id, v, u, de) => `<div><b class="cifra" id="comidas-${id}">${v}</b><span>${meta ? `de ${de} ${u}` : u.replace(/^g /, '')}</span></div>`;
     const bloques = Array.from({ length: cuantas }, (_, c) => {
       const s = C.sumar(platos[c] || []), nombre = comidas[c] ? comidas[c].name : `Comida ${c + 1}`;
-      return `<div class="comida"><div class="comida-tit"><b>${esc(nombre)}</b><small>${(platos[c] || []).length ? `${n0(s.kcal)} kcal · ${n0(s.proteina)} g de proteína` : comidas[c] ? `Meta: ${comidas[c].p} g de proteína` : ''}</small></div>
+      return `<div class="comida"><div class="comida-tit"><b>${esc(nombre)}</b><small>${(platos[c] || []).length ? `${n0(s.kcal)} kcal · ${n0(s.proteina)} g de proteína` : meta && comidas[c] ? `Meta: ${comidas[c].p} g de proteína` : ''}</small></div>
         ${(platos[c] || []).map((it, i) => item(it, c, i)).join('')}
-        <button type="button" class="btn btn-block" data-agregar="${c}">Agregar alimento</button>${!(platos[c] || []).length && todo.length ? `<button type="button" class="btn btn-block" data-copiar="${c}">Copiar de otra comida</button>` : ''}</div>`;
+        <button type="button" class="btn btn-block" data-agregar="${c}">Agregar alimento</button>${!(platos[c] || []).length && fuentes(p, ctx, c).length ? `<button type="button" class="btn btn-block" data-copiar="${c}">Copiar de otra comida</button>` : ''}</div>`;
     }).join('');
-    const pescado = todo.length && !todo.some(C.esPescado) && !al.marcadas.includes('pescado') ? `<p class="help">Dos días por semana, cambia una de estas proteínas por pescado que no sea frito. ${ctx.cite('AHA_2021')}</p>` : '';
+    const pescado = meta && todo.length && !todo.some(C.esPescado) && (dia === D.NORMAL || D.faltaPescado(p, hoy)) && !al.marcadas.includes('pescado') ? `<p class="help">Dos días por semana, cambia una de estas proteínas por pescado que no sea frito. ${ctx.cite('AHA_2021')}</p>` : '';
     return `<div class="card" id="comidas"><h3>Tus comidas</h3>
-      <p class="help">Arma aquí un día normal. Se queda guardado hasta que lo cambies.</p>
-      ${todo.length ? `<div class="macros macros-2"><div><b class="cifra" id="comidas-kcal">${n0(t.kcal)}</b><span>de ${n0(n.calories)} kcal</span></div><div><b class="cifra" id="comidas-prot">${n0(t.proteina)} g</b><span>de ${n.protein} g de proteína</span></div>
-      <div><b class="cifra" id="comidas-carb">${n0(t.carbohidrato)} g</b><span>de ${n.carbs} g de carbohidratos</span></div><div><b class="cifra" id="comidas-grasa">${n0(t.grasa)} g</b><span>de ${n.fat} g de grasa</span></div></div>
-      <p class="fuerte" id="comidas-falta">${falta >= C.FALTA_MINIMA ? `Te faltan unos ${n0(falta)} g de proteína. Al agregar un alimento te propongo con qué.` : 'Tu proteína del día está cubierta.'}</p>
-      <p class="help">Los carbohidratos y la grasa son una guía: lo que manda son las calorías y la proteína.</p>` : ''}
-      ${bloques}${pescado}
+      ${htmlDia(p, ctx)}
+      ${todo.length ? `<div class="macros macros-2">${cifra('kcal', n0(t.kcal), 'kcal', n0(n.calories))}${cifra('prot', `${n0(t.proteina)} g`, 'g de proteína', n.protein)}
+      ${cifra('carb', `${n0(t.carbohidrato)} g`, 'g de carbohidratos', n.carbs)}${cifra('grasa', `${n0(t.grasa)} g`, 'g de grasa', n.fat)}</div>
+      ${meta ? `<p class="fuerte" id="comidas-falta">${falta >= C.FALTA_MINIMA ? `Te faltan unos ${n0(falta)} g de proteína. Al agregar un alimento te propongo con qué.` : 'Tu proteína del día está cubierta.'}</p>
+      <p class="help">Los carbohidratos y la grasa son una guía: lo que manda son las calorías y la proteína.</p>` : ''}` : ''}
+      ${bloques}${pescado}${htmlDias(p, ctx)}
       <p class="help">Las cifras son promedios de USDA: tu plato real cambia un poco. ${ctx.cite('USDA_SR')}</p></div>
       ${htmlAlergias(p, ctx, abiertas, true)}`;
   }
@@ -74,6 +96,21 @@
     raiz.querySelectorAll('[data-agregar]').forEach(b => b.onclick = () => hojaAgregar(p, plan, Number(b.dataset.agregar), ctx, guardarAl));
     raiz.querySelectorAll('[data-copiar]').forEach(b => b.onclick = () => hojaCopiar(p, Number(b.dataset.copiar), b.closest('.comida').parentElement, ctx));
     raiz.querySelectorAll('[data-item]').forEach(b => b.onclick = () => { const [c, i] = b.dataset.item.split(',').map(Number); hojaItem(p, c, i, ctx, guardarAl); });
+    // DEC-072: si pasó la medianoche con la app abierta, el primer toque solo trae el día nuevo: nada se anota en el equivocado.
+    if (q('#comidas')) q('#comidas').addEventListener('click', e => { if (ctx.cambioElDia()) { e.preventDefault(); e.stopPropagation(); ctx.repintar(); ctx.aviso('Ya es otro día: aquí tienes el de hoy'); } }, true);
+    raiz.querySelectorAll('[data-dia], [data-ver]').forEach(b => b.onclick = () => ctx.verDia(b.dataset.dia || b.dataset.ver));
+    raiz.querySelectorAll('[data-cargar]').forEach(b => b.onclick = () => {
+      const { revisar, no } = D.cargar(p, ctx.dia, b.dataset.cargar, al()), lista = l => l.map(it => C.POR_ID[it.id].nombre).join(', '); ctx.guardar();
+      const fuera = (no.length ? ` No cargué ${lista(no)}: tiene algo que marcaste o lo quitaste.` : '') + (revisar.length ? ` Revisa y agrega a mano: ${lista(revisar)}.` : '');
+      ctx.aviso(fuera ? `Listo.${fuera}` : 'Listo: cambia solo lo distinto');
+    });
+    const normal = q('[data-hacer-normal]'), vaciar = q('[data-vaciar]'), dias = q('#d-dias');
+    if (normal) normal.onclick = async () => {
+      if (D.tiene(p, D.NORMAL) && !(await ctx.confirmar('¿Reemplazo tu día normal por lo que anotaste este día?', { confirmLabel: 'Sí, reemplazar' }))) return;
+      D.guardar(p, D.NORMAL, D.de(p, ctx.dia).map(l => l.map(it => Object.assign({}, it)))); ctx.guardar(); ctx.aviso('Guardado como tu día normal');
+    };
+    if (vaciar) vaciar.onclick = async () => { if (await ctx.confirmar('¿Borro todo lo que anotaste este día? No se puede deshacer.', { confirmLabel: 'Sí, borrar' })) { D.guardar(p, ctx.dia, []); ctx.guardar(); ctx.aviso('Día borrado'); } };
+    if (dias) dias.ontoggle = () => ctx.alAbrirDias(dias.open);
     raiz.querySelectorAll('[data-alergeno]').forEach(x => x.onchange = () => guardarAl(C.marcar(al(), x.dataset.alergeno, x.checked)));
     raiz.querySelectorAll('[data-tolerado]').forEach(x => x.onchange = () => guardarAl(C.alternar(al(), 'tolerados', x.dataset.tolerado, x.checked)));
     raiz.querySelectorAll('[data-devolver]').forEach(x => x.onclick = () => guardarAl(C.alternar(al(), 'quitados', x.dataset.devolver, false)));
@@ -84,7 +121,7 @@
   function hoja(titulo, ctx) {
     const velo = document.createElement('div'); velo.className = 'velo-hoja'; const antes = document.activeElement, dato = [...antes.attributes].find(a => a.name.startsWith('data-'));
     velo.innerHTML = `<div class="hoja" role="dialog" aria-modal="true" aria-label="${ctx.esc(titulo)}"><div class="hoja-tit"><h3>${ctx.esc(titulo)}</h3><button type="button" aria-label="Cerrar" data-cerrar>✕</button></div><div class="hoja-cuerpo"></div></div>`;
-    const cerrar = () => { velo.remove(); document.removeEventListener('keydown', tecla); const v = antes.isConnected ? antes : dato && document.querySelector(`[${dato.name}="${dato.value}"]`); if (v) v.focus({ preventScroll: true }); }; // guardar repinta la pestaña: se busca el mismo botón
+    const cerrar = () => { velo.remove(); if (ctx.cambioElDia()) ctx.repintar(); document.removeEventListener('keydown', tecla); const v = antes.isConnected ? antes : dato && document.querySelector(`[${dato.name}="${dato.value}"]`); if (v) v.focus({ preventScroll: true }); }; // guardar repinta la pestaña: se busca el mismo botón
     const tecla = e => {
       const pregunta = document.querySelector('.modal-overlay');
       if (e.key === 'Escape') { if (pregunta) pregunta.querySelector('#modal-cancel').click(); else cerrar(); return; }
@@ -96,7 +133,12 @@
     document.addEventListener('keydown', tecla); document.body.appendChild(velo); velo.querySelector('[data-cerrar]').focus();
     return { cuerpo: velo.querySelector('.hoja-cuerpo'), cerrar };
   }
-  const poner = (p, c, i, it) => { const l = (p.platos || []).map(x => (x || []).slice()); for (let k = l.length; k <= c; k++) l[k] = []; if (i == null) l[c].push(it); else if (it) l[c][i] = it; else l[c].splice(i, 1); p.platos = l; };
+  // De dónde se puede copiar una comida: las otras del día y la misma de su día normal y del día anterior (DEC-072).
+  function fuentes(p, ctx, c) {
+    const { dia, hoy } = ctx, l = D.de(p, dia).map((_, i) => ({ dia, i })).filter(x => x.i !== c);
+    if (dia !== D.NORMAL) [[D.NORMAL, 'de mi día normal'], [D.mover(dia, -1), dia === hoy ? 'de ayer' : 'del día anterior']].forEach(([d, cual]) => l.unshift({ dia: d, i: c, cual }));
+    return l.map(x => Object.assign(x, { items: D.de(p, x.dia)[x.i] || [] })).filter(x => x.items.length);
+  }
 
   function pregunta(a, al) {
     const puede = C.puedeTraer(a, al), celiaco = al.marcadas.includes('gluten');
@@ -136,16 +178,16 @@
   }
 
   function hojaAgregar(p, plan, c, ctx, guardarAl) {
-    const h = hoja('Agregar alimento', ctx), al = C.alergiasDe(p.data);
-    const sug = C.paraCompletar(plan.nutrition.protein - C.sumar((p.platos || []).flat()).proteina, al);
+    const h = hoja('Agregar alimento', ctx), al = C.alergiasDe(p.data), ya = D.conocidos(p, ctx.dia, ctx.hoy);
+    const sug = ctx.dia !== ctx.hoy && ctx.dia !== D.NORMAL ? [] : C.paraCompletar(plan.nutrition.protein - C.sumar(D.de(p, ctx.dia).flat()).proteina, al);
     h.cuerpo.innerHTML = `<label for="buscar-alimento">Busca un alimento</label><input id="buscar-alimento" type="search" autocomplete="off" placeholder="Por ejemplo, pollo"><div id="resultados" aria-live="polite"></div>`;
     const grupo = (titulo, l) => (l.length ? `<p class="fuerte">${titulo}</p>${l.map(o => filaOpcion(o, ctx, C.alergiasDe(p.data))).join('')}` : '');
     const res = h.cuerpo.querySelector('#resultados'), campo = h.cuerpo.querySelector('#buscar-alimento');
-    const elegir = async b => { const a = C.POR_ID[b.dataset.op]; if (!(await sinRiesgo(p, a, ctx, guardarAl)) || !h.cuerpo.isConnected) return; pedirGramos(h, a, Number(b.dataset.g), ctx, 'Agregar', g => { poner(p, c, null, { id: a.id, g }); h.cerrar(); ctx.guardar(); ctx.aviso('Alimento agregado'); }); };
+    const elegir = async b => { const a = C.POR_ID[b.dataset.op]; if (!(await sinRiesgo(p, a, ctx, guardarAl)) || !h.cuerpo.isConnected) return; pedirGramos(h, a, Number(b.dataset.g), ctx, 'Agregar', g => { D.poner(p, ctx.dia, c, null, { id: a.id, g }); h.cerrar(); ctx.guardar(); ctx.aviso(ctx.cambioElDia() && ctx.dia === ctx.hoy ? 'Quedó anotado en el día anterior' : 'Alimento agregado'); }); };
     const ver = () => {
       const l = C.buscar(campo.value, C.alergiasDe(p.data));
       res.innerHTML = campo.value.trim() ? (l.length ? l.map(a => { const e = C.estado(a, C.alergiasDe(p.data)); return `<button type="button" class="comida-item" data-op="${a.id}" data-g="${a.porcionG}">${I.html(a)}<span><b>${ctx.esc(a.nombre)}</b><small>${ctx.esc(a.porcion)}${NOTA[e] || ''}</small></span><span class="num">${ctx.n0(a.kcal * a.porcionG / 100)} kcal</span></button>`; }).join('') : '<p class="help">No lo encuentro. Prueba con otro nombre. Lo que quitaste por alergia o celiaquía no sale aquí.</p>')
-        : grupo('Para completar tu proteína', sug) + grupo('Los que ya usas', C.usados(p.platos, c, C.alergiasDe(p.data)));
+        : grupo('Para completar tu proteína', sug) + grupo('Los que ya usas', C.usados(ya.platos, c, C.alergiasDe(p.data), ya.otros));
       res.querySelectorAll('[data-op]').forEach(b => b.onclick = () => elegir(b));
     };
     campo.oninput = ver; ver();
@@ -154,28 +196,28 @@
   // Copiar no se salta la revisión: lo que pide leer la etiqueta o consultar antes no se copia, y se dice cuál.
   function hojaCopiar(p, c, tarjeta, ctx) {
     const h = hoja('Copiar de otra comida', ctx), nombres = [...tarjeta.querySelectorAll('.comida-tit b')].map(b => b.textContent);
-    h.cuerpo.innerHTML = (p.platos || []).map((l, i) => {
-      if (i === c || !l || !l.length) return '';
-      const { van, revisar, no } = C.copiables(l, C.alergiasDe(p.data)), lista = x => ctx.esc(x.map(it => C.POR_ID[it.id].nombre).join(', '));
+    const l = fuentes(p, ctx, c);
+    h.cuerpo.innerHTML = l.map((x, k) => {
+      const { van, revisar, no } = C.copiables(x.items, C.alergiasDe(p.data)), lista = y => ctx.esc(y.map(it => C.POR_ID[it.id].nombre).join(', ')), titulo = ctx.esc(nombres[x.i]) + (x.cual ? ` ${x.cual}` : '');
       const notas = (no.length ? `<small class="estado-mal">No se copia, porque tiene algo que marcaste o lo quitaste: ${lista(no)}</small>` : '') + (revisar.length ? `<small class="estado-mal">No se copia sin revisarlo. Agrégalo a mano: ${lista(revisar)}</small>` : '');
-      return van.length ? `<button type="button" class="comida-item" data-de="${i}"><span><b>${ctx.esc(nombres[i])}</b><small>${lista(van)}</small>${notas}</span><span class="num">${ctx.n0(C.sumar(van).kcal)} kcal</span></button>`
-        : `<div class="comida-item" data-sin="${i}"><span><b>${ctx.esc(nombres[i])}</b>${notas}</span></div>`;
+      return van.length ? `<button type="button" class="comida-item" data-de="${k}"><span><b>${titulo}</b><small>${lista(van)}</small>${notas}</span><span class="num">${ctx.n0(C.sumar(van).kcal)} kcal</span></button>`
+        : `<div class="comida-item" data-sin="${k}"><span><b>${titulo}</b>${notas}</span></div>`;
     }).join('');
-    h.cuerpo.querySelectorAll('[data-de]').forEach(b => b.onclick = () => { C.copiables(p.platos[Number(b.dataset.de)], C.alergiasDe(p.data)).van.forEach(it => poner(p, c, null, it)); h.cerrar(); ctx.guardar(); ctx.aviso('Comida copiada'); });
+    h.cuerpo.querySelectorAll('[data-de]').forEach(b => b.onclick = () => { C.copiables(l[Number(b.dataset.de)].items, C.alergiasDe(p.data)).van.forEach(it => D.poner(p, ctx.dia, c, null, it)); h.cerrar(); ctx.guardar(); ctx.aviso('Comida copiada'); });
   }
 
   function hojaItem(p, c, i, ctx, guardarAl) {
-    const it = p.platos[c][i], a = C.POR_ID[it.id], h = hoja('Tu alimento', ctx);
-    pedirGramos(h, a, it.g, ctx, 'Guardar', g => { poner(p, c, i, { id: a.id, g }); h.cerrar(); ctx.guardar(); });
+    const it = D.de(p, ctx.dia)[c][i], a = C.POR_ID[it.id], h = hoja('Tu alimento', ctx);
+    pedirGramos(h, a, it.g, ctx, 'Guardar', g => { D.poner(p, ctx.dia, c, i, { id: a.id, g }); h.cerrar(); ctx.guardar(); });
     const ops = C.cambios(it, C.alergiasDe(p.data)), mas = document.createElement('div'), e = C.estado(a, C.alergiasDe(p.data));
     mas.innerHTML = `${e === 'etiqueta' ? '<button type="button" class="btn btn-block" id="ya-lei">Ya leí la etiqueta</button>' : e === 'pariente' ? '<button type="button" class="btn btn-block" id="ya-lei">Ya lo como sin reacción</button>' : C.alergiasDe(p.data).etiquetas.includes(a.id) ? '<button type="button" class="btn btn-block" id="otra-marca">Cambié de marca: revisar de nuevo</button>' : ''}
       ${ops.length ? `<p class="fuerte">Cambiar por, con la misma proteína</p>${ops.map(o => filaOpcion(o, ctx)).join('')}<p class="help">Igualo los gramos de proteína. No significa que den el mismo resultado para el músculo: eso no está probado alimento por alimento. ${ctx.cite('LIM_2021')}</p>` : ''}
       <button type="button" class="btn btn-danger btn-block" id="quitar-item">Quitar de esta comida</button>`;
     h.cuerpo.appendChild(mas);
-    mas.querySelector('#quitar-item').onclick = () => { poner(p, c, i, null); h.cerrar(); ctx.guardar(); };
+    mas.querySelector('#quitar-item').onclick = () => { D.poner(p, ctx.dia, c, i, null); h.cerrar(); ctx.guardar(); };
     const lei = mas.querySelector('#ya-lei'); if (lei) lei.onclick = async () => { if (await sinRiesgo(p, a, ctx, guardarAl)) h.cerrar(); };
     const otra = mas.querySelector('#otra-marca'); if (otra) otra.onclick = () => { h.cerrar(); guardarAl(C.alternar(C.alergiasDe(p.data), 'etiquetas', a.id, false)); };
-    mas.querySelectorAll('[data-op]').forEach(b => b.onclick = () => { poner(p, c, i, { id: b.dataset.op, g: Number(b.dataset.g) }); h.cerrar(); ctx.guardar(); ctx.aviso('Alimento cambiado'); });
+    mas.querySelectorAll('[data-op]').forEach(b => b.onclick = () => { D.poner(p, ctx.dia, c, i, { id: b.dataset.op, g: Number(b.dataset.g) }); h.cerrar(); ctx.guardar(); ctx.aviso('Alimento cambiado'); });
   }
 
   window.PANTALLA_COMIDAS = { html, htmlAlergias, wire };

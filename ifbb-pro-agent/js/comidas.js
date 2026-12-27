@@ -3,7 +3,7 @@
  * Las alergias son datos de salud (DEC-009), en `perfil.data.health.alergias`:
  *   { marcadas: ['leche'], quitados: [ids que no quiere], tolerados: [ids que ya come sin problema], etiquetas: [ids cuya etiqueta ya revisó], sospecha: cree tener celiaquía y no está diagnosticada }
  * La celiaquía es una marca más, `gluten`, con una diferencia: nunca se puede «tolerar», porque el daño puede no dar síntomas.
- * Las comidas van en `perfil.platos`: una lista por comida, con { id, g }. Ninguna de las dos sale del dispositivo. */
+ * Las comidas van en `perfil.platos` (su día normal) y en `perfil.diario` (cada día, js/diario.js): una lista por comida, con { id, g }. Nada de eso sale del dispositivo. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('./alimentos.js'));
   else root.COMIDAS = factory(root.ALIMENTOS);
@@ -81,9 +81,10 @@
   const paraCompletar = (falta, al) => (falta < FALTA_MINIMA ? [] : opciones(Math.min(falta, PROTEINA_POR_SUGERENCIA), al));
 
   // Lo que ya anotó en las otras comidas, con la cantidad que le puso (DEC-065); si está en varias, la de la última. Pasa por las mismas preguntas que un alimento nuevo.
-  function usados(platos, c, al) {
-    const vistos = {}, aqui = ((platos || [])[c] || []).map(i => i.id);
-    (platos || []).forEach((l, i) => { if (i !== c) (l || []).forEach(it => { const a = POR_ID[it.id]; if (a && !aqui.includes(it.id) && estado(a, al) !== 'no') vistos[it.id] = { a, g: it.g, kcal: de(a, it.g).kcal }; }); });
+  // `otros` (DEC-072): lo de otros días, que va después de lo del día.
+  function usados(platos, c, al, otros) {
+    const vistos = {}, aqui = ((platos || [])[c] || []).map(i => i.id), ver = it => { const a = POR_ID[it.id]; if (a && !aqui.includes(it.id) && estado(a, al) !== 'no') vistos[it.id] = { a, g: it.g, kcal: de(a, it.g).kcal }; };
+    (platos || []).forEach((l, i) => { if (i !== c) (l || []).forEach(ver); }); (otros || []).forEach(ver);
     return Object.values(vistos).slice(0, OPCIONES);
   }
   // Al copiar una comida solo pasa lo que hoy se puede comer sin preguntar nada. `revisar` se puede agregar a mano, tras la pregunta; `no`, no: tiene lo que marcó o lo quitó.
