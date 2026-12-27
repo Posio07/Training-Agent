@@ -7,6 +7,7 @@
  *   - cambia el tiempo disponible, los días, el objetivo, el nivel, la división, los rezagados, los ejercicios prioritarios,
  *     las lesiones declaradas o la casilla del remo con barra (más la bandera salud/funcional: ver nota en `CAMPOS`).
  * Una versión nueva del motor NO regenera el plan sola: `estadoDelPlan` avisa y el usuario decide (`regenerar`).
+ * Los ejercicios que el usuario no quiere tampoco lo regeneran solos: la app pregunta (DEC-070, `exclusionesRetiradas`).
  * La aceptación de una sesión (DEC-024, punto 4) se guarda en el plan, no en el perfil, y caduca al regenerarlo y al cambiar
  * el tiempo disponible, los días o el objetivo.
  *
@@ -59,6 +60,7 @@
       lesiones: unicosOrdenados(n.zonas),
       remoConBarra: n.barbellRow,
       banderaSalud: n.healthGoal,
+      excluidos: n.excluidos || [], // DEC-070: no está en CAMPOS, así que no regenera solo
     };
   }
 
@@ -85,6 +87,15 @@
     const motivos = camposCambiados(planGuardado.firma, firmaDelPerfil(perfil));
     return { regenerar: motivos.length > 0, motivos, versionNueva: planGuardado.versionMotor !== VERSION_MOTOR };
   }
+
+  // DEC-070: los ejercicios que el plan guardado evitó y que el usuario ya volvió a aceptar (podrían entrar si se regenera).
+  function exclusionesRetiradas(planGuardado, perfil) {
+    const ahora = firmaDelPerfil(perfil).excluidos;
+    return (planGuardado.firma.excluidos || []).filter(id => !ahora.includes(id));
+  }
+
+  // Qué exclusiones había cuando el usuario dijo "Ahora no" (DEC-070).
+  const claveExcluidos = perfil => firmaDelPerfil(perfil).excluidos.join(',');
 
   // Regenerar (botón, cambio de campos o decisión de aplicar una versión nueva): plan nuevo, id nuevo y sin aceptaciones.
   function regenerar(perfil, opciones) { return crearPlan(perfil, opciones); }
@@ -125,5 +136,5 @@
     return ok ? x : null;
   }
 
-  return { VERSION_MOTOR, CAMPOS, crearPlan, estadoDelPlan, regenerar, cambioPorLesion, aceptarSesion, aceptacionVigente, leerPlanGuardado };
+  return { VERSION_MOTOR, CAMPOS, perfilParaReparto, crearPlan, estadoDelPlan, exclusionesRetiradas, claveExcluidos, regenerar, cambioPorLesion, aceptarSesion, aceptacionVigente, leerPlanGuardado };
 });

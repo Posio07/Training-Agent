@@ -101,6 +101,9 @@
   const ZONAS_TITULO = { lumbar: 'Espalda baja', hombro: 'Hombro', rodilla: 'Rodilla' };
   const DOLOR_EN = { lumbar: 'la espalda baja', hombro: 'el hombro', rodilla: 'la rodilla' };
   const DOBLE_TOQUE_MS = 600; // dos toques seguidos en "Hecha" son uno: no registran la serie siguiente
+  // Por qué se evita un ejercicio del plan: lesión (DEC-046) o porque el usuario lo excluyó (DEC-070).
+  const seEvita = c => (c.motivo === 'preferencia' ? 'lo excluiste' : 'se evita por tu lesión');
+
   // La sesión lista para registrar, sin DOM. `perfil`: { data, planGuardado, workouts, painFlags }. `opciones`: { minutos, hoy, elecciones }.
   // Devuelve { planSesion, ejercicios, avisos, restricciones }:
   //  - `planSesion`: la sesión del plan guardado, o la de "hoy tengo X min" (el plan guardado no se toca);
@@ -126,19 +129,19 @@
     const ejercicios = SESION.ejerciciosParaSesion(planSesion, elecciones).map((e, i) => {
       const r = restricciones.find(x => x.indice === i);
       return Object.assign(e, {
-        reemplazaA: base.ejercicios[i].reemplazaA || null,
+        reemplazaA: base.ejercicios[i].reemplazaA || null, reemplazaPor: base.ejercicios[i].reemplazaPor || null,
         muscleLabel: K.MUSCLE_LABELS[e.muscle] || 'Funcional', zonaDolor: r ? r.zona : null, // sin zona: se elige al registrar un dolor (no se supone una)
         restriccion: r ? { zona: r.zona, texto: r.texto, sustituciones: r.sustituciones } : null,
         painAdvice: r && DOLOR.recomendarProfesional(banderas[r.zona], o.hoy).recomendar ? { zona: r.zona, sesiones: DOLOR.recomendarProfesional(banderas[r.zona], o.hoy).sesiones } : null,
       });
     });
-    const omitidos = cambios.filter(c => !c.a).map(c => ({ regla: 'lesion', texto: `"${c.de}" no se hace hoy: se evita por tu lesión y no hay otra variante para cambiarlo.` }));
+    const omitidos = cambios.filter(c => !c.a).map(c => ({ regla: c.motivo, texto: `"${c.de}" no se hace hoy: ${seEvita(c)} y no hay otra variante para cambiarlo.` }));
     const avisos = [].concat(omitidos, base.avisos || [], [DOLOR.avisoTopeHombro(elegidas, banderas)].filter(Boolean));
     return { planSesion, sesionBase: base, ejercicios, avisos, restricciones, elecciones };
   }
 
   // DEC-054: la sugerencia de carga de cada ejercicio de un día del plan, con la variante con la que abriría la sesión. Va por la posición del ejercicio en
-  // el plan guardado; null en el que hoy no se hace (se evita por lesión y no hay otra variante).
+  // el plan guardado; null en el que hoy no se hace (se evita y no hay otra variante).
   function sugerenciasDelDia(perfil, indiceDia, hoy) {
     const guardada = perfil.planGuardado.plan.sesiones[indiceDia];
     const omitidos = new Set(SESION.sustituirExcluidos(guardada, perfil.data, perfil.workouts || []).cambios.filter(c => !c.aId).map(c => c.indice));
@@ -160,22 +163,22 @@
     SESION.sustituirExcluidos(puesta, perfil.data, perfil.workouts || []).cambios.forEach(c => {
       const i = c.indice, ex = rec.exercises[i];
       if (!ex.sets.length) return; // ya quedó sin series en una reanudación anterior
-      if (rec.values[i].some(v => v.done)) { ex.avisoLesion = `"${ex.name}" ahora se evita por tu lesión. Ya registraste series: te recomendamos no hacer más.`; return; }
+      if (rec.values[i].some(v => v.done)) { if (c.motivo === 'lesion') ex.avisoEvitado = `"${ex.name}" ahora se evita por tu lesión. Ya registraste series: te recomendamos no hacer más.`; return; }
       const fijar = e => [rec.planSesion, rec.sesionBase].forEach(x => { if (x) x.ejercicios[i] = e; });
       if (rec.elecciones) delete rec.elecciones[i];
       if (!c.aId) {
-        ex.avisoLesion = `"${ex.name}" no se hace hoy: se evita por tu lesión y no hay otra variante para cambiarlo.`; ex.sets = []; rec.values[i] = [];
+        ex.avisoEvitado = `"${ex.name}" no se hace hoy: ${seEvita(c)} y no hay otra variante para cambiarlo.`; ex.sets = []; rec.values[i] = [];
         fijar(Object.assign({}, puesta.ejercicios[i], { topSet: null, omitido: true }));
         return;
       }
       const v = CATALOGO.variantePorId(c.aId);
-      const elegido = Object.assign({}, puesta.ejercicios[i], { varianteId: v.id, nombre: v.nombre, tipo: v.tipo, grupo: CATALOGO.grupoDe(v.id), topSet: null, reemplazaA: c.de });
+      const elegido = Object.assign({}, puesta.ejercicios[i], { varianteId: v.id, nombre: v.nombre, tipo: v.tipo, grupo: CATALOGO.grupoDe(v.id), topSet: null, reemplazaA: c.de, reemplazaPor: c.motivo });
       fijar(elegido);
       const r = DOLOR.restriccionesPorDolor(rec.planSesion, banderas, perfil.data).find(x => x.indice === i);
       const armado = SESION.ejerciciosParaSesion({ ejercicios: [elegido] })[0];
       const profesional = r && DOLOR.recomendarProfesional(banderas[r.zona], hoy);
       rec.exercises[i] = Object.assign(armado, {
-        reemplazaA: c.de, muscleLabel: K.MUSCLE_LABELS[armado.muscle] || 'Funcional', zonaDolor: r ? r.zona : null,
+        reemplazaA: c.de, reemplazaPor: c.motivo, muscleLabel: K.MUSCLE_LABELS[armado.muscle] || 'Funcional', zonaDolor: r ? r.zona : null,
         restriccion: r ? { zona: r.zona, texto: r.texto, sustituciones: r.sustituciones } : null,
         painAdvice: profesional && profesional.recomendar ? { zona: r.zona, sesiones: profesional.sesiones } : null,
       });
@@ -285,12 +288,12 @@
     const tecnica = SESION.indicacionTecnica(ex.exerciseId, perfil.data); // DEC-047: sale de la variante puesta, también si entró como sustituta
     const peligro = [], avisos = [];
     if (ex.painAdvice) peligro.push(`Registraste dolor por encima del umbral en ${esc(ZONAS_ETIQUETA[ex.painAdvice.zona])} en ${ex.painAdvice.sesiones} sesiones distintas de las últimas 4 semanas. Te recomendamos consultar a un profesional antes de seguir cargando este movimiento.${e4}`);
-    if (ex.avisoLesion) peligro.push(esc(ex.avisoLesion));
+    if (ex.avisoEvitado) peligro.push(esc(ex.avisoEvitado));
     // La restricción por dolor se lee completa, con sus variantes a un toque, hasta que empieza el ejercicio.
     const libre = !sm.values[i].some(v => v.done), restriccion = ex.restriccion ? `${esc(ex.restriccion.texto)}${e4} Sin top set ni subida de carga mientras siga marcado.` : '';
     if (restriccion && libre) peligro.push(`${restriccion}${ex.restriccion.sustituciones.length ? ' <button class="liso" data-sm-ver-variantes>Ver las más suaves</button>' : ''}`);
     else if (restriccion) avisos.push(restriccion);
-    if (ex.reemplazaA) avisos.push(`Cambiamos "${esc(ex.reemplazaA)}" por este ejercicio por tu lesión. Tu plan guardado no cambió.`);
+    if (ex.reemplazaA) avisos.push(`Cambiamos "${esc(ex.reemplazaA)}" por este ejercicio ${ex.reemplazaPor === 'preferencia' ? 'porque lo excluiste' : 'por tu lesión'}. Tu plan guardado no cambió.`);
     (sm.avisos || []).forEach(a => avisos.push(esc(a.texto)));
     return `${tecnica ? `<p class="sm-aviso sm-tecnica">${icon('mano')}<span>${esc(tecnica)}${e4}</span></p>` : ''}${peligro.map(t => `<p class="sm-aviso sm-aviso-peligro">${icon('alerta')}<span>${t}</span></p>`).join('')}${avisos.length ? `<details class="sm-avisos"${sm.avisosAbiertos ? ' open' : ''}><summary>${icon('alerta')}<span class="sm-aviso-corto">${avisos[0]}</span><b>${avisos.length === 1 ? 'Ver' : `Ver ${avisos.length}`}</b></summary>${avisos.map(t => `<p>${t}</p>`).join('')}</details>` : ''}`;
   }
