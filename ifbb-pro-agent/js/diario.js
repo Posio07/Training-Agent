@@ -14,7 +14,7 @@
 
   const mover = (fecha, n) => { const d = new Date(fecha + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
   const esFecha = f => { if (!/^\d{4}-\d{2}-\d{2}$/.test(f)) return false; const d = new Date(f + 'T00:00:00Z'); return !isNaN(d) && d.toISOString().slice(0, 10) === f; };
-  const hayAlgo = platos => (platos || []).some(c => c && c.length);
+  const hayAlgo = platos => (platos || []).some(c => (c || []).some(it => COMIDAS.POR_ID[it.id])); // un alimento que ya no está en la base no se ve ni suma
 
   // Lo guardado, sin lo que no se entiende. `leerPlatos` es el de almacen.js.
   function leer(x, leerPlatos) {
@@ -37,10 +37,10 @@
     if (i == null) l[c].push(it); else if (it) l[c][i] = it; else l[c].splice(i, 1);
     guardar(p, dia, l);
   }
-  // Agrega al día lo de otro (o lo de su día normal). Pasa lo que hoy puede comer sin preguntar; devuelve lo que se quedó fuera, para decirlo.
+  // Agrega al día lo de otro (o lo de su día normal). Pasa lo que hoy puede comer sin preguntar; devuelve lo que se quedó fuera, para decirlo: { revisar, no }.
   function cargar(p, dia, origen, al) {
-    const fuera = [];
-    de(p, origen).forEach((l, c) => { const r = COMIDAS.copiables(l || [], al); r.van.forEach(it => poner(p, dia, c, null, it)); fuera.push(...r.revisar, ...r.no); });
+    const fuera = { revisar: [], no: [] };
+    de(p, origen).forEach((l, c) => { const r = COMIDAS.copiables(l || [], al); r.van.forEach(it => poner(p, dia, c, null, it)); fuera.revisar.push(...r.revisar); fuera.no.push(...r.no); });
     return fuera;
   }
 

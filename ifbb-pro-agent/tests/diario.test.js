@@ -28,7 +28,7 @@ test('sin registro no es cero: vaciar un día lo borra, y la semana lo dice con 
 });
 
 test('cargar el día normal copia: cambiar hoy no cambia la plantilla', () => {
-  const p = perfil(); assert.deepEqual(D.cargar(p, HOY, D.NORMAL, nada), []);
+  const p = perfil(); assert.deepEqual(D.cargar(p, HOY, D.NORMAL, nada), { revisar: [], no: [] });
   assert.deepEqual(D.de(p, HOY), p.platos);
   D.poner(p, HOY, 0, 0, it('huevo', 50)); assert.equal(p.platos[0][0].g, 150);
   D.cargar(p, '2026-12-28', HOY, nada); assert.equal(D.de(p, '2026-12-28')[0][0].g, 50, '«Igual que ayer»');
@@ -36,7 +36,7 @@ test('cargar el día normal copia: cambiar hoy no cambia la plantilla', () => {
 
 test('cargar no se salta las alergias: lo que tiene lo marcado o pide revisar queda fuera y se devuelve para decirlo', () => {
   const al = Object.assign({}, nada, { marcadas: ['huevo'] }), p = perfil({ platos: [[it('huevo', 150), it('avena_seca', 40)], [it('arroz_blanco', 200)]] });
-  assert.deepEqual(D.cargar(p, HOY, D.NORMAL, al).map(x => x.id).sort(), ['avena_seca', 'huevo']);
+  assert.deepEqual(D.cargar(p, HOY, D.NORMAL, al), { revisar: [it('avena_seca', 40)], no: [it('huevo', 150)] });
   assert.deepEqual(D.de(p, HOY).flat().map(x => x.id), ['arroz_blanco']);
 });
 
@@ -58,5 +58,6 @@ test('mover cambia de mes y de año sin saltarse días', () => { assert.equal(D.
 test('al abrir la app se leen los días guardados, sin fechas ni alimentos que no se entienden', () => {
   const p = { id: 'x', data: {}, diario: { [HOY]: [[it('huevo', 100), it('huevo', -1)], 'x'], '2026-02-30': [[it('huevo', 100)]], normal: [[it('huevo', 100)]], [AYER]: [[]] } };
   assert.deepEqual(ALMACEN.leerPerfil(p).diario, { [HOY]: [[it('huevo', 100)], []] });
+  assert.deepEqual(ALMACEN.leerPerfil(Object.assign({}, p, { diario: { [HOY]: [[it('ya_no_existe', 100)]] } })).diario, {}, 'sin alimentos conocidos es sin registro, no 0 kcal');
   [null, [], 'x'].forEach(x => assert.deepEqual(ALMACEN.leerPerfil(Object.assign({}, p, { diario: x })).diario, {}));
 });

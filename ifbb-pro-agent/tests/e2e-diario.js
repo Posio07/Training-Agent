@@ -7,7 +7,7 @@ const { abrir, perfil, leer } = require('./e2e-comun.js');
 (async () => {
   const foto = async (page, n) => { if (process.env.FOTOS) await page.locator('#comidas').screenshot({ path: `${process.env.FOTOS}/${n}.png` }); };
   const normal = [[{ id: 'huevo', g: 150 }], [{ id: 'arroz_blanco', g: 200 }, { id: 'pollo_pechuga', g: 150 }]];
-  const { page, errores, cerrar, base } = await abrir({ seed: { profiles: [perfil('p1', { name: 'Prueba' })].map(p => Object.assign(p, { platos: normal })), activeId: 'p1' }, abrir: false });
+  const { page, errores, cerrar, base } = await abrir({ seed: { profiles: [perfil('p1', { name: 'Prueba' }), perfil('p2', { name: 'Otra' })].map(p => Object.assign(p, { platos: normal })), activeId: 'p1' }, abrir: false });
   await page.clock.install({ time: new Date('2026-12-27T20:00:00') }); await page.goto(base, { waitUntil: 'networkidle' });
   const mio = async () => (await leer(page)).profiles[0], dia = () => page.textContent('#comidas-dia'), HOY = '2026-12-27', AYER = '2026-12-26';
   await page.click('[data-tab=diet]');
@@ -39,6 +39,20 @@ const { abrir, perfil, leer } = require('./e2e-comun.js');
   await page.click(`[data-dia="${HOY}"]`); await page.clock.setFixedTime(new Date('2026-12-28T07:00:00')); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   assert.equal(await dia(), 'Hoy'); assert.equal(await page.locator('#comidas [data-item]').count(), 0); assert.ok((await mio()).diario[HOY]);
   await page.click('[data-cargar="2026-12-27"]'); p = await mio(); assert.deepEqual(p.diario['2026-12-28'], p.diario[HOY]);
+
+  // Con la hoja abierta a medianoche: al cerrarla se ve el día nuevo; y si no hubo aviso del sistema, el primer toque solo trae el día nuevo.
+  await page.click('[data-agregar="0"]'); await page.clock.setFixedTime(new Date('2026-12-29T07:00:00')); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await page.click('[data-cerrar]');
+  assert.equal(await page.locator('#comidas [data-item]').count(), 0); await page.click('[data-dia="2026-12-28"]'); assert.equal(await dia(), 'Ayer'); await page.click('[data-dia="2026-12-29"]');
+  await page.clock.setFixedTime(new Date('2026-12-30T07:00:00')); const previo = JSON.stringify((await mio()).diario); await page.click('[data-cargar=normal]'); assert.equal(JSON.stringify((await mio()).diario), previo, 'no anota en el día equivocado');
+  assert.equal(await page.locator('[data-dia="2026-12-29"]').count(), 1, 'ayer ya es el 29');
+  // Lo que se agrega con una hoja abierta desde antes de la medianoche queda en el día en que se abrió, y se dice.
+  await page.click('[data-agregar="0"]'); await page.fill('#buscar-alimento', 'huevo'); await page.click('#resultados [data-op=huevo]'); await page.clock.setFixedTime(new Date('2026-12-31T00:05:00')); await page.click('.hoja button[type=submit]');
+  assert.ok((await mio()).diario['2026-12-30']); await page.getByText('Quedó anotado en el día anterior').waitFor(); assert.equal(await page.locator('#comidas [data-item]').count(), 0);
+  await page.click('[data-dia="2026-12-30"]'); await page.click('[data-vaciar]'); await page.click('#modal-confirm'); await page.waitForTimeout(100);
+  // Con otro perfil se abre en hoy, no en el día que se estaba viendo.
+  const activar = async id => { await page.click('[data-tab=profiles]'); await page.click(`[data-id="${id}"] [data-act=open]`); await page.click('[data-tab=diet]'); };
+  assert.equal(await dia(), 'Ayer'); await activar('p2'); assert.equal(await dia(), 'Hoy'); await activar('p1');
+  await page.click('[data-dia="2026-12-30"]'); await page.click('[data-dia="2026-12-29"]'); await page.click('[data-dia="2026-12-28"]');
 
   // Borrar un día pide confirmar y lo deja sin registro.
   await page.click('[data-vaciar]'); await page.click('#modal-confirm'); await page.waitForTimeout(100); p = await mio(); assert.ok(!('2026-12-28' in p.diario)); assert.ok(p.diario[HOY]);
