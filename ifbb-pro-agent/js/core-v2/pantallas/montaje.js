@@ -14,9 +14,9 @@
  * (síntomas, o condición más sedentarismo, sin autorización médica; o lesiones sin autorización profesional), el plan no se muestra y se llama a
  * esta función. El almacenamiento lo pone quien monta. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../knowledge.js'), require('../../engine.js'), require('../plan.js'), require('../almacen.js'), require('../aviso.js'), require('./perfil.js'), require('./entreno.js'), require('./progreso.js'), require('./comun.js'), require('./sesion.js'), require('../descarga.js'), require('../cierre.js'), require('../../cumbre/escenas.js'), require('../exclusiones.js'));
-  else root.CORE_V2_MONTAJE = factory(root.KNOWLEDGE, root.ENGINE, root.CORE_V2_PLAN, root.CORE_V2_ALMACEN, root.CORE_V2_AVISO, root.CORE_V2_PERFIL, root.CORE_V2_ENTRENO, root.CORE_V2_PROGRESO, root.CORE_V2_COMUN, root.CORE_V2_SESION_PANTALLA, root.CORE_V2_DESCARGA, root.CORE_V2_CIERRE, root.CUMBRE_ESCENAS, root.CORE_V2_EXCLUSIONES);
-})(typeof self !== 'undefined' ? self : this, function (K, ENGINE, PLAN, ALMACEN, AVISO, PERFIL, ENTRENO, PROGRESO, COMUN, SESION_PANTALLA, DESCARGA, CIERRE, ESCENAS, EXCLUSIONES) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../knowledge.js'), require('../../engine.js'), require('../plan.js'), require('../almacen.js'), require('../aviso.js'), require('./perfil.js'), require('./entreno.js'), require('./progreso.js'), require('./comun.js'), require('./sesion.js'), require('../descarga.js'), require('../cierre.js'), require('../../cumbre/escenas.js'), require('../exclusiones.js'), require('./dolorDiario.js'));
+  else root.CORE_V2_MONTAJE = factory(root.KNOWLEDGE, root.ENGINE, root.CORE_V2_PLAN, root.CORE_V2_ALMACEN, root.CORE_V2_AVISO, root.CORE_V2_PERFIL, root.CORE_V2_ENTRENO, root.CORE_V2_PROGRESO, root.CORE_V2_COMUN, root.CORE_V2_SESION_PANTALLA, root.CORE_V2_DESCARGA, root.CORE_V2_CIERRE, root.CUMBRE_ESCENAS, root.CORE_V2_EXCLUSIONES, root.CORE_V2_DOLOR_DIARIO);
+})(typeof self !== 'undefined' ? self : this, function (K, ENGINE, PLAN, ALMACEN, AVISO, PERFIL, ENTRENO, PROGRESO, COMUN, SESION_PANTALLA, DESCARGA, CIERRE, ESCENAS, EXCLUSIONES, DOLOR_DIARIO) {
   'use strict';
   const { esc } = COMUN;
 
@@ -114,8 +114,9 @@
       const sesiones = p.planGuardado.plan.sesiones, siguiente = ctx.siguiente ? ctx.siguiente(p) : 0;
       if (elegido == null || !sesiones[elegido]) elegido = siguiente;
       const semana = CIERRE.semana(p.sessions, sesiones.map(s => s.nombre), ctx.ahora()), avisoDescarga = DESCARGA.avisoDeDescarga(p, ctx.ahora());
-      raiz.innerHTML = `<div id="entreno">${ENTRENO.htmlEntreno({ datos: p.data, workouts: p.workouts, guardado: p.planGuardado, avisoDescarga, sugerencias: sesiones.map((s, i) => SESION_PANTALLA.sugerenciasDelDia(p, i, ctx.ahora())), siguiente, elegido, semana, sesionEnCurso: ctx.sesionEnCurso ? ctx.sesionEnCurso(p) : false })}</div>`;
+      raiz.innerHTML = `<div id="entreno">${ENTRENO.htmlEntreno({ datos: p.data, workouts: p.workouts, guardado: p.planGuardado, dolor: DOLOR_DIARIO.html(p.painFlags || {}, ctx.ahora()), avisoDescarga, sugerencias: sesiones.map((s, i) => SESION_PANTALLA.sugerenciasDelDia(p, i, ctx.ahora())), siguiente, elegido, semana, sesionEnCurso: ctx.sesionEnCurso ? ctx.sesionEnCurso(p) : false })}</div>`;
       ESCENAS.animar();
+      DOLOR_DIARIO.conectar(raiz, { perfil: p, hoy: ctx.ahora(), aviso: ctx.aviso, repintar: renderPlan, guardar: () => { p.updatedAt = ctx.ahora(); guardar(); } }); // DEC-073
       const reanudar = q('#btn-reanudar'); if (reanudar) reanudar.onclick = () => ctx.alReanudar(); // DEC-042
       const regenerar = () => { p.planGuardado = PLAN.regenerar(p.data, { id: ctx.id(), ahora: ctx.ahora() }); p.updatedAt = ctx.ahora(); guardar(); ctx.aviso('Plan regenerado'); renderPlan(); };
       raiz.querySelectorAll('[data-regenerar], [data-aplicar-version]').forEach(b => b.onclick = regenerar);

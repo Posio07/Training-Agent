@@ -267,6 +267,13 @@
       url: 'https://pubmed.ncbi.nlm.nih.gov/17307888/',
       type: 'Artículo revisado por pares',
     },
+    TODD_2025: {
+      id: 'TODD_2025',
+      short: 'Señales de urgencia con dolor de espalda (Todd 2025)',
+      title: 'Todd NV, Kearsley N, Wright-Todd A. Assessment of cauda equina syndrome: new national guidelines and implications for primary care. Br J Gen Pract 2025;75(757):381-383. Leído solo en parte: con dolor lumbar o ciática, un cambio nuevo en la vejiga o en la sensibilidad de la entrepierna pide evaluación urgente.',
+      url: 'https://doi.org/10.3399/BJGP.2025.0122',
+      type: 'Artículo revisado por pares',
+    },
     ACSM_2026: {
       id: 'ACSM_2026',
       short: 'ACSM Position Stand: prescripción del entrenamiento de fuerza (Currier 2026)',

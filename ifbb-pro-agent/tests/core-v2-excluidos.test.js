@@ -80,15 +80,14 @@ test('sesión en curso: sin series se cambia; con series registradas queda y se 
   assert.ok(SS.isValid(c.rec));
 });
 
-test('sesión en curso: el sustituto recuerda a quién reemplaza y lleva el consejo profesional; el omitido no muestra nada para registrar', () => {
-  let banderas = DOLOR.registrarDolor({}, { zona: 'hombro', dolor: 8 }, 's1', '2026-12-10');
-  banderas = DOLOR.registrarDolor(banderas, { zona: 'hombro', dolor: 8 }, 's2', '2026-12-15');
+test('sesión en curso: el sustituto recuerda a quién reemplaza y lleva la restricción por dolor; el omitido no muestra nada para registrar', () => {
+  const banderas = DOLOR.registrarDolor({}, { zona: 'hombro', dolor: 8 }, 's1', '2026-12-10');
   const a = enCurso('shoulder', BANCA);
   a.p.painFlags = banderas;
   PANTALLA.corregirSesionEnCurso(a.rec, a.p, '2026-12-22');
   const nombre = CATALOGO.variantePorId(BANCA).nombre;
   assert.equal(a.rec.sesionBase ? a.rec.sesionBase.ejercicios[a.j].reemplazaA : a.rec.planSesion.ejercicios[a.j].reemplazaA, nombre);
-  assert.equal(a.rec.exercises[a.j].painAdvice.sesiones, 2);
+  assert.equal(a.rec.exercises[a.j].restriccion.zona, 'hombro');
   const c = enCurso('lower_back', 'quads.squat_back');
   PANTALLA.corregirSesionEnCurso(c.rec, c.p, '2026-12-22');
   c.rec.exIndex = c.j;

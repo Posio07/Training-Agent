@@ -1,7 +1,7 @@
 /* Núcleo del generador · núcleo v2 (B-039, paso 3.7). Pantalla de SESIÓN del núcleo nuevo: el modo sesión de `app.js` (que el corte borró)
  * rehecho sobre `core-v2/sesion.js` y `core-v2/dolor.js`: la sesión sale del plan guardado y se registra POR VARIANTE (el id de la variante es el
  * `exerciseId` de cada serie). Trae lo nuevo de la spec: elegir la variante de cada ejercicio (por defecto, la última usada), "hoy tengo X min",
- * back-off válido (A5), bandera de dolor por zona (A6, DEC-034) con propuesta de cambio y confirmación, y tope de hombro (A4).
+ * back-off válido (A5), bandera de dolor por zona (A6, DEC-034) con propuesta de cambio y confirmación; lo que pasa entre sesiones está en `dolorDiario.js` (DEC-073).
  * DEC-058: una serie a la vez, con el peso y las repeticiones ya escritos; el descanso corre dentro de la pantalla; el detalle, el dolor, corregir y salir
  * están en hojas; y la sesión cierra según `core-v2/cierre.js`. El dibujo sale de `cumbre/escenas.js`.
  *
@@ -97,7 +97,6 @@
 
   /* ---------- Preparar la sesión (puro) ---------- */
 
-  const ZONAS_ETIQUETA = { lumbar: 'zona lumbar', hombro: 'hombro', rodilla: 'rodilla' };
   const ZONAS_TITULO = { lumbar: 'Espalda baja', hombro: 'Hombro', rodilla: 'Rodilla' };
   const DOLOR_EN = { lumbar: 'la espalda baja', hombro: 'el hombro', rodilla: 'la rodilla' };
   const DOBLE_TOQUE_MS = 600; // dos toques seguidos en "Hecha" son uno: no registran la serie siguiente
@@ -120,7 +119,7 @@
     const { planSesion: base, cambios } = o.sesion ? { planSesion: o.sesion, cambios: [] } : SESION.sustituirExcluidos(guardada, perfil.data, workouts); // DEC-046
     const elecciones = Object.assign({}, o.elecciones);
     base.ejercicios.forEach((e, i) => { if (!elecciones[i]) { const v = SESION.varianteInicial(base, i, perfil.data, workouts); if (v !== e.varianteId) elecciones[i] = v; } });
-    // El dolor (A6) y el tope de hombro (A4) se evalúan sobre las variantes ELEGIDAS, no sobre las del plan.
+    // El dolor (A6) se evalúa sobre las variantes ELEGIDAS, no sobre las del plan.
     const elegidas = Object.assign({}, base, { ejercicios: base.ejercicios.map((e, i) => (elecciones[i] ? Object.assign({}, e, { varianteId: elecciones[i] }) : e)) });
     const restricciones = DOLOR.restriccionesPorDolor(elegidas, banderas, perfil.data);
     // Sin top set en lo que la zona marcada exige mucho (DEC-009).
@@ -132,11 +131,10 @@
         reemplazaA: base.ejercicios[i].reemplazaA || null, reemplazaPor: base.ejercicios[i].reemplazaPor || null,
         muscleLabel: K.MUSCLE_LABELS[e.muscle] || 'Funcional', zonaDolor: r ? r.zona : null, // sin zona: se elige al registrar un dolor (no se supone una)
         restriccion: r ? { zona: r.zona, texto: r.texto, sustituciones: r.sustituciones } : null,
-        painAdvice: r && DOLOR.recomendarProfesional(banderas[r.zona], o.hoy).recomendar ? { zona: r.zona, sesiones: DOLOR.recomendarProfesional(banderas[r.zona], o.hoy).sesiones } : null,
       });
     });
     const omitidos = cambios.filter(c => !c.a).map(c => ({ regla: c.motivo, texto: `"${c.de}" no se hace hoy: ${seEvita(c)} y no hay otra variante para cambiarlo.` }));
-    const avisos = [].concat(omitidos, base.avisos || [], [DOLOR.avisoTopeHombro(elegidas, banderas)].filter(Boolean));
+    const avisos = [].concat(omitidos, base.avisos || []);
     return { planSesion, sesionBase: base, ejercicios, avisos, restricciones, elecciones };
   }
 
@@ -176,11 +174,9 @@
       fijar(elegido);
       const r = DOLOR.restriccionesPorDolor(rec.planSesion, banderas, perfil.data).find(x => x.indice === i);
       const armado = SESION.ejerciciosParaSesion({ ejercicios: [elegido] })[0];
-      const profesional = r && DOLOR.recomendarProfesional(banderas[r.zona], hoy);
       rec.exercises[i] = Object.assign(armado, {
         reemplazaA: c.de, reemplazaPor: c.motivo, muscleLabel: K.MUSCLE_LABELS[armado.muscle] || 'Funcional', zonaDolor: r ? r.zona : null,
         restriccion: r ? { zona: r.zona, texto: r.texto, sustituciones: r.sustituciones } : null,
-        painAdvice: profesional && profesional.recomendar ? { zona: r.zona, sesiones: profesional.sesiones } : null,
       });
       rec.values[i] = armado.sets.map(() => ({ weight: '', reps: '', done: false, pain: '', doneAt: null }));
     });
@@ -192,10 +188,9 @@
     const banderas = perfil.painFlags || {};
     const puesta = Object.assign({}, sm.planSesion, { ejercicios: sm.exercises.map((ex, i) => Object.assign({}, sm.planSesion.ejercicios[i], { varianteId: ex.exerciseId, nombre: ex.name, patron: ex.pattern, series: ex.sets.length })) });
     DOLOR.restriccionesPorDolor(puesta, banderas, perfil.data).forEach(r => {
-      const i = r.indice, ex = sm.exercises[i], profesional = DOLOR.recomendarProfesional(banderas[r.zona], hoy);
+      const i = r.indice, ex = sm.exercises[i];
       if (!ex.sets.length) return;
       ex.restriccion = { zona: r.zona, texto: r.texto, sustituciones: r.sustituciones }; ex.zonaDolor = r.zona;
-      if (profesional.recomendar) ex.painAdvice = { zona: r.zona, sesiones: profesional.sesiones };
       if (sm.values[i].some(v => v.done) || !ex.sets.some(s => s.setType === 'top')) return;
       sm.planSesion = Object.assign({}, sm.planSesion, { ejercicios: sm.planSesion.ejercicios.map((e, j) => (j === i ? Object.assign({}, e, { topSet: null }) : e)) });
       ex.sets = SESION.ejerciciosParaSesion({ ejercicios: [Object.assign({}, puesta.ejercicios[i], { topSet: null })] })[0].sets;
@@ -287,7 +282,6 @@
     const ex = sm.exercises[i], e4 = ' <span class="ev-tag">E4 · heurística</span>';
     const tecnica = SESION.indicacionTecnica(ex.exerciseId, perfil.data); // DEC-047: sale de la variante puesta, también si entró como sustituta
     const peligro = [], avisos = [];
-    if (ex.painAdvice) peligro.push(`Registraste dolor por encima del umbral en ${esc(ZONAS_ETIQUETA[ex.painAdvice.zona])} en ${ex.painAdvice.sesiones} sesiones distintas de las últimas 4 semanas. Te recomendamos consultar a un profesional antes de seguir cargando este movimiento.${e4}`);
     if (ex.avisoEvitado) peligro.push(esc(ex.avisoEvitado));
     // La restricción por dolor se lee completa, con sus variantes a un toque, hasta que empieza el ejercicio.
     const libre = !sm.values[i].some(v => v.done), restriccion = ex.restriccion ? `${esc(ex.restriccion.texto)}${e4} Sin top set ni subida de carga mientras siga marcado.` : '';
@@ -371,12 +365,12 @@
     return hoja('¿Dónde te duele?', `<p class="help">${esc(serie)}</p>${LOGROS.htmlDondeDuele()}<div class="zonas">${DOLOR.ZONAS.map(z => `<button data-sm-zona="${z}" aria-pressed="${zona === z}">${esc(ZONAS_TITULO[z])}</button>`).join('')}</div>
       <p class="fuerte">${zona ? '¿Cuánto, de 0 a 10?' : 'Elige la zona y después el número, de 0 a 10.'}</p>
       <div class="nivel">${Array.from({ length: 11 }, (_, n) => `<button data-sm-dolor="${n}"${n > REGISTRO.valor('UMBRAL_DOLOR_BANDERA') ? ' class="alto"' : ''}${zona ? '' : ' disabled'}>${n}</button>`).join('')}</div>
-      <p class="help">Si pasa de ${REGISTRO.valor('UMBRAL_DOLOR_BANDERA')}, marco la zona: los ejercicios que más la cargan quedan sin top set ni subidas de peso hasta que completes ${REGISTRO.valor('DOLOR_SESIONES_LIMPIAS_DESMARCAR')} sesiones seguidas sin pasarte. Si sientes dolor en el pecho, falta de aire o mareo, para y busca atención médica.</p>${quitar ? '<button class="liso" data-sm-quitar-dolor>Me equivoqué: quitar lo último que anoté</button>' : ''}`);
+      <p class="help">Si pasa de ${REGISTRO.valor('UMBRAL_DOLOR_BANDERA')} o sube de una semana a otra, marco la zona: los ejercicios que más la cargan quedan sin top set ni subidas de peso hasta que otra sesión salga bien y a la mañana siguiente estés como antes. Si sientes dolor en el pecho, falta de aire o mareo, para y busca atención médica.</p>${quitar ? '<button class="liso" data-sm-quitar-dolor>Me equivoqué: quitar lo último que anoté</button>' : ''}`);
   }
-  function htmlHojaCuida(sm, zona) {
+  function htmlHojaCuida(sm, zona, motivo) {
     const ex = sm.exercises[sm.exIndex], r = ex.restriccion, libre = !sm.values[sm.exIndex].some(v => v.done), otras = r && libre ? r.sustituciones : [];
-    return hoja(`Marqué dolor en ${DOLOR_EN[zona]}`, `<p>${r ? esc(r.texto) : `${esc(ex.name)} no le exige mucho a esa zona. Usa el mismo peso de la última vez, sin subir.`}</p>
-      ${ex.painAdvice ? `<p class="sm-aviso sm-aviso-peligro">${icon('alerta')}<span>Registraste dolor por encima del umbral en ${esc(ZONAS_ETIQUETA[ex.painAdvice.zona])} en ${ex.painAdvice.sesiones} sesiones distintas de las últimas 4 semanas. Consulta a un profesional antes de seguir cargando este movimiento.</span></p>` : ''}
+    return hoja(`Marqué dolor en ${DOLOR_EN[zona]}`, `${motivo === 'semana' ? '<p>Hoy duele más que la semana anterior.</p>' : ''}<p>${r ? esc(r.texto) : `${esc(ex.name)} no le exige mucho a esa zona. Usa el mismo peso de la última vez, sin subir.`}</p>
+      <p>${esc(DOLOR.consejo(zona))}</p>
       <div class="sm-variantes">${otras.map(s => `<button class="gran med" data-sm-variante="${esc(s.varianteId)}">Cambiar a ${esc(s.nombre)}</button>`).join('')}
       <button class="${otras.length ? 'seg' : 'gran med'}" data-sm-cerrar-hoja>${otras.length ? 'Seguir con este, sin subir de peso' : 'Entendido'}</button>
       <button class="liso" data-sm-parar>Parar por hoy</button><button class="liso" data-sm-quitar-dolor>Me equivoqué: quitar lo que anoté</button></div>`);
@@ -428,7 +422,7 @@
       ${c.dolor ? '' : LOGROS.premiosDe(perfil, sm.sessionId)}
       ${subidas.length ? `<div class="card"><h3>Hoy subiste de peso</h3><ul class="fin-lista">${subidas.map(u => `<li><span>${esc(u.nombre)}</span><b class="cifra">${esc(num(u.de))} → ${esc(num(u.a))} ${esc(unit)}</b></li>`).join('')}</ul></div>` : ''}
       ${tops.length ? `<div class="card"><h3>Top sets del día</h3><ul class="fin-lista">${tops.map(fila).join('')}</ul></div>` : ''}
-      ${c.dolor ? `<div class="card card-aviso"><h3>Hoy te cuidaste</h3><p>Anotaste dolor y no forzaste. La marca de una zona se quita sola después de ${REGISTRO.valor('DOLOR_SESIONES_LIMPIAS_DESMARCAR')} sesiones seguidas sin pasarte.</p></div>` : ''}
+      ${c.dolor ? `<div class="card card-aviso"><h3>Hoy te cuidaste</h3><p>Anotaste dolor y no forzaste. Mañana, en Entreno, te pregunto cómo amaneciste si pasó de ${REGISTRO.valor('DOLOR_LEVE')}. Eso dice más que el dolor de hoy.</p></div>` : ''}
       ${c.pendientes.length ? `<div class="card"><h3>Quedó pendiente</h3><ul class="fin-lista">${c.pendientes.map(p => `<li><span>${esc(p.nombre)}</span><b>${p.series} ${plural(p.series, 'serie', 'series')}</b></li>`).join('')}</ul></div>` : ''}
       </div><div class="session-mode-foot"><button class="gran" id="sm-back-to-plan">Volver al plan</button></div></div>`;
   }
@@ -530,7 +524,7 @@
       ex.dolorHoy = Math.max(0, ...sm.values[i].map(x => Number(x.pain) || 0));
       sm.huboDolor = !!sm.dolorEnOtraVariante || sm.exercises.some((_, j) => CIERRE.doleHoy(sm, j));
       if (v.done) SS.syncRow(sm, perfil.workouts = perfil.workouts || [], i, k, ctx.ahora());
-      const marcada = dolor > REGISTRO.valor('UMBRAL_DOLOR_BANDERA');
+      const marcada = perfil.painFlags[zona].marcada && perfil.painFlags[zona].marcadaEn === sm.sessionId && dolor > REGISTRO.valor('DOLOR_LEVE'); // por el número o porque subió de una semana a la otra (DEC-073)
       if (marcada) { aplicarZonaMarcada(sm, perfil, ctx.ahora()); sm.exIndex = i; }
       soltarPrellenado();
       if (sm.rest) { sm.rest.suceso = 'dolor'; sm.rest.frase = dolor > 0 ? fraseDe('dolor', dolor) : sm.rest.frase; }
@@ -631,6 +625,7 @@
       const meta = perfil.sessions.find(s => s.sessionId === sm.sessionId);
       meta.cima = c.tipo === 'cima'; meta.diasPlan = perfil.planGuardado.plan.sesiones.length; // DEC-060: para saber si la semana quedó completa aunque después cambie el plan
       if (enDescarga()) meta.descarga = perfil.descarga.inicio; // DEC-069: para la medalla de la descarga. No sale en el export (DEC-057)
+      perfil.painFlags = DOLOR.cerrarSesion(perfil.painFlags || {}, sm.exercises.filter((_, i) => sm.values[i].some(v => v.done)).map(e => e.exerciseId), sm.sessionId, ctx.ahora()); // DEC-073
       if (c.dolor) meta.conDolor = true; // DEC-060: esta sesión no da medallas de peso. Es dato de salud: no sale en el export (DEC-009)
       perfil.updatedAt = ctx.ahora(); ctx.guardar(); SS.clearActive(ctx.storage);
       corregirSubidas(); sm.finished = true; sm.cierre = c; abierta = null; render();
@@ -665,7 +660,7 @@
     function htmlHoja() {
       if (!abierta) return '';
       const unit = perfil.data.plateUnit || 'kg', i = sm.exIndex, ultima = SESION.ultimaVez(perfil.workouts || [], sm.exercises[i].exerciseId, sm.sessionId);
-      return { detalle: () => htmlHojaDetalle(sm, perfil, opcionesDe(i), ultima, ctx.ahora()), dolor: () => { const [a, b] = abierta.serie; return htmlHojaDolor(abierta.zona, `Se anota en ${sm.exercises[a].name}, ${SET_ETIQUETA(sm.exercises[a], b).toLowerCase()}.`, !!antesDelDolor); }, cuida: () => htmlHojaCuida(sm, abierta.zona), editar: () => htmlHojaEditar(sm, abierta, unit), salir: () => htmlHojaSalir(sm, enDescarga()) }[abierta.t]();
+      return { detalle: () => htmlHojaDetalle(sm, perfil, opcionesDe(i), ultima, ctx.ahora()), dolor: () => { const [a, b] = abierta.serie; return htmlHojaDolor(abierta.zona, `Se anota en ${sm.exercises[a].name}, ${SET_ETIQUETA(sm.exercises[a], b).toLowerCase()}.`, !!antesDelDolor); }, cuida: () => htmlHojaCuida(sm, abierta.zona, (perfil.painFlags[abierta.zona] || {}).motivo), editar: () => htmlHojaEditar(sm, abierta, unit), salir: () => htmlHojaSalir(sm, enDescarga()) }[abierta.t]();
     }
     function abrir(h) { abierta = h; if (!h && porPintar) render(); else pintarHoja(); }
     function pintarHoja() {

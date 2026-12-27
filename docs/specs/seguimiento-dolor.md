@@ -1,6 +1,6 @@
 # Seguimiento del dolor (fase 6, B-019): diseño
 
-**Propuesta para que Emanuel la apruebe. No hay código ni cambia ninguna regla.** Al aprobarla nace su DEC y después se implementa, en su propio PR. Fuentes y qué se leyó de cada una: `docs/research/literatura-fases-3-a-8.md`.
+**Implementado con DEC-073 (Propuesto), que manda donde difiera de este diseño.** Fuentes y qué se leyó de cada una: `docs/research/literatura-fases-3-a-8.md`.
 
 ## Qué falta hoy
 La app pregunta el dolor durante la serie y nada más. El modelo del que sale el límite de 5 (Silbernagel 2007, p. 899) tiene tres condiciones: no pasar de 5, **haber cedido a la mañana siguiente** y **no subir de una semana a otra**. La app solo mira la primera.
