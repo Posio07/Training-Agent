@@ -17,13 +17,14 @@
   const valor = id => REGISTRO.valor(id);
   const fmtSeg = s => (s % 60 === 0 ? `${s / 60} min` : (s > 2 * 60 ? `${String(s / 60).replace('.', ',')} min` : `${s} s`));
 
-  // ¿La variante está habilitada para este perfil? Mismas reglas que el reparto (casillas del perfil y lesiones declaradas).
+  // ¿La variante está habilitada para este perfil? Mismas reglas que el reparto (casillas del perfil, lesiones declaradas y lo que no quiere, DEC-070).
   function habilitada(v, perfil, cat) {
     const n = REPARTO.normalizarPerfil(perfil || {});
     if (v.habilitaPor === 'remoConBarra' && !n.barbellRow) return false;
     if (v.habilitaPor === 'healthGoal' && !n.healthGoal) return false;
     if (v.soloSinRemoConBarra && n.barbellRow) return false;
     if (v.soloConLesion && !n.zonas.includes(v.soloConLesion)) return false;
+    if ((n.excluidos || []).includes(v.id)) return false;
     return !cat.excluidaPorLesion(v.id, n.zonas);
   }
 
@@ -62,21 +63,23 @@
   /* DEC-046: un plan guardado puede traer ejercicios que el perfil hoy tiene excluidos por lesión (la app cambió sus reglas y el plan no se
    * regeneró). Al entrenar se cambia SOLO ese ejercicio, sin tocar el plan guardado: entra otra variante habilitada del mismo patrón que no
    * esté ya en la sesión (la última usada o, si no, la primera del catálogo), con las mismas series y sin top set; si no hay ninguna, se omite.
-   * Devuelve { planSesion, cambios: [{ indice, de, aId, a }] }, con `indice` sobre la sesión recibida y `a` null si se omite. */
+   * DEC-070: lo mismo con lo que el usuario excluyó después de generar el plan. `motivo`: 'lesion' o 'preferencia' (si son las dos, la lesión).
+   * Devuelve { planSesion, cambios: [{ indice, de, aId, a, motivo }] }, con `indice` sobre la sesión recibida y `a` null si se omite. */
   function sustituirExcluidos(planSesion, perfil, workouts, catalogo) {
     const cat = catalogo || CATALOGO;
-    const zonas = REPARTO.normalizarPerfil(perfil || {}).zonas;
+    const { zonas, excluidos = [] } = REPARTO.normalizarPerfil(perfil || {});
     const enSesion = new Set(planSesion.ejercicios.map(e => e.varianteId));
     const ejercicios = [], cambios = [];
     planSesion.ejercicios.forEach((e, indice) => {
-      if (!cat.excluidaPorLesion(e.varianteId, zonas)) { ejercicios.push(e); return; }
+      const motivo = cat.excluidaPorLesion(e.varianteId, zonas) ? 'lesion' : excluidos.includes(e.varianteId) ? 'preferencia' : null;
+      if (!motivo) { ejercicios.push(e); return; }
       const opciones = cat.VARIANTES.filter(v => v.patron === e.patron && habilitada(v, perfil, cat) && !enSesion.has(v.id));
       const ultima = ultimaVariante(workouts, e.patron, cat);
       const v = opciones.find(x => x.id === ultima) || opciones[0];
-      cambios.push({ indice, de: e.nombre, aId: v ? v.id : null, a: v ? v.nombre : null });
+      cambios.push({ indice, de: e.nombre, aId: v ? v.id : null, a: v ? v.nombre : null, motivo });
       if (!v) return;
       enSesion.add(v.id);
-      ejercicios.push(Object.assign({}, e, { varianteId: v.id, nombre: v.nombre, tipo: v.tipo, grupo: cat.grupoDe(v.id), topSet: null, reemplazaA: e.nombre }));
+      ejercicios.push(Object.assign({}, e, { varianteId: v.id, nombre: v.nombre, tipo: v.tipo, grupo: cat.grupoDe(v.id), topSet: null, reemplazaA: e.nombre, reemplazaPor: motivo }));
     });
     return { planSesion: cambios.length ? Object.assign({}, planSesion, { ejercicios }) : planSesion, cambios };
   }

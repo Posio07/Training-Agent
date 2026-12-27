@@ -22,7 +22,7 @@ test('el formulario trae los campos nuevos: tiempo general y por día, y tres se
   assert.match(h, /name="tiempoDisponibleMin"/);
   assert.equal((h.match(/name="tiempoDia_\d"/g) || []).length, 6);
   assert.equal((h.match(/<select name="prioritarios"/g) || []).length, 3);
-  assert.ok(!/functional\./.test(h.slice(h.indexOf('name="prioritarios"'), h.indexOf('<legend>Objetivo'))), 'los funcionales no se piden como prioritarios');
+  assert.ok(!/functional\./.test(h.slice(h.indexOf('name="prioritarios"'), h.indexOf('id="excluidos"'))), 'los funcionales no se piden como prioritarios');
   assert.match(h, /name="barbellRow"/); assert.match(h, /name="healthGoal"/);
   assert.doesNotMatch(h, /50 min/, 'la bandera ya no cambia el cardio (DEC-050)');
   assert.deepEqual([...h.slice(h.indexOf('name="daysPerWeek"')).matchAll(/<option value="(\d)"[^>]*>\d días/g)].map(m => m[1]), ['2', '3', '4', '5', '6']);

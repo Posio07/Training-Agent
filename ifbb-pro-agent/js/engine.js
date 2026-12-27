@@ -599,6 +599,7 @@
     const out = {};
     Object.keys(profile).forEach(k => { if (k !== 'painFlags' && k !== 'planGuardado' && k !== 'ajusteDieta' && k !== 'cumplimiento' && k !== 'platos' && k !== 'descarga') out[k] = profile[k]; });
     out.data = stripHealthFields(profile.data || {});
+    delete out.data.excluidos; // DEC-070: hay listas que la app solo acepta con una lesión declarada, así que exportarlas la delataría (DEC-009).
     if (Array.isArray(profile.workouts)) out.workouts = profile.workouts.map(w => { const c = Object.assign({}, w); delete c.pain; return c; });
     // DEC-060: `conDolor` es dato de salud. DEC-058: la marca `cima` con series sin hacer delata que hubo dolor (DEC-009). DEC-057: la descarga tampoco sale. Al importar, se vuelve a contar por las series.
     if (Array.isArray(profile.sessions)) out.sessions = profile.sessions.map(s => { const c = Object.assign({}, s); delete c.cima; delete c.conDolor; delete c.descarga; return c; });

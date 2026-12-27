@@ -3,12 +3,12 @@
  * campos como funciones puras.
  *
  * El perfil guarda, además de lo que ya normaliza el motor (`ENGINE.normalizeProfile`), `tiempoDisponibleMin` (general), `tiempoPorDia`
- * ({ día: min }) y `prioritarios` (ids de variantes); `core-v2/plan.js` los lee tal cual. La aceptación de sesiones largas (DEC-016) ya no
+ * ({ día: min }), `prioritarios` y, si hay, `excluidos` (ids de variantes, DEC-070); `core-v2/plan.js` los lee tal cual. La aceptación de sesiones largas (DEC-016) ya no
  * vive en el perfil: está en el plan guardado. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../knowledge.js'), require('../../engine.js'), require('../registro.js'), require('../catalogo.js'), require('./comun.js'));
-  else root.CORE_V2_PERFIL = factory(root.KNOWLEDGE, root.ENGINE, root.CORE_V2_REGISTRO, root.CORE_V2_CATALOGO, root.CORE_V2_COMUN);
-})(typeof self !== 'undefined' ? self : this, function (K, ENGINE, REGISTRO, CATALOGO, COMUN) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../knowledge.js'), require('../../engine.js'), require('../registro.js'), require('../catalogo.js'), require('./comun.js'), require('../exclusiones.js'));
+  else root.CORE_V2_PERFIL = factory(root.KNOWLEDGE, root.ENGINE, root.CORE_V2_REGISTRO, root.CORE_V2_CATALOGO, root.CORE_V2_COMUN, root.CORE_V2_EXCLUSIONES);
+})(typeof self !== 'undefined' ? self : this, function (K, ENGINE, REGISTRO, CATALOGO, COMUN, EXCLUSIONES) {
   'use strict';
   const { esc, n1 } = COMUN;
   const [DIAS_MIN, DIAS_MAX] = REGISTRO.valor('DIAS_POR_SEMANA');
@@ -46,6 +46,13 @@
     const porPatron = {};
     prioritariasPosibles().forEach(v => { (porPatron[v.patron] = porPatron[v.patron] || []).push(v); });
     return Object.keys(porPatron).map(p => `<optgroup label="${esc((CATALOGO.patronPorId(p) || { nombre: p }).nombre)}">${porPatron[p].map(v => `<option value="${esc(v.id)}" ${v.id === sel ? 'selected' : ''}>${esc(v.nombre)}</option>`).join('')}</optgroup>`).join('');
+  }
+
+  // DEC-070: todo el catálogo, funcionales incluidos, en casillas por patrón.
+  function casillasExcluidos(sel) {
+    const elegidos = new Set(sel || []);
+    return CATALOGO.PATRONES.map(p => [p, CATALOGO.variantesDePatron(p.id)]).filter(([, vs]) => vs.length)
+      .map(([p, vs]) => `<div role="group" aria-label="${esc(p.nombre)}"><p class="fuerte">${esc(p.nombre)}</p>${vs.map(v => `<label class="check"><input type="checkbox" name="excluidos" value="${esc(v.id)}" ${elegidos.has(v.id) ? 'checked' : ''}> ${esc(v.nombre)}</label>`).join('')}</div>`).join('');
   }
 
   const PERFIL_NUEVO = { sex: 'M', activity: 'moderate', level: 'intermediate', daysPerWeek: 4, goal: 'cut', division: 'classic_m' };
@@ -117,6 +124,10 @@
           <label>Ejercicios prioritarios (hasta ${REGISTRO.valor('MAX_EJERCICIOS_PRIORITARIOS')}, opcional)</label>
           <p class="help">Entran fijos en los días cuyo tipo de sesión incluye su patrón, antes de repartir el resto. Si una lesión declarada lo contraindica, la seguridad gana y el plan te avisa.</p>
           <div class="stack">${Array.from({ length: REGISTRO.valor('MAX_EJERCICIOS_PRIORITARIOS') }, (_, i) => `<select name="prioritarios" aria-label="Ejercicio prioritario ${i + 1}"><option value="">—</option>${opcionesPrioritarios((d.prioritarios || [])[i])}</select>`).join('')}</div>
+          <details class="card" id="excluidos"><summary>Ejercicios que no quiero (opcional)${(d.excluidos || []).length ? `: ${d.excluidos.length}` : ''}</summary>
+            <p class="help">El plan nunca los usa. Si por eso un músculo baja de su mínimo de series por semana, te avisamos cuál volver a permitir. No es para lesiones: esas van en Salud.</p>
+            ${casillasExcluidos(d.excluidos)}
+          </details>
         </fieldset>
         <fieldset>
           <legend>Objetivo</legend>
@@ -203,7 +214,7 @@
   }
 
   /* ---------- Lectura de los campos ---------- */
-  const CAMPOS_LISTA = ['laggingMuscles', 'availablePlates', 'injuryZones', 'injuryDiagnosed', 'injuryPainNow', 'prioritarios'];
+  const CAMPOS_LISTA = ['laggingMuscles', 'availablePlates', 'injuryZones', 'injuryDiagnosed', 'injuryPainNow', 'prioritarios', 'excluidos'];
   const num = v => { const x = parseFloat(v); return x > 0 ? x : null; };
 
   // `campos`: los valores del formulario como objeto plano (las casillas y selects repetidos como listas). Devuelve { errores, datos }:
@@ -223,6 +234,8 @@
     }
     const posibles = new Set(prioritariasPosibles().map(v => v.id));
     const prioritarios = [...new Set(data.prioritarios.filter(id => id && posibles.has(id)))].slice(0, REGISTRO.valor('MAX_EJERCICIOS_PRIORITARIOS'));
+    const excluidos = [...new Set(data.excluidos.filter(id => CATALOGO.variantePorId(id)))]; // DEC-070
+    prioritarios.filter(id => excluidos.includes(id)).forEach(id => errores.push(`${CATALOGO.variantePorId(id).nombre} está como prioritario y también en los ejercicios que no quieres: déjalo en uno solo.`));
     if (errores.length) return { errores, datos: null };
     const norm = ENGINE.normalizeProfile(data);
     norm.health = ENGINE.reconcileInjuryClearances(previo && previo.health, norm.health); // DEC-011
@@ -232,7 +245,9 @@
     if (tiempo) norm.tiempoDisponibleMin = tiempo;
     if (Object.keys(porDia).length) norm.tiempoPorDia = porDia;
     norm.prioritarios = prioritarios;
-    return { errores: [], datos: norm };
+    if (excluidos.length) norm.excluidos = excluidos;
+    const noAcepta = EXCLUSIONES.errores(norm); // DEC-070: la preferencia no puede dejar un músculo bajo su mínimo
+    return noAcepta.length ? { errores: noAcepta, datos: null } : { errores: [], datos: norm };
   }
 
   return { htmlPerfil, leerPerfil, platesCheckboxes, CAMPOS_LISTA };

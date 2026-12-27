@@ -60,7 +60,8 @@
     const lag = Array.isArray(s.laggingMuscles) ? s.laggingMuscles : (s.laggingMuscles ? [s.laggingMuscles] : []);
     const minutos = Array.isArray(s.tiempoDisponibleMin) ? s.tiempoDisponibleMin : null;
     const general = parseFloat(minutos ? minutos[0] : s.tiempoDisponibleMin) > 0 ? parseFloat(minutos ? minutos[0] : s.tiempoDisponibleMin) : valor('TIEMPO_DISPONIBLE_POR_DEFECTO_MIN');
-    return {
+    const excluidos = [...new Set((Array.isArray(s.excluidos) ? s.excluidos : []).filter(id => CATALOGO.variantePorId(id)))].sort(); // DEC-070
+    return Object.assign({
       dias, level,
       goal: ['cut', 'bulk', 'maintain'].includes(s.goal) ? s.goal : 'cut',
       division: valor('REDUCIDOS_POR_DIVISION')[s.division] ? s.division : 'general_m',
@@ -68,7 +69,7 @@
       zonas, healthGoal: !!s.healthGoal, barbellRow: !!s.barbellRow,
       minutosPorDia: Array.from({ length: dias }, (_, i) => (minutos && parseFloat(minutos[i]) > 0 ? parseFloat(minutos[i]) : general)),
       prioritarios: (Array.isArray(s.prioritarios) ? s.prioritarios : []).slice(0, valor('MAX_EJERCICIOS_PRIORITARIOS')),
-    };
+    }, excluidos.length ? { excluidos } : {}); // sin exclusiones el perfil del plan queda como siempre
   }
 
   /* ---------- Paso 4 · necesidad semanal y demandas mínimas ---------- */
@@ -124,7 +125,7 @@
     const lumbarAlta = id => (cat.perfilArticularDe(id).lumbar || {}).nivel === 'alta';
 
     // Paso 2 · seguridad y variantes habilitadas por el perfil.
-    const elegible = v => {
+    const habilitada = v => {
       if (v.habilitaPor === 'remoConBarra' && !perfil.barbellRow) return false;
       if (v.habilitaPor === 'healthGoal' && !perfil.healthGoal) return false;
       if (v.soloSinRemoConBarra && perfil.barbellRow) return false;
@@ -132,18 +133,26 @@
       if (cat.excluidaPorLesion(v.id, perfil.zonas)) return false;
       return true;
     };
+    // DEC-070: lo que el usuario no quiere nunca entra. `soloPorPreferencia`: de estas variantes no queda ninguna, y es porque las excluyó.
+    const excluidos = new Set(perfil.excluidos || []);
+    const elegible = v => habilitada(v) && !excluidos.has(v.id);
+    const soloPorPreferencia = vs => vs.some(habilitada) && !vs.some(elegible);
+    const delPatron = patron => cat.VARIANTES.filter(v => v.patron === patron);
     // El funcional "paseo del granjero" se agrega aparte y no cuenta como volumen (DEC-005): queda fuera del reparto.
     const candidatas = cat.VARIANTES.filter(v => elegible(v) && !v.sinAporte);
 
     const split = SPLITS[perfil.dias];
     const sesiones = split.map(([nombre, clave], i) => {
-      const spec = T[clave];
+      // DEC-070: sin prensa, el día que la lleva obligatoria pide flexión de rodilla (docs/specs/nucleo-v2.md permite las dos).
+      const spec = T[clave].obligatorios.includes('prensa') && soloPorPreferencia(delPatron('prensa'))
+        ? Object.assign({}, T[clave], { obligatorios: T[clave].obligatorios.map(p => (p === 'prensa' ? 'flexion_rodilla' : p)) }) : T[clave];
       return { indice: i, nombre, clave, spec, capacidadSeg: perfil.minutosPorDia[i] * 60, seg: 0, frac: {}, ejercicios: [], patrones: new Set(), hayTopSet: false };
     });
     const uso = {}; // veces que se usó cada variante en la semana (variedad entre días)
     const cubierto = {}, directas = {};
     MUSCULOS.forEach(m => { cubierto[m] = 0; directas[m] = 0; });
     const avisos = { obligatoriosSinLugar: [], seguridad: [], prioritariosSinLugar: [], r1Excedido: [], principalReducido: [], sinDirecto: [], funcionalesSinLugar: [] };
+    if (excluidos.size) avisos.porExclusion = []; // DEC-070: lo que el plan pierde por una exclusión del usuario; se avisa, no se bloquea
 
     const lados = v => (v.unilateral ? valor('FACTOR_UNILATERAL') : 1);
     const descanso = v => (v.tipo === 'multiarticular' ? valor('DESCANSO_MULTIARTICULAR_S') : valor('DESCANSO_AISLAMIENTO_S'));
@@ -182,7 +191,7 @@
     // Paso 3 · estructura: patrones obligatorios del tipo y ejercicios prioritarios del usuario.
     const prior = perfil.prioritarios.map(id => cat.variantePorId(id)).filter(Boolean);
     prior.forEach(p => { if (!sesiones.some(s => s.spec.obligatorios.includes(p.patron))) avisos.prioritariosSinLugar.push(p.id); });
-    prior.filter(p => !elegible(p)).forEach(p => avisos.seguridad.push({ varianteId: p.id, motivo: 'lesión declarada o variante no habilitada: la seguridad gana sobre la preferencia' }));
+    prior.filter(p => !habilitada(p)).forEach(p => avisos.seguridad.push({ varianteId: p.id, motivo: 'lesión declarada o variante no habilitada: la seguridad gana sobre la preferencia' }));
     const topSetsPorPatron = {}; // DEC-049: un solo día pesado por patrón y semana; los demás días de ese patrón varían de ejercicio, sin top set
     sesiones.forEach(ses => {
       ses.spec.obligatorios.forEach(patron => {
@@ -192,6 +201,7 @@
         const elegidaPrior = prior.find(p => p.patron === patron && todas.includes(p));
         const ops = conTopSet && todas.some(v => v.topSetElegible && !v.sinTopSet) ? todas.filter(v => v.topSetElegible && !v.sinTopSet) : todas;
         const v = elegidaPrior || ops.slice().sort((a, b) => (uso[a.id] || 0) - (uso[b.id] || 0) || (b.preferida ? 1 : 0) - (a.preferida ? 1 : 0))[0];
+        if (!v && soloPorPreferencia(delPatron(patron))) { avisos.porExclusion.push({ sesion: ses.nombre, patron }); return; }
         if (!v) { avisos.obligatoriosSinLugar.push({ sesion: ses.nombre, patron, motivo: 'sin variante disponible (seguridad o casillas del perfil)' }); return; }
         const topSet = conTopSet && !ses.hayTopSet && v.topSetElegible && !v.sinTopSet;
         // El patrón principal recibe su volumen en la estructura (DEC-029): el top set más sus back-offs. Si no cabe, baja de a una serie
@@ -259,6 +269,7 @@
         if (mejorOpcion.excede.length) avisos.r1Excedido.push({ sesion: mejorOpcion.ses.nombre, varianteId: mejorOpcion.v.id, musculos: mejorOpcion.excede.map(x => ({ musculo: x, cubiertoAntes: Math.round(cubierto[x] * 100) / 100, piso: dem[x].piso, directasAntes: directas[x] })), motivo: 'una demanda mínima gana sobre R1 (DEC-025)' });
         agregar(mejorOpcion.ses, mejorOpcion.v, minDirecto, false);
       }
+      else if (soloPorPreferencia(cat.VARIANTES.filter(v => cat.grupoDe(v.id) === m && !v.sinAporte))) avisos.porExclusion.push({ musculo: m });
       else avisos.sinDirecto.push({ musculo: m, motivo: 'sin sesión compatible con tiempo, seguridad o variantes disponibles' });
     });
 
@@ -338,6 +349,7 @@
           if (!mejor || c < 0 || (c === 0 && resto > mejor.resto + EPS)) mejor = { ses, v, clave, resto };
         }));
         if (mejor) agregar(mejor.ses, mejor.v, MIN_EJERCICIO, false);
+        else if (!hayVariante && soloPorPreferencia(cat.VARIANTES.filter(v => cat.grupoDe(v.id) === m && patrones.includes(v.patron) && !v.sinAporte))) avisos.porExclusion.push({ musculo: m, subPatron: sp });
         else avisos.cuotaSinCubrir.push({ musculo: m, subPatron: sp, causa: !hayVariante ? 'sin ejercicios disponibles' : porR1 ? 'R1' : 'tiempo' });
       });
     });

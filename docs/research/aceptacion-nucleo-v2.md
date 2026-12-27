@@ -91,12 +91,11 @@ Criterios de `docs/specs/nucleo-v2.md` ("Criterios de aceptación") evaluados so
 
 ## 14. No queda ningún número fuera del registro ni código muerto
 
-**✅ cumple.** 0 número(s) de entrenamiento fuera del registro (no cuentan 0, 1, 2, 100, las conversiones de unidad, las tolerancias ni la interfaz); 0 exportación(es) que nadie usa y 34 que solo usan los tests: 0 declaradas para borrar en el corte (B-057), 34 que prueban comportamiento real y se conservan, 0 sin declarar. Es una lectura automática: son candidatos, no veredictos.
+**✅ cumple.** 0 número(s) de entrenamiento fuera del registro (no cuentan 0, 1, 2, 100, las conversiones de unidad, las tolerancias ni la interfaz); 0 exportación(es) que nadie usa y 32 que solo usan los tests: 0 declaradas para borrar en el corte (B-057), 32 que prueban comportamiento real y se conservan, 0 sin declarar. Es una lectura automática: son candidatos, no veredictos.
 
 - por archivo: 
 - solo tests: ifbb-pro-agent/js/core-v2/almacen.js: `CLAVE`
 - solo tests: ifbb-pro-agent/js/core-v2/aviso.js: `bloqueMinimoMin`
-- solo tests: ifbb-pro-agent/js/core-v2/catalogo.js: `variantesDePatron`
 - solo tests: ifbb-pro-agent/js/core-v2/dolor.js: `clasificarBackoff`
 - solo tests: ifbb-pro-agent/js/core-v2/dolor.js: `aplicarLectura`
 - solo tests: ifbb-pro-agent/js/core-v2/pantallas/entreno.js: `avisosDelPlan`
@@ -125,7 +124,6 @@ Criterios de `docs/specs/nucleo-v2.md` ("Criterios de aceptación") evaluados so
 - solo tests: ifbb-pro-agent/js/core-v2/registro.js: `PARAMETROS`
 - solo tests: ifbb-pro-agent/js/core-v2/reparto.js: `SPLITS`
 - solo tests: ifbb-pro-agent/js/core-v2/reparto.js: `TIPOS`
-- solo tests: ifbb-pro-agent/js/core-v2/reparto.js: `GRUPOS_MAYORES`
 - solo tests: ifbb-pro-agent/js/core-v2/reparto.js: `compararDecision`
 - solo tests: ifbb-pro-agent/js/core-v2/sesion.js: `ultimaVariante`
 

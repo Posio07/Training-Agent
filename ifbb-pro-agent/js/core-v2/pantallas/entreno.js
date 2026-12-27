@@ -6,9 +6,9 @@
  *   data-descarga="empezar|ahora-no|deshacer" · data-regenerar · data-aplicar-version · data-ahora-no · data-entendido · data-salida="mas-tiempo|mas-dias|aceptar" · data-toggle-day · data-start-session.
  * DEC-058: se ve un día a la vez, con su montaña arriba (`cumbre/escenas.js`); lo que no hace falta para empezar está plegado. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../knowledge.js'), require('../registro.js'), require('../catalogo.js'), require('../plan.js'), require('../aviso.js'), require('../textos.js'), require('../cardio.js'), require('./comun.js'), require('../sesion.js'), require('../cierre.js'), require('../../cumbre/escenas.js'), require('./guia.js'));
-  else root.CORE_V2_ENTRENO = factory(root.KNOWLEDGE, root.CORE_V2_REGISTRO, root.CORE_V2_CATALOGO, root.CORE_V2_PLAN, root.CORE_V2_AVISO, root.CORE_V2_TEXTOS, root.CORE_V2_CARDIO, root.CORE_V2_COMUN, root.CORE_V2_SESION, root.CORE_V2_CIERRE, root.CUMBRE_ESCENAS, root.CORE_V2_GUIA);
-})(typeof self !== 'undefined' ? self : this, function (K, REGISTRO, CATALOGO, PLAN, AVISO, TEXTOS, CARDIO, COMUN, SESION, CIERRE, ESCENAS, GUIA) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../knowledge.js'), require('../registro.js'), require('../catalogo.js'), require('../plan.js'), require('../aviso.js'), require('../textos.js'), require('../cardio.js'), require('./comun.js'), require('../sesion.js'), require('../cierre.js'), require('../../cumbre/escenas.js'), require('./guia.js'), require('../exclusiones.js'));
+  else root.CORE_V2_ENTRENO = factory(root.KNOWLEDGE, root.CORE_V2_REGISTRO, root.CORE_V2_CATALOGO, root.CORE_V2_PLAN, root.CORE_V2_AVISO, root.CORE_V2_TEXTOS, root.CORE_V2_CARDIO, root.CORE_V2_COMUN, root.CORE_V2_SESION, root.CORE_V2_CIERRE, root.CUMBRE_ESCENAS, root.CORE_V2_GUIA, root.CORE_V2_EXCLUSIONES);
+})(typeof self !== 'undefined' ? self : this, function (K, REGISTRO, CATALOGO, PLAN, AVISO, TEXTOS, CARDIO, COMUN, SESION, CIERRE, ESCENAS, GUIA, EXCLUSIONES) {
   'use strict';
   const { esc, n1, icon, htmlSugerencia } = COMUN;
   const cite = ids => (Array.isArray(ids) ? ids : [ids]).map(id => `<span class="cite" title="${esc(K.SOURCES[id] ? K.SOURCES[id].short : id)}">${esc(id)}</span>`).join('');
@@ -18,8 +18,8 @@
   const enLista = xs => esc(xs.join(', '));
   const lesiones = zonas => esc(zonas.map(z => (K.INJURY_LABELS[z] || z).toLowerCase()).join(' y '));
 
-  // DEC-046: la marca de un ejercicio del plan guardado que hoy se evita por lesión.
-  const htmlCambio = c => (c ? `<p class="help">Se evita por tu lesión. ${c.a ? `Al entrenar se cambia por ${esc(c.a)}, sin top set.` : 'Al entrenar no se hace: no hay otra variante.'}</p>` : '');
+  // DEC-046 y DEC-070: la marca de un ejercicio del plan guardado que hoy se evita, por lesión o porque el usuario lo excluyó.
+  const htmlCambio = c => (c ? `<p class="help">${c.motivo === 'preferencia' ? 'Lo excluiste.' : 'Se evita por tu lesión.'} ${c.a ? `Al entrenar se cambia por ${esc(c.a)}, sin top set.` : 'Al entrenar no se hace: no hay otra variante.'}</p>` : '');
   const repsDe = e => { const v = CATALOGO.variantePorId(e.varianteId); return v ? rango(v.reps) : ''; };
   const segundos = id => `${REGISTRO.valor(id)} s`;
 
@@ -111,13 +111,13 @@
   }
 
   // Avisos del reparto que el usuario debe ver (lenguaje simple). Los que van al aviso único no se repiten acá.
-  function avisosDelPlan(plan) {
+  function avisosDelPlan(plan, datos) {
     const a = plan.avisos, nombre = id => (CATALOGO.variantePorId(id) || { nombre: id }).nombre;
     const out = [];
     (a.seguridad || []).forEach(x => out.push(`${nombre(x.varianteId)}: no entra en el plan (lesión declarada o variante no habilitada). La seguridad gana sobre la preferencia.`));
     (a.prioritariosSinLugar || []).forEach(id => out.push(`${nombre(id)}: ningún día de este split incluye su patrón, así que no pudo entrar como prioritario.`));
     (a.funcionalesSinLugar || []).forEach(x => out.push(`${x.sesion}: ${nombre(x.varianteId)} no entra (${x.motivo}).`));
-    return out;
+    return out.concat(EXCLUSIONES.avisos(plan, datos)); // DEC-070
   }
 
   // DEC-057: el aviso de descarga. Recomienda; el plan y las series no cambian solos.
@@ -147,11 +147,17 @@
     // DEC-058: la semana del calendario, para marcar los días hechos. `ctx.semana` la calcula quien monta (CIERRE.semana); sin ella, nada hecho.
     const semana = ctx.semana || CIERRE.semana([], plan.sesiones.map(x => x.nombre), '2026-01-05'), enDescarga = !!ctx.avisoDescarga && ctx.avisoDescarga.tipo === 'en-descarga';
     const filasSemana = Object.keys(plan.semanal).map(m => `<tr><td>${esc(K.MUSCLE_LABELS[m] || m)}${plan.semanal[m].rezagado ? ' <span class="cite" title="Grupo rezagado: lleva las series completas de tu nivel">rezagado</span>' : ''}</td><td class="num">${n1(plan.semanal[m].cubierto)}</td><td class="num">${n1(plan.semanal[m].objetivo)}</td></tr>`).join('');
-    const avisos = avisosDelPlan(plan);
+    const avisos = avisosDelPlan(plan, datos);
     // DEC-046: ejercicios del plan guardado que hoy se evitan por lesión. Se pregunta si regenerar; con "Ahora no" queda el aviso de versión.
     const cambios = plan.sesiones.map(s => SESION.sustituirExcluidos(s, datos, ctx.workouts || []).cambios);
-    const excluidos = [...new Set([].concat(...cambios).map(c => c.de))];
-    const preguntar = excluidos.length > 0 && g.ahoraNo !== PLAN.VERSION_MOTOR;
+    const porMotivo = m => [...new Set([].concat(...cambios).filter(c => c.motivo === m).map(c => c.de))];
+    const excluidos = porMotivo('lesion');
+    const preguntarLesion = excluidos.length > 0 && g.ahoraNo !== PLAN.VERSION_MOTOR;
+    // DEC-070: cambiar lo que no quiere no regenera solo. Se pregunta si el plan trae un excluido o si algo volvió a permitirse; "Ahora no" calla hasta que la lista cambie.
+    const noQuiere = porMotivo('preferencia'), vuelven = PLAN.exclusionesRetiradas(g, datos).map(id => CATALOGO.variantePorId(id)).filter(Boolean).map(v => v.nombre);
+    const preguntarExclusion = (noQuiere.length > 0 || vuelven.length > 0) && g.ahoraNoExcluidos !== PLAN.claveExcluidos(datos);
+    const preguntar = preguntarLesion || preguntarExclusion;
+    const motivos = [preguntarLesion ? `Tu plan tiene ejercicios que ahora se evitan por tu lesión: ${enLista(excluidos)}.` : '', preguntarExclusion && noQuiere.length ? `Tu plan tiene ejercicios que excluiste: ${enLista(noQuiere)}.` : '', preguntarExclusion && vuelven.length ? `Volviste a permitir: ${enLista(vuelven)}.` : ''].filter(Boolean);
     const porLesion = g.cambioPorLesion;
     const dias = { elegido, siguiente, semana, cambios, pidenMasTiempo, sugerencias: ctx.sugerencias || [], conHistorial: (ctx.workouts || []).length > 0, aceptada: i => PLAN.aceptacionVigente(g, datos, i) };
     return `
@@ -159,7 +165,7 @@
       ${ctx.sesionEnCurso ? '<div class="card card-aviso"><h3>Tienes una sesión sin terminar</h3><p>Lo que registraste está guardado.</p><button class="gran med" id="btn-reanudar">Reanudar sesión</button></div>' : ''}
       ${semana.completa && !ctx.sesionEnCurso ? `<div class="card card-aviso"><h3>Semana completa</h3><p>Entrenaste los ${semana.dias.length} días${semana.cimas === semana.dias.length ? ' y llegaste a todas las cimas' : ''}. Ahora descansa.</p></div>` : ''}
       ${porLesion ? `<div class="card card-aviso"><h3>Tu plan cambió por tu lesión de ${lesiones(porLesion.zonas)}</h3><ul>${porLesion.salen.length ? `<li>Salen: ${enLista(porLesion.salen)}.</li>` : ''}${porLesion.entran.length ? `<li>Entran: ${enLista(porLesion.entran)}.</li>` : ''}</ul><p class="help">Tus series registradas no se borran.</p><div class="btn-row"><button class="btn btn-primary" data-entendido>Entendido</button></div></div>` : ''}
-      ${preguntar ? `<div class="card card-aviso"><h3>¿Quieres regenerar tu plan?</h3><p>Tu plan tiene ejercicios que ahora se evitan por tu lesión: ${enLista(excluidos)}.</p><p class="help">Si lo regeneras, tus series registradas no se borran; la rutina puede cambiar y se pierden las sesiones que aceptaste con faltantes. Si respondes "Ahora no", al entrenar solo se cambian esos ejercicios.</p><div class="btn-row"><button class="btn btn-primary" data-aplicar-version>Regenerar</button><button class="btn" data-ahora-no>Ahora no</button></div></div>` : ''}
+      ${preguntar ? `<div class="card card-aviso"><h3>¿Quieres regenerar tu plan?</h3>${motivos.map(x => `<p>${x}</p>`).join('')}<p class="help">Si lo regeneras, tus series registradas no se borran; la rutina puede cambiar y se pierden las sesiones que aceptaste con faltantes. Si respondes "Ahora no", ${excluidos.length || noQuiere.length ? 'al entrenar solo se cambian (o se omiten) esos ejercicios' : 'tu plan sigue como está'}.</p><div class="btn-row"><button class="btn btn-primary" data-aplicar-version>Regenerar</button><button class="btn" data-ahora-no>Ahora no</button></div></div>` : ''}
       ${estado.versionNueva && !preguntar ? `<div class="card card-aviso"><p>Hay una versión nueva del generador. Tu plan sigue como está hasta que decidas aplicarla.</p><div class="btn-row"><button class="btn btn-primary" data-aplicar-version>Aplicar la versión nueva</button></div></div>` : ''}
       ${htmlAviso(aviso)}
       ${htmlDescarga(ctx.avisoDescarga)}
@@ -181,7 +187,7 @@
           ${cardio.aviso && cardio.salud !== 'condicion' ? `<p><b>${esc(cardio.aviso)}</b></p>` : ''}
           <p class="muted">${esc(cardio.regla)} ${cite(cardio.fuentes)}</p></details>
         <details><summary>Sobre este plan</summary>
-          <p class="muted">Generado el ${esc(g.creadoEn)} (generador ${esc(g.versionMotor)}). No cambia solo: se regenera cuando cambias el tiempo, los días, el objetivo, el nivel, la división, los rezagados, los prioritarios, las lesiones, el remo con barra o la bandera de salud, o cuando lo pides.</p>
+          <p class="muted">Generado el ${esc(g.creadoEn)} (generador ${esc(g.versionMotor)}). No cambia solo: se regenera cuando cambias el tiempo, los días, el objetivo, el nivel, la división, los rezagados, los prioritarios, las lesiones, el remo con barra o la bandera de salud, o cuando lo pides. Si cambias los ejercicios que no quieres, te pregunta antes.</p>
           <button class="seg" data-regenerar>Regenerar el plan</button></details>
       </div>
       ${cardio.salud === 'condicion' ? `<div class="card card-aviso"><h3>Antes de hacer cardio</h3><p>${esc(cardio.aviso)}</p></div>` : ''}`;
