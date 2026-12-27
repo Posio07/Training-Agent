@@ -267,12 +267,12 @@
       url: 'https://pubmed.ncbi.nlm.nih.gov/17307888/',
       type: 'Artículo revisado por pares',
     },
-    TODD_2025: {
-      id: 'TODD_2025',
-      short: 'Señales de urgencia con dolor de espalda (Todd 2025)',
-      title: 'Todd NV, Kearsley N, Wright-Todd A. Assessment of cauda equina syndrome: new national guidelines and implications for primary care. Br J Gen Pract 2025;75(757):381-383. Leído solo en parte: con dolor lumbar o ciática, un cambio nuevo en la vejiga o en la sensibilidad de la entrepierna pide evaluación urgente.',
-      url: 'https://doi.org/10.3399/BJGP.2025.0122',
-      type: 'Artículo revisado por pares',
+    NHS_LOTHIAN_2024: {
+      id: 'NHS_LOTHIAN_2024',
+      short: 'Señales de alarma en la espalda baja (NHS Lothian 2024)',
+      title: 'NHS Lothian. Serious lumbar spine conditions. Right Decisions, Escocia; revisado en octubre de 2024. Señales de sospecha de síndrome de cauda equina: debilidad importante o que avanza en las piernas, cambios al orinar o al sentir el recto lleno y adormecimiento de la entrepierna. La urgencia la respaldan Todd et al. 2025 (Br J Gen Pract, doi 10.3399/BJGP.2025.0122), leído solo en un extracto.',
+      url: 'https://www.rightdecisions.scot.nhs.uk/msk-pathways/spine-pathways/lumbar-spine-pathways/supporting-information-on-relevant-conditions/serious-lumbar-spine-conditions',
+      type: 'Guía de un servicio de salud',
     },
     ACSM_2026: {
       id: 'ACSM_2026',

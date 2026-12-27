@@ -41,43 +41,71 @@ test('A6: dolor sobre el umbral marca la zona; igual al umbral no', () => {
   assert.equal(D.aplicarLectura(null, 6, 's1', dia(1)).marcada, true);
 });
 
+// Una sesión que trabaja la zona, con el dolor anotado (o sin anotar), ya terminada.
+const TRABAJA = { lumbar: 'quads.squat_back', hombro: 'chest.bench_press_barbell', rodilla: 'quads.squat_back' };
+const hecha = (b, zona, dolor, id, f) => D.cerrarSesion(dolor == null ? b : D.registrarDolor(b, { zona, dolor }, id, f), [TRABAJA[zona]], id, f);
+
 test('DEC-073: la marca se quita con OTRA sesión que quede en 5 o menos y que a la mañana siguiente haya cedido; sin respuesta, sigue', () => {
-  let b = D.registrarDolor({}, { zona: 'hombro', dolor: 8 }, 's1', dia(1));
-  b = D.responder(b, 'hombro', true, dia(2)); assert.equal(b.hombro.marcada, true, 'la sesión que la marcó no la quita');
-  b = D.registrarDolor(b, { zona: 'hombro', dolor: 2 }, 's2', dia(4)); assert.equal(b.hombro.marcada, true, 'falta saber cómo amaneció');
-  assert.equal(D.responder(b, 'hombro', null, dia(5)).hombro.marcada, true, '«Ahora no» no desmarca');
-  assert.equal(D.responder(b, 'hombro', false, dia(5)).hombro.marcada, true);
-  assert.equal(D.responder(b, 'hombro', true, dia(5)).hombro.marcada, false);
-  const otra = D.responder(D.registrarDolor(b, { zona: 'hombro', dolor: 6 }, 's2', dia(4)), 'hombro', true, dia(5)); assert.equal(otra.hombro.marcada, true, 'de la sesión cuenta el máximo');
+  let b = hecha({}, 'hombro', 8, 's1', dia(1));
+  b = D.responder(b, 'hombro', 's1', true, dia(2)); assert.equal(b.hombro.marcada, true, 'la sesión que la marcó no la quita');
+  b = hecha(b, 'hombro', 1, 's2', dia(4)); assert.equal(b.hombro.marcada, true, 'falta saber cómo amaneció');
+  assert.equal(D.responder(b, 'hombro', 's2', null, dia(5)).hombro.marcada, true, '«Ahora no» no desmarca');
+  assert.equal(D.responder(b, 'hombro', 's2', false, dia(5)).hombro.marcada, true);
+  assert.equal(D.responder(b, 'hombro', 's2', true, dia(5)).hombro.marcada, false);
+  const otra = D.responder(D.registrarDolor(b, { zona: 'hombro', dolor: 6 }, 's2', dia(4)), 'hombro', 's2', true, dia(5)); assert.equal(otra.hombro.marcada, true, 'de la sesión cuenta el máximo');
+});
+
+test('DEC-073: una sesión que no trabajó la zona no quita la marca, aunque anote 0; para marcar sí cuenta', () => {
+  const b = hecha({}, 'lumbar', 8, 's1', dia(1)), con0 = D.registrarDolor(b, { zona: 'lumbar', dolor: 0 }, 's2', dia(4));
+  [con0, D.cerrarSesion(con0, ['chest.bench_press_barbell'], 's2', dia(4))].forEach(x => { // descartada sin series, o día de banca
+    assert.ok(!D.preguntasDeHoy(x, dia(5)).some(q => q.sesionId === 's2')); assert.equal(D.responder(x, 'lumbar', 's2', true, dia(5)).lumbar.marcada, true);
+  });
+  assert.equal(D.registrarDolor({}, { zona: 'lumbar', dolor: 6 }, 's9', dia(4)).lumbar.marcada, true);
+});
+
+test('DEC-073: la sesión en curso no se pregunta, y un dolor nuevo al reanudarla borra la respuesta anterior', () => {
+  let b = D.registrarDolor({}, { zona: 'hombro', dolor: 3 }, 's1', dia(1));
+  assert.deepEqual(D.preguntasDeHoy(b, dia(2), 's1'), []); assert.equal(D.preguntasDeHoy(b, dia(2), null).length, 1);
+  b = D.registrarDolor(D.responder(b, 'hombro', 's1', true, dia(2)), { zona: 'hombro', dolor: 5 }, 's1', dia(2));
+  assert.deepEqual(D.preguntasDeHoy(b, dia(3)), [{ zona: 'hombro', sesionId: 's1', fecha: dia(2), maximo: 5 }]);
+});
+
+test('DEC-073: una lectura leve posterior no tapa la que falta preguntar; una respuesta cierra lo anterior', () => {
+  const mismo = D.registrarDolor(D.registrarDolor({}, { zona: 'hombro', dolor: 4 }, 's1', dia(1)), { zona: 'hombro', dolor: 0 }, 's2', dia(1));
+  const otro = D.registrarDolor(D.registrarDolor({}, { zona: 'hombro', dolor: 4 }, 's1', dia(1)), { zona: 'hombro', dolor: 1 }, 's2', dia(2));
+  [[mismo, 2], [otro, 3]].forEach(([b, d]) => { const [q] = D.preguntasDeHoy(b, dia(d)); assert.equal(q.sesionId, 's1'); assert.equal(D.responder(b, 'hombro', q.sesionId, false, dia(d)).hombro.marcadaEn, 's1'); });
+  const dos = D.registrarDolor(D.registrarDolor({}, { zona: 'hombro', dolor: 4 }, 's1', dia(1)), { zona: 'hombro', dolor: 3 }, 's2', dia(3));
+  assert.equal(D.preguntasDeHoy(dos, dia(4))[0].sesionId, 's2'); assert.deepEqual(D.preguntasDeHoy(D.responder(dos, 'hombro', 's2', true, dia(4)), dia(5)), []);
 });
 
 test('DEC-073: no ceder a la mañana siguiente marca la zona aunque el dolor no pasara de 5', () => {
   const b = D.registrarDolor({}, { zona: 'lumbar', dolor: 4 }, 's1', dia(1)); assert.equal(b.lumbar.marcada, false);
-  const r = D.responder(b, 'lumbar', false, dia(2)).lumbar; assert.equal(r.marcada, true); assert.equal(r.motivo, 'manana');
-  assert.equal(D.responder(b, 'lumbar', true, dia(2)).lumbar.marcada, false, 'de 3 a 5 y cedió: aceptable');
+  const r = D.responder(b, 'lumbar', 's1', false, dia(2)).lumbar; assert.equal(r.marcada, true); assert.equal(r.motivo, 'manana');
+  assert.equal(D.responder(b, 'lumbar', 's1', true, dia(2)).lumbar.marcada, false, 'de 2 a 5 y cedió: aceptable');
 });
 
-test('DEC-073: subir de una semana a la otra marca, solo si pasa de 2 y hay algo anotado la semana anterior', () => {
+test('DEC-073: subir de una semana a la otra marca, solo si llega a 2 y hay algo anotado la semana anterior', () => {
   const con = (antes, d1, ahora, d2) => D.aplicarLectura(D.aplicarLectura(null, antes, 's1', dia(d1)), ahora, 's2', dia(d2));
   assert.equal(con(3, 1, 4, 8).motivo, 'semana'); assert.equal(con(3, 1, 4, 8).marcada, true);
-  assert.equal(con(4, 1, 4, 8).marcada, false, 'igual no es subir'); assert.equal(con(0, 1, 2, 8).marcada, false, 'hasta 2 es leve');
+  assert.equal(con(4, 1, 4, 8).marcada, false, 'igual no es subir'); assert.equal(con(0, 1, 1, 8).marcada, false, 'menos de 2 es leve'); assert.equal(con(0, 1, 2, 8).motivo, 'semana');
   assert.equal(con(3, 1, 4, 7).marcada, false, 'a los 6 días es la misma semana'); assert.equal(con(3, 1, 4, 15).marcada, false, 'hace 14 días ya no es la anterior');
   assert.equal(D.aplicarLectura(null, 4, 's1', dia(1)).marcada, false, 'sin semana anterior no hay con qué comparar');
+  assert.equal(D.responder(D.cerrarSesion({ hombro: con(3, 1, 4, 8) }, [TRABAJA.hombro], 's2', dia(8)), 'hombro', 's2', true, dia(9)).hombro.marcada, true, 'la sesión que subió no se quita a sí misma');
   const sinAnotar = D.aplicarLectura(D.aplicarLectura(null, null, 's1', dia(1)), 4, 's2', dia(8)); assert.equal(sinAnotar.marcada, false, 'no anotar no es un 0');
 });
 
-test('DEC-073: se pregunta desde el día siguiente, una vez por día, por lo que pasó de 2 o por una zona marcada', () => {
-  const b = D.registrarDolor(D.registrarDolor({}, { zona: 'hombro', dolor: 3 }, 's1', dia(1)), { zona: 'rodilla', dolor: 2 }, 's1', dia(1));
-  assert.deepEqual(D.preguntasDeHoy(b, dia(1)), []); assert.deepEqual(D.preguntasDeHoy(b, dia(2)), [{ zona: 'hombro', fecha: dia(1), maximo: 3 }]);
-  const no = D.responder(b, 'hombro', null, dia(2)); assert.deepEqual(D.preguntasDeHoy(no, dia(2)), []); assert.equal(D.preguntasDeHoy(no, dia(3)).length, 1);
-  assert.deepEqual(D.preguntasDeHoy(D.responder(b, 'hombro', true, dia(2)), dia(3)), []);
+test('DEC-073: se pregunta desde el día siguiente, una vez por día, por lo que llegó a 2 o por una zona marcada', () => {
+  const b = D.registrarDolor(D.registrarDolor({}, { zona: 'hombro', dolor: 3 }, 's1', dia(1)), { zona: 'rodilla', dolor: 1 }, 's1', dia(1));
+  assert.deepEqual(D.preguntasDeHoy(b, dia(1)), []); assert.deepEqual(D.preguntasDeHoy(b, dia(2)), [{ zona: 'hombro', sesionId: 's1', fecha: dia(1), maximo: 3 }]);
+  const no = D.responder(b, 'hombro', 's1', null, dia(2)); assert.deepEqual(D.preguntasDeHoy(no, dia(2)), []); assert.equal(D.preguntasDeHoy(no, dia(3)).length, 1);
+  assert.deepEqual(D.preguntasDeHoy(D.responder(b, 'hombro', 's1', true, dia(2)), dia(3)), []);
   assert.deepEqual(D.preguntasDeHoy({}, dia(2)), []); assert.deepEqual(D.preguntasDeHoy(undefined, dia(2)), []);
 });
 
 test('DEC-073: con la zona marcada, terminar una sesión que la trabaja sin anotar dolor también se pregunta; si no la trabaja, no', () => {
   const b = D.registrarDolor({}, { zona: 'lumbar', dolor: 8 }, 's1', dia(1));
-  const c = D.cerrarSesion(b, ['quads.squat_back'], 's2', dia(4)); assert.deepEqual(D.preguntasDeHoy(c, dia(5)), [{ zona: 'lumbar', fecha: dia(4), maximo: null }]);
-  assert.equal(D.responder(c, 'lumbar', true, dia(5)).lumbar.marcada, false);
+  const c = D.cerrarSesion(b, ['quads.squat_back'], 's2', dia(4)); assert.deepEqual(D.preguntasDeHoy(c, dia(5)), [{ zona: 'lumbar', sesionId: 's2', fecha: dia(4), maximo: null }]);
+  assert.equal(D.responder(c, 'lumbar', 's2', true, dia(5)).lumbar.marcada, false);
   assert.deepEqual(D.cerrarSesion(b, ['chest.bench_press_barbell'], 's2', dia(4)), b, 'el press de banca no la trabaja');
   assert.deepEqual(D.cerrarSesion({}, ['quads.squat_back'], 's2', dia(4)), {}, 'sin marca no se anota nada');
   assert.equal(D.cerrarSesion(b, ['quads.squat_back'], 's1', dia(1)).lumbar.lecturas[0].maximo, 8, 'lo anotado no se pisa');
@@ -86,22 +114,23 @@ test('DEC-073: con la zona marcada, terminar una sesión que la trabaja sin anot
 test('DEC-073: una marca con el formato anterior sigue activa y se puede quitar', () => {
   const vieja = { lumbar: { marcada: true, sesionesLimpias: 1, ultimaSesion: 's0', sesionesConDolor: [{ sesionId: 's0', fecha: dia(1) }] } };
   assert.deepEqual(D.preguntasDeHoy(vieja, dia(2)), []);
-  const b = D.registrarDolor(vieja, { zona: 'lumbar', dolor: 1 }, 's1', dia(3)); assert.equal(b.lumbar.marcada, true); assert.ok(!('sesionesLimpias' in b.lumbar));
-  assert.equal(D.responder(b, 'lumbar', true, dia(4)).lumbar.marcada, false);
+  const b = hecha(vieja, 'lumbar', 1, 's1', dia(3)); assert.equal(b.lumbar.marcada, true); assert.ok(!('sesionesLimpias' in b.lumbar));
+  assert.equal(D.responder(b, 'lumbar', 's1', true, dia(4)).lumbar.marcada, false);
 });
 
 test('DEC-073: los textos no prometen recuperación, y la espalda dice cuándo ir a urgencias', () => {
   const V = require('../js/core-v2/pantallas/dolorDiario.js'); let todo = '';
   ['lumbar', 'hombro', 'rodilla'].forEach(zona => {
-    const b = D.registrarDolor({}, { zona, dolor: 8 }, 's1', dia(1)), no = D.responder(b, zona, false, dia(2)), h = V.html(b, dia(2)); todo += h + V.html(no, dia(3));
+    const b = D.registrarDolor({}, { zona, dolor: 8 }, 's1', dia(1)), no = D.responder(b, zona, 's1', false, dia(2)), h = V.html(b, { hoy: dia(2), hora: 8 }); todo += h + V.html(no, { hoy: dia(3), hora: 8 });
+    assert.doesNotMatch(V.html(b, { hoy: dia(2), hora: 0 }), /data-cedio/, 'de madrugada no se pregunta');
     assert.match(h, /data-cedio="si"/); assert.match(h, /consulta a un médico o fisioterapeuta/); assert.equal(/urgencias/.test(h), zona === 'lumbar');
   });
-  assert.doesNotMatch(todo, /recuperad|curad/i); assert.equal(V.html({}, dia(1)), '');
+  assert.doesNotMatch(todo, /recuperad|curad/i); assert.equal(V.html({}, { hoy: dia(1), hora: 8 }), '');
 });
 
 test('DEC-073: pasarse de nuevo vuelve a marcar desde esa sesión', () => {
   let b = D.registrarDolor({}, { zona: 'hombro', dolor: 8 }, 's1', dia(1));
-  b = D.responder(D.registrarDolor(b, { zona: 'hombro', dolor: 7 }, 's2', dia(3)), 'hombro', true, dia(4));
+  b = D.responder(hecha(b, 'hombro', 7, 's2', dia(3)), 'hombro', 's2', true, dia(4));
   assert.equal(b.hombro.marcada, true); assert.equal(b.hombro.marcadaEn, 's2');
 });
 
@@ -165,6 +194,6 @@ test('A6: nunca propone una variante que también es de demanda alta en la zona,
 
 test('las reglas del dolor están en el registro, y las que no tenían fuente ya no (DEC-073)', () => {
   const REG = require('../js/core-v2/registro.js');
-  ['UMBRAL_DOLOR_BANDERA', 'DOLOR_LEVE'].forEach(id => { const r = REG.regla(id); assert.equal(r.estado, 'implementada', id); assert.equal(r.nivel, 'E4', id); });
+  ['UMBRAL_DOLOR_BANDERA', 'DOLOR_ACEPTABLE_DESDE'].forEach(id => { const r = REG.regla(id); assert.equal(r.estado, 'implementada', id); assert.equal(r.nivel, 'E4', id); });
   assert.ok(fs.existsSync(path.join(__dirname, '..', '..', 'docs', 'decisions', 'DEC-073.md')));
 });

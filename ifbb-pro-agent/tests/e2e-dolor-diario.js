@@ -26,12 +26,15 @@ const PLAN = require('../js/core-v2/plan.js');
   await el('2026-12-09'); assert.match(await pregunta.textContent(), /A la mañana siguiente estaba como antes/);
 
   // No cedió: la zona queda marcada, con el porqué, y la sentadilla abre sin top set.
-  await pregunta.locator('[data-cedio=no]').click(); assert.equal((await lumbar()).motivo, 'manana'); await marcada.locator('summary').click();
+  await pregunta.locator('[data-cedio=no]').click(); assert.equal((await lumbar()).motivo, 'manana'); assert.ok(await marcada.getByText(/urgencias/).isVisible(), 'lo urgente se ve sin abrir nada'); await marcada.locator('summary').click();
   assert.match(await marcada.textContent(), /A la mañana siguiente no había vuelto/); assert.match(await marcada.textContent(), /urgencias/); await foto('marcada');
   await page.reload({ waitUntil: 'networkidle' }); await page.click('[data-tab=plan]'); assert.equal(await marcada.count(), 1, 'sigue al recargar'); assert.equal(await pregunta.count(), 0);
+  // Un día sin series, con 0 anotado: no quita la marca ni se pregunta (la zona no trabajó).
+  await page.locator('[data-toggle-day="0"]').click(); await page.click('[data-start-session="0"]'); await C.anotarDolor(page, 'lumbar', 0); await C.salir(page, 'sm-descartar'); await page.waitForTimeout(100);
+  await el('2026-12-10'); assert.equal(await pregunta.count(), 0); assert.equal((await lumbar()).marcada, true);
   // Otra sesión, sin anotar dolor: se pregunta igual, y si amaneció bien se quita la marca.
   await entrenar(null); assert.ok((await C.leer(page)).profiles[0].workouts.slice(-1)[0].setType !== 'top', 'sin top set'); assert.equal((await lumbar()).marcada, true);
-  await el('2026-12-10'); assert.match(await pregunta.textContent(), /no anotaste dolor/); await pregunta.locator('[data-cedio=si]').click();
+  await el('2026-12-11'); assert.match(await pregunta.textContent(), /no anotaste dolor/); await pregunta.locator('[data-cedio=si]').click();
   assert.equal((await lumbar()).marcada, false); assert.equal(await marcada.count(), 0);
 
   // Una semana después duele más que la anterior, sin pasar de 5: se marca en el momento y dice por qué.
@@ -40,5 +43,9 @@ const PLAN = require('../js/core-v2/plan.js');
   assert.match(await page.textContent('.hoja'), /más que la semana anterior/); assert.match(await page.textContent('.hoja'), /urgencias/); assert.equal((await lumbar()).motivo, 'semana'); await foto('semana');
   // «Me equivoqué» la deja como estaba.
   await page.click('[data-sm-quitar-dolor]'); assert.equal((await lumbar()).marcada, false);
+  // Pausada con dolor de 3: al día siguiente no se pregunta por una sesión sin terminar; al terminarla, sí.
+  await C.anotarDolor(page, 'lumbar', 3); await C.salir(page, 'sm-pausa'); await el('2026-12-15'); assert.equal(await page.locator('#btn-reanudar').count(), 1); assert.equal(await pregunta.count(), 0);
+  await page.click('#btn-reanudar'); await page.fill('[data-sm-weight="0"]', '60'); await page.fill('[data-sm-reps="0"]', '8'); await page.click('[data-sm-done="0"]'); await C.salir(page, 'sm-finish'); await page.click('#sm-back-to-plan');
+  await page.reload({ waitUntil: 'networkidle' }); await page.click('[data-tab=plan]'); assert.equal(await pregunta.count(), 1);
   assert.deepEqual(errores, []); await cerrar(); console.log('OK: seguimiento del dolor entre sesiones');
 })().catch(e => { console.error(e); process.exit(1); });

@@ -184,7 +184,7 @@
 
   /* DEC-058: al marcar una zona en plena sesión, la regla de DEC-034 vale desde ya. Los ejercicios que más la cargan y no tienen series registradas quedan sin
    * top set y con sus variantes más suaves a la vista; los que ya empezaron conservan sus series y solo dejan de subir. Nunca se cambia un ejercicio solo. Modifica `sm`. */
-  function aplicarZonaMarcada(sm, perfil, hoy) {
+  function aplicarZonaMarcada(sm, perfil) {
     const banderas = perfil.painFlags || {};
     const puesta = Object.assign({}, sm.planSesion, { ejercicios: sm.exercises.map((ex, i) => Object.assign({}, sm.planSesion.ejercicios[i], { varianteId: ex.exerciseId, nombre: ex.name, patron: ex.pattern, series: ex.sets.length })) });
     DOLOR.restriccionesPorDolor(puesta, banderas, perfil.data).forEach(r => {
@@ -422,7 +422,7 @@
       ${c.dolor ? '' : LOGROS.premiosDe(perfil, sm.sessionId)}
       ${subidas.length ? `<div class="card"><h3>Hoy subiste de peso</h3><ul class="fin-lista">${subidas.map(u => `<li><span>${esc(u.nombre)}</span><b class="cifra">${esc(num(u.de))} → ${esc(num(u.a))} ${esc(unit)}</b></li>`).join('')}</ul></div>` : ''}
       ${tops.length ? `<div class="card"><h3>Top sets del día</h3><ul class="fin-lista">${tops.map(fila).join('')}</ul></div>` : ''}
-      ${c.dolor ? `<div class="card card-aviso"><h3>Hoy te cuidaste</h3><p>Anotaste dolor y no forzaste. Mañana, en Entreno, te pregunto cómo amaneciste si pasó de ${REGISTRO.valor('DOLOR_LEVE')}. Eso dice más que el dolor de hoy.</p></div>` : ''}
+      ${c.dolor ? `<div class="card card-aviso"><h3>Hoy te cuidaste</h3><p>Anotaste dolor y no forzaste. Mañana, en Entreno, te pregunto cómo amaneciste si llegó a ${REGISTRO.valor('DOLOR_ACEPTABLE_DESDE')}. Eso dice más que el dolor de hoy.</p></div>` : ''}
       ${c.pendientes.length ? `<div class="card"><h3>Quedó pendiente</h3><ul class="fin-lista">${c.pendientes.map(p => `<li><span>${esc(p.nombre)}</span><b>${p.series} ${plural(p.series, 'serie', 'series')}</b></li>`).join('')}</ul></div>` : ''}
       </div><div class="session-mode-foot"><button class="gran" id="sm-back-to-plan">Volver al plan</button></div></div>`;
   }
@@ -524,8 +524,8 @@
       ex.dolorHoy = Math.max(0, ...sm.values[i].map(x => Number(x.pain) || 0));
       sm.huboDolor = !!sm.dolorEnOtraVariante || sm.exercises.some((_, j) => CIERRE.doleHoy(sm, j));
       if (v.done) SS.syncRow(sm, perfil.workouts = perfil.workouts || [], i, k, ctx.ahora());
-      const marcada = perfil.painFlags[zona].marcada && perfil.painFlags[zona].marcadaEn === sm.sessionId && dolor > REGISTRO.valor('DOLOR_LEVE'); // por el número o porque subió de una semana a la otra (DEC-073)
-      if (marcada) { aplicarZonaMarcada(sm, perfil, ctx.ahora()); sm.exIndex = i; }
+      const marcada = perfil.painFlags[zona].marcada && perfil.painFlags[zona].marcadaEn === sm.sessionId && dolor >= REGISTRO.valor('DOLOR_ACEPTABLE_DESDE'); // por el número o porque subió de una semana a la otra (DEC-073)
+      if (marcada) { aplicarZonaMarcada(sm, perfil); sm.exIndex = i; }
       soltarPrellenado();
       if (sm.rest) { sm.rest.suceso = 'dolor'; sm.rest.frase = dolor > 0 ? fraseDe('dolor', dolor) : sm.rest.frase; }
       perfil.updatedAt = ctx.ahora(); ctx.guardar(); persistir();

@@ -6,6 +6,7 @@
 })(typeof self !== 'undefined' ? self : this, function (K, REGISTRO, DOLOR, COMUN) {
   'use strict';
   const { esc } = COMUN;
+  const MADRUGADA = 5; // hora
   const LIMITE = REGISTRO.valor('UMBRAL_DOLOR_BANDERA');
   const EN = { lumbar: 'la espalda baja', hombro: 'el hombro', rodilla: 'la rodilla' };
   const POR_QUE = { umbral: `Pasó de ${LIMITE} de 10 durante una serie.`, manana: 'A la mañana siguiente no había vuelto a como estaba.', semana: 'Dolió más que la semana anterior.' };
@@ -16,19 +17,20 @@
 
   function htmlPregunta(q, hoy) {
     const deAyer = q.fecha === ayer(hoy), que = q.maximo == null ? `trabajaste ${EN[q.zona]} y no anotaste dolor` : `anotaste dolor de ${q.maximo} en ${EN[q.zona]}`;
-    return `<div class="card card-aviso" data-dolor-pregunta="${q.zona}"><h3>¿Cómo amaneció ${esc(EN[q.zona])}?</h3>
+    return `<div class="card card-aviso" data-dolor-pregunta="${q.zona}" data-sesion="${esc(q.sesionId)}"><h3>¿Cómo amaneció ${esc(EN[q.zona])}?</h3>
       <p>${esc(cuando(q.fecha, hoy))} ${esc(que)}. ${deAyer ? '¿Hoy está como antes de entrenar?' : '¿A la mañana siguiente estaba como antes de entrenar?'}</p>
       <div class="btn-row"><button type="button" class="btn" data-cedio="si">Sí, igual que antes</button><button type="button" class="btn" data-cedio="no">No, peor</button><button type="button" class="btn" data-cedio="">Ahora no</button></div></div>`;
   }
   function htmlMarcada(zona, rec) {
-    return `<details class="card card-aviso" data-dolor-marcada="${zona}"><summary><h3>Cuidando ${esc(EN[zona])}</h3></summary>
-      <p>${esc(POR_QUE[rec.motivo] || 'Anotaste dolor en esta zona.')} Los ejercicios que más la cargan van sin top set y sin subir de peso.</p>
+    return `<div class="card card-aviso" data-dolor-marcada="${zona}"><h3>Cuidando ${esc(EN[zona])}</h3>
+      <p>${esc(POR_QUE[rec.motivo] || 'Anotaste dolor en esta zona.')} ${esc(DOLOR.consejo(zona))}</p>
+      <details><summary>Qué cambia y cuándo se quita</summary><p>Los ejercicios que más la cargan van sin top set y sin subir de peso.</p>
       <p>La marca se quita cuando otra sesión que trabaje la zona quede en ${LIMITE} o menos y a la mañana siguiente esté como antes.</p>
-      <p>${esc(DOLOR.consejo(zona))}</p>
-      <p class="help">El límite viene de un estudio en tendón de Aquiles. En ${zona === 'lumbar' ? 'la espalda' : 'esta zona'} nadie ha probado cuál es el correcto. ${cite('SILBERNAGEL_2007')}${zona === 'lumbar' ? ` ${cite('TODD_2025')}` : ''}</p></details>`;
+      <p class="help">El límite viene de un estudio en tendón de Aquiles. En ${zona === 'lumbar' ? 'la espalda' : 'esta zona'} nadie ha probado cuál es el correcto. ${cite('SILBERNAGEL_2007')}${zona === 'lumbar' ? ` ${cite('NHS_LOTHIAN_2024')}` : ''}</p></details></div>`;
   }
-  function html(banderas, hoy) {
-    return DOLOR.preguntasDeHoy(banderas, hoy).map(q => htmlPregunta(q, hoy)).join('') + DOLOR.zonasMarcadas(banderas).map(z => htmlMarcada(z, banderas[z])).join('');
+  // `ctx`: { hoy, enCurso: id de la sesión sin terminar, hora }. De madrugada no se pregunta: todavía no amaneció.
+  function html(banderas, { hoy, enCurso, hora }) {
+    return (hora < MADRUGADA ? [] : DOLOR.preguntasDeHoy(banderas, hoy, enCurso)).map(q => htmlPregunta(q, hoy)).join('') + DOLOR.zonasMarcadas(banderas).map(z => htmlMarcada(z, banderas[z])).join('');
   }
 
   function mensaje(antes, despues, zona, cedio) {
@@ -40,7 +42,7 @@
   function conectar(raiz, ctx) {
     raiz.querySelectorAll('[data-dolor-pregunta]').forEach(caja => caja.querySelectorAll('[data-cedio]').forEach(b => b.onclick = () => {
       const zona = caja.dataset.dolorPregunta, cedio = { si: true, no: false }[b.dataset.cedio], antes = ctx.perfil.painFlags[zona];
-      ctx.perfil.painFlags = DOLOR.responder(ctx.perfil.painFlags, zona, cedio === undefined ? null : cedio, ctx.hoy);
+      ctx.perfil.painFlags = DOLOR.responder(ctx.perfil.painFlags, zona, caja.dataset.sesion, cedio === undefined ? null : cedio, ctx.hoy);
       ctx.guardar(); ctx.repintar();
       if (cedio !== undefined) ctx.aviso(mensaje(antes, ctx.perfil.painFlags[zona], zona, cedio));
     }));

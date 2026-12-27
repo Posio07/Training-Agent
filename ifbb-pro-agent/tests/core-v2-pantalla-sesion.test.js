@@ -171,12 +171,12 @@ test('al marcar una zona en plena sesión, lo que más la carga queda sin top se
   const p = perfil({ painFlags: b }), limpio = perfil(), sm = enSesion(limpio), plan = JSON.stringify(p.planGuardado);
   assert.equal(sm.exercises[0].sets[0].setType, 'top');
   sm.values[0][0].pain = 8;
-  S.aplicarZonaMarcada(sm, p, hoy);
+  S.aplicarZonaMarcada(sm, p);
   assert.ok(sm.exercises[0].sets.every(s => s.setType === 'normal')); assert.equal(sm.values[0].length, sm.exercises[0].sets.length);
   assert.equal(sm.exercises[0].exerciseId, 'quads.squat_back', 'propone, no cambia el ejercicio solo'); assert.ok(sm.exercises[0].restriccion.sustituciones.length > 0);
   assert.equal(sm.values[0][0].pain, 8, 'el dolor anotado no se pierde');
   const empezada = enSesion(limpio); empezada.values[0][0] = { weight: 100, reps: 5, done: true, pain: 8 };
-  S.aplicarZonaMarcada(empezada, p, hoy);
+  S.aplicarZonaMarcada(empezada, p);
   assert.equal(empezada.exercises[0].sets[0].setType, 'top'); assert.ok(empezada.exercises[0].restriccion);
   assert.equal(JSON.stringify(p.planGuardado), plan, 'el plan guardado no se toca');
 });

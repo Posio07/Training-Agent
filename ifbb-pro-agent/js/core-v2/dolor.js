@@ -47,9 +47,10 @@
 
   /* ---------- A6: bandera de dolor por zona ---------- */
 
-  // El registro de una zona: { marcada, motivo, marcadaEn, preguntada, lecturas: [{ sesionId, fecha, maximo, cedio }] }.
+  // El registro de una zona: { marcada, motivo, marcadaEn, preguntada, lecturas: [{ sesionId, fecha, maximo, cedio, trabajo }] }.
   //   `motivo`: 'umbral' | 'manana' | 'semana'. `marcadaEn`: la sesión que la marcó; hace falta otra para desmarcar. `preguntada`: el día del «Ahora no».
   //   `maximo` null: trabajó la zona marcada y no anotó dolor (no se supone que fue 0). `cedio`: true, false o null (sin respuesta).
+  //   `trabajo`: la sesión terminó con series hechas que trabajan la zona. Solo una así puede quitar la marca; para marcar, cuenta cualquiera.
   const SEMANA = valor('DIAS_SEMANA'); // se guardan las lecturas de esta semana y la anterior
   const dias = (desde, hasta) => Math.round((Date.parse(hasta) - Date.parse(desde)) / 86400000);
   const vigentes = (rec, hoy) => ((rec && rec.lecturas) || []).filter(l => { const e = dias(l.fecha, hoy); return e >= 0 && e < 2 * SEMANA; }).map(l => Object.assign({}, l));
@@ -61,13 +62,14 @@
   function aplicarLectura(rec, dolor, sesionId, hoy) {
     const sig = copiar(rec, hoy);
     let l = sig.lecturas.find(x => x.sesionId === sesionId);
-    if (!l) { l = { sesionId, fecha: hoy, maximo: null, cedio: null }; sig.lecturas.push(l); }
+    if (!l) { l = { sesionId, fecha: hoy, maximo: null, cedio: null, trabajo: false }; sig.lecturas.push(l); }
     if (dolor == null) return sig;
+    l.fecha = hoy; l.cedio = null; // una sesión reanudada con dolor nuevo se vuelve a preguntar: lo que respondió antes ya no vale
     l.maximo = Math.max(l.maximo == null ? 0 : l.maximo, dolor);
     // «No subir de una semana a la otra»: contra el máximo de la semana anterior. Sin nada anotado en ella no hay con qué comparar.
     const antes = sig.lecturas.filter(x => x.maximo != null && dias(x.fecha, hoy) >= SEMANA).map(x => x.maximo);
     if (l.maximo > valor('UMBRAL_DOLOR_BANDERA')) marcar(sig, 'umbral', sesionId);
-    else if (antes.length && l.maximo > valor('DOLOR_LEVE') && l.maximo > Math.max(...antes)) marcar(sig, 'semana', sesionId);
+    else if (antes.length && l.maximo >= valor('DOLOR_ACEPTABLE_DESDE') && l.maximo > Math.max(...antes)) marcar(sig, 'semana', sesionId);
     return sig;
   }
 
@@ -77,40 +79,50 @@
     return Object.assign({}, banderas, { [lectura.zona]: aplicarLectura((banderas || {})[lectura.zona], lectura.dolor, sesionId, hoy) });
   }
 
-  // Al terminar una sesión: las zonas MARCADAS que trabajó (algún ejercicio de demanda media o alta con series hechas) y sin dolor anotado quedan con su
-  // lectura, para preguntar a la mañana siguiente. Sin esto, quien ya no siente dolor nunca podría quitar la marca. `variantes`: ids con series hechas.
+  // Al terminar una sesión: en qué zonas trabajó de verdad (algún ejercicio de demanda media o alta con series hechas). Una zona MARCADA que trabajó sin
+  // dolor anotado también queda con su lectura, para preguntar a la mañana siguiente: sin esto, quien ya no siente dolor nunca podría quitar la marca.
+  // `variantes`: ids con series hechas.
   function cerrarSesion(banderas, variantes, sesionId, hoy, catalogo) {
     const cat = catalogo || CATALOGO, out = Object.assign({}, banderas);
-    zonasMarcadas(banderas).forEach(z => {
-      const ya = (out[z].lecturas || []).some(l => l.sesionId === sesionId);
-      if (!ya && variantes.some(id => ORDEN_NIVEL[nivelEn(cat, id, z)] >= ORDEN_NIVEL.media)) out[z] = aplicarLectura(out[z], null, sesionId, hoy);
+    ZONAS.filter(z => out[z]).forEach(z => {
+      const trabajo = variantes.some(id => ORDEN_NIVEL[nivelEn(cat, id, z)] >= ORDEN_NIVEL.media), es = l => l.sesionId === sesionId;
+      if (!trabajo || (!out[z].marcada && !(out[z].lecturas || []).some(es))) return;
+      const sig = (out[z].lecturas || []).some(es) ? copiar(out[z], hoy) : aplicarLectura(out[z], null, sesionId, hoy);
+      sig.lecturas.filter(es).forEach(l => { l.trabajo = true; });
+      out[z] = sig;
     });
     return out;
   }
 
-  // Lo que falta preguntar hoy: [{ zona, fecha, maximo }]. Solo por la última sesión de cada zona, desde el día siguiente, si pasó de leve o la zona está
-  // marcada, y no más si hoy ya dijo «Ahora no».
-  function preguntasDeHoy(banderas, hoy) {
+  // La lectura de una zona que falta preguntar, o null: la última sin respuesta que lo amerite, desde el día siguiente. Una respuesta cierra también lo
+  // anterior a ella. Amerita la que llegó a doler (DOLOR_ACEPTABLE_DESDE) y, con la zona marcada, la que la trabajó. `enCurso`: la sesión sin terminar, que no se pregunta.
+  function pendiente(rec, hoy, enCurso) {
+    const ls = vigentes(rec, hoy), ultima = ls.map(l => l.cedio != null).lastIndexOf(true);
+    return ls.slice(ultima + 1).filter(l => l.sesionId !== enCurso && dias(l.fecha, hoy) >= 1 && (l.maximo >= valor('DOLOR_ACEPTABLE_DESDE') || (rec.marcada && l.trabajo))).pop() || null;
+  }
+  // Lo que falta preguntar hoy: [{ zona, sesionId, fecha, maximo }]. No más si hoy ya dijo «Ahora no».
+  function preguntasDeHoy(banderas, hoy, enCurso) {
     return ZONAS.map(zona => {
-      const rec = (banderas || {})[zona], l = vigentes(rec, hoy).pop();
-      if (!l || l.cedio != null || dias(l.fecha, hoy) < 1 || rec.preguntada === hoy) return null;
-      return l.maximo > valor('DOLOR_LEVE') || rec.marcada ? { zona, fecha: l.fecha, maximo: l.maximo } : null;
+      const rec = (banderas || {})[zona], l = rec && rec.preguntada !== hoy ? pendiente(rec, hoy, enCurso) : null;
+      return l && { zona, sesionId: l.sesionId, fecha: l.fecha, maximo: l.maximo };
     }).filter(Boolean);
   }
 
-  // La respuesta a «¿ya había vuelto a como estaba antes de entrenar?». `cedio` null: «Ahora no», que no cambia la marca. No muta lo recibido.
-  function responder(banderas, zona, cedio, hoy) {
-    const sig = copiar((banderas || {})[zona], hoy), l = sig.lecturas[sig.lecturas.length - 1];
+  // La respuesta a «¿ya había vuelto a como estaba antes de entrenar?» por la sesión que se preguntó. `cedio` null: «Ahora no», que no cambia la marca.
+  // No muta lo recibido.
+  function responder(banderas, zona, sesionId, cedio, hoy) {
+    const sig = copiar((banderas || {})[zona], hoy), l = sig.lecturas.find(x => x.sesionId === sesionId);
     if (!l || cedio == null) sig.preguntada = hoy;
     else {
       l.cedio = cedio;
       if (!cedio) marcar(sig, 'manana', l.sesionId);
-      else if (sig.marcada && sig.marcadaEn !== l.sesionId && !(l.maximo > valor('UMBRAL_DOLOR_BANDERA'))) Object.assign(sig, { marcada: false, motivo: null, marcadaEn: null });
+      // Una sesión que pasó del límite o subió de la semana anterior es la que marca (`marcadaEn`), así que nunca se quita a sí misma.
+      else if (sig.marcada && l.trabajo && sig.marcadaEn !== l.sesionId) Object.assign(sig, { marcada: false, motivo: null, marcadaEn: null });
     }
     return Object.assign({}, banderas, { [zona]: sig });
   }
 
-  // Qué hacer si sigue. Lo de urgencia en la espalda son los síntomas de cauda equina (Todd et al. 2025, Br J Gen Pract, doi 10.3399/BJGP.2025.0122).
+  // Qué hacer si sigue. Lo de urgencia en la espalda son señales de cauda equina (NHS Lothian 2024; Todd 2025).
   const consejo = zona => 'Si sigue o empeora, consulta a un médico o fisioterapeuta.' + (zona === 'lumbar' ? ' Ve a urgencias si pierdes fuerza en las piernas, se te duerme la zona de la entrepierna o cambia tu control para orinar o evacuar.' : '');
 
   const zonasMarcadas = banderas => ZONAS.filter(z => banderas && banderas[z] && banderas[z].marcada);
