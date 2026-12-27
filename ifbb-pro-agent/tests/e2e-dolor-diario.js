@@ -44,8 +44,8 @@ const PLAN = require('../js/core-v2/plan.js');
   // «Me equivoqué» la deja como estaba.
   await page.click('[data-sm-quitar-dolor]'); assert.equal((await lumbar()).marcada, false);
   // Pausada con dolor de 3: al día siguiente no se pregunta por una sesión sin terminar; al terminarla, sí.
-  await C.anotarDolor(page, 'lumbar', 3); await C.salir(page, 'sm-pausa'); await el('2026-12-15'); assert.equal(await page.locator('#btn-reanudar').count(), 1); assert.equal(await pregunta.count(), 0);
-  await page.click('#btn-reanudar'); await page.fill('[data-sm-weight="0"]', '60'); await page.fill('[data-sm-reps="0"]', '8'); await page.click('[data-sm-done="0"]'); await C.salir(page, 'sm-finish'); await page.click('#sm-back-to-plan');
+  await C.anotarDolor(page, 'lumbar', 3); await C.salir(page, 'sm-pausa'); await page.clock.setFixedTime(new Date('2026-12-15T08:00:00')); await page.goto(base, { waitUntil: 'networkidle' }); await page.waitForSelector('#resume-yes');
+  assert.equal((await lumbar()).lecturas.slice(-1)[0].maximo, 3); assert.equal(await pregunta.count(), 0); await page.click('#resume-yes'); await page.fill('[data-sm-weight="0"]', '60'); await page.fill('[data-sm-reps="0"]', '8'); await page.click('[data-sm-done="0"]'); await C.salir(page, 'sm-finish'); await page.click('#sm-back-to-plan');
   await page.reload({ waitUntil: 'networkidle' }); await page.click('[data-tab=plan]'); assert.equal(await pregunta.count(), 1);
   assert.deepEqual(errores, []); await cerrar(); console.log('OK: seguimiento del dolor entre sesiones');
 })().catch(e => { console.error(e); process.exit(1); });

@@ -6,7 +6,7 @@
  *          aviso(texto), reloj() → ms, sesionActivaId() → id de la sesión en curso o null, confirmar(mensaje) → booleano o promesa,
  *          pantallaBloqueo(raiz, perfil, salud), alIniciarSesion(indice, perfil, minutos), alCambiarDatos(perfil, datosAnteriores), vista: la pantalla a mostrar ('perfil' | 'plan' |
  *          'progreso'), editandoId: el perfil que abre el formulario, navegar(vista, id): quién manda en la navegación }.
- * `sesionEnCurso(perfil)` → booleano, alReanudar(), cabezaProgreso() → elemento (DEC-058): opcionales.
+ * `sesionEnCurso(perfil)` → booleano, idEnCurso() → id de la sesión sin terminar o null (DEC-073), alReanudar(), cabezaProgreso() → elemento (DEC-058): opcionales.
  * `vista` y `navegar` existen porque la app tiene su propia barra de pestañas: con `navegar`, cambiar de pantalla desde acá (guardar el perfil,
  * cancelar) se delega en el anfitrión, que cambia de pestaña y vuelve a montar con la `vista` que corresponde. Sin `navegar`, la navegación es
  * interna (un test puede montar el módulo suelto).
@@ -114,7 +114,7 @@
       const sesiones = p.planGuardado.plan.sesiones, siguiente = ctx.siguiente ? ctx.siguiente(p) : 0;
       if (elegido == null || !sesiones[elegido]) elegido = siguiente;
       const semana = CIERRE.semana(p.sessions, sesiones.map(s => s.nombre), ctx.ahora()), avisoDescarga = DESCARGA.avisoDeDescarga(p, ctx.ahora());
-      raiz.innerHTML = `<div id="entreno">${ENTRENO.htmlEntreno({ datos: p.data, workouts: p.workouts, guardado: p.planGuardado, dolor: DOLOR_DIARIO.html(p.painFlags || {}, { hoy: ctx.ahora(), hora: new Date(ctx.reloj()).getHours(), enCurso: ctx.sesionActivaId ? ctx.sesionActivaId() : null }), avisoDescarga, sugerencias: sesiones.map((s, i) => SESION_PANTALLA.sugerenciasDelDia(p, i, ctx.ahora())), siguiente, elegido, semana, sesionEnCurso: ctx.sesionEnCurso ? ctx.sesionEnCurso(p) : false })}</div>`;
+      raiz.innerHTML = `<div id="entreno">${ENTRENO.htmlEntreno({ datos: p.data, workouts: p.workouts, guardado: p.planGuardado, dolor: DOLOR_DIARIO.html(p.painFlags || {}, { hoy: ctx.ahora(), hora: new Date(ctx.reloj()).getHours(), enCurso: ctx.idEnCurso ? ctx.idEnCurso() : null }), avisoDescarga, sugerencias: sesiones.map((s, i) => SESION_PANTALLA.sugerenciasDelDia(p, i, ctx.ahora())), siguiente, elegido, semana, sesionEnCurso: ctx.sesionEnCurso ? ctx.sesionEnCurso(p) : false })}</div>`;
       ESCENAS.animar();
       DOLOR_DIARIO.conectar(raiz, { perfil: p, hoy: ctx.ahora(), aviso: ctx.aviso, repintar: renderPlan, guardar: () => { p.updatedAt = ctx.ahora(); guardar(); } }); // DEC-073
       const reanudar = q('#btn-reanudar'); if (reanudar) reanudar.onclick = () => ctx.alReanudar(); // DEC-042

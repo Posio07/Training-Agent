@@ -832,7 +832,7 @@
         SS.clearActive(ctx.storage); ctx.aviso('Sesión descartada'); ctx.alSalir && ctx.alSalir();
       };
     }
-    return { iniciar, ofrecerReanudar, reanudar, hayEnCurso: idPerfil => { const r = SS.loadActive(ctx.storage); return !!r && r.profileId === idPerfil; }, estado: () => sm };
+    return { iniciar, ofrecerReanudar, reanudar, hayEnCurso: idPerfil => { const r = SS.loadActive(ctx.storage); return !!r && r.profileId === idPerfil; }, idEnCurso: () => (SS.loadActive(ctx.storage) || {}).sessionId || null, estado: () => sm };
   }
 
   return { crearSesion, htmlVariantes, prepararSesion, sugerenciasDelDia, corregirSesionEnCurso, aplicarZonaMarcada, prellenar, siguienteAjuste, tipoDeSerie, htmlEjercicioSesion, htmlHojaDetalle, htmlHojaSalir, htmlResumen, platesForWeight, parseRestSeconds };
