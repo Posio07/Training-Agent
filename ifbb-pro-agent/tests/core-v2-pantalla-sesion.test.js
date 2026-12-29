@@ -47,8 +47,8 @@ test('"hoy tengo X min": menos ejercicios, dentro del tiempo, y no toca el plan 
   assert.throws(() => S.prepararSesion(p, 9, { hoy }), /inexistente/);
 });
 
-test('A6: con la zona lumbar marcada, la sentadilla trasera pierde el top set y trae variantes más suaves; el aviso de profesional con 2 sesiones', () => {
-  let b = DOLOR.registrarDolor({}, { zona: 'lumbar', dolor: 8 }, 's1', '2026-11-01');
+test('A6: con la zona lumbar marcada, la sentadilla trasera pierde el top set y trae variantes más suaves', () => {
+  const b = DOLOR.registrarDolor({}, { zona: 'lumbar', dolor: 8 }, 's1', '2026-11-01');
   const r = S.prepararSesion(perfil({ painFlags: b }), DIA_SENTADILLA, { hoy });
   const e = r.ejercicios[0];
   assert.ok(e.sets.every(x => x.setType !== 'top'));
@@ -56,9 +56,6 @@ test('A6: con la zona lumbar marcada, la sentadilla trasera pierde el top set y 
   const enSesion = r.ejercicios.map(x => x.exerciseId);
   assert.deepEqual(e.restriccion.sustituciones.map(x => x.varianteId), ['quads.squat_hack'], 'propone la variante más suave');
   e.restriccion.sustituciones.forEach(x => assert.ok(!enSesion.includes(x.varianteId), 'y no una que ya esté en la sesión'));
-  assert.equal(e.painAdvice, null);
-  b = DOLOR.registrarDolor(b, { zona: 'lumbar', dolor: 7 }, 's2', '2026-11-05');
-  assert.equal(S.prepararSesion(perfil({ painFlags: b }), DIA_SENTADILLA, { hoy }).ejercicios[0].painAdvice.sesiones, 2);
   // sin marca, con top set
   assert.ok(S.prepararSesion(perfil(), DIA_SENTADILLA, { hoy }).ejercicios[0].sets.some(x => x.setType === 'top'));
 });
@@ -111,7 +108,7 @@ test('el selector de variante: sin series registradas ofrece las opciones; con s
   assert.equal(S.htmlVariantes([op[0]], false), '');
 });
 
-test('A6 y A4 se evalúan sobre la variante elegida: la hack (más suave) no lleva la restricción de la sentadilla trasera, y al revés', () => {
+test('A6 se evalúa sobre la variante elegida: la hack (más suave) no lleva la restricción de la sentadilla trasera, y al revés', () => {
   const b = DOLOR.registrarDolor({}, { zona: 'lumbar', dolor: 8 }, 's1', '2026-11-01');
   const conHack = S.prepararSesion(perfil({ painFlags: b }), DIA_SENTADILLA, { hoy, elecciones: { 0: 'quads.squat_hack' } });
   assert.equal(conHack.ejercicios[0].exerciseId, 'quads.squat_hack');
@@ -133,18 +130,6 @@ test('el resumen muestra la diferencia exacta contra el top set anterior de la m
   p.workouts[0].weight = 115;
   assert.match(resumen(sm, p), /cmp-down/);
   assert.ok(!/<img/.test(S.htmlHojaDetalle(Object.assign(sm, { exIndex: 0 }), p, [], { date: '"><img src=x>', sets: [{ setType: 'normal', weight: 1, reps: '<img src=y>' }] })));
-});
-
-test('A4 con la bandera de hombro se evalúa sobre las variantes elegidas: tres de demanda alta avisan; cambiar una por una más suave quita el aviso', () => {
-  const p = perfil(), plan = JSON.parse(JSON.stringify(p.planGuardado));
-  const ej = id => ({ varianteId: id, nombre: id, patron: 'empuje_horizontal', grupo: 'chest', tipo: 'multiarticular', series: 3, unilateral: false, topSet: null });
-  plan.plan.sesiones[0].ejercicios = ['chest.bench_press_barbell', 'chest.incline_press_db', 'chest.dip_parallel'].map(ej);
-  const conPlan = Object.assign({}, p, { planGuardado: plan, painFlags: DOLOR.registrarDolor({}, { zona: 'hombro', dolor: 8 }, 's1', '2026-11-01') });
-  const r = S.prepararSesion(conPlan, 0, { hoy });
-  assert.ok(r.avisos.some(a => a.regla === 'A4'), 'tres ejercicios de demanda alta de hombro');
-  const suave = S.prepararSesion(conPlan, 0, { hoy, elecciones: { 2: 'shoulders.press_landmine' } });
-  assert.ok(!suave.avisos.some(a => a.regla === 'A4'), 'con una variante elegida más suave ya no avisa');
-  assert.ok(!S.prepararSesion(Object.assign({}, conPlan, { painFlags: {} }), 0, { hoy }).avisos.some(a => a.regla === 'A4'), 'sin la bandera no avisa');
 });
 
 /* ---------- DEC-058: lo que queda escrito en la serie que toca ---------- */
@@ -186,12 +171,12 @@ test('al marcar una zona en plena sesión, lo que más la carga queda sin top se
   const p = perfil({ painFlags: b }), limpio = perfil(), sm = enSesion(limpio), plan = JSON.stringify(p.planGuardado);
   assert.equal(sm.exercises[0].sets[0].setType, 'top');
   sm.values[0][0].pain = 8;
-  S.aplicarZonaMarcada(sm, p, hoy);
+  S.aplicarZonaMarcada(sm, p);
   assert.ok(sm.exercises[0].sets.every(s => s.setType === 'normal')); assert.equal(sm.values[0].length, sm.exercises[0].sets.length);
   assert.equal(sm.exercises[0].exerciseId, 'quads.squat_back', 'propone, no cambia el ejercicio solo'); assert.ok(sm.exercises[0].restriccion.sustituciones.length > 0);
   assert.equal(sm.values[0][0].pain, 8, 'el dolor anotado no se pierde');
   const empezada = enSesion(limpio); empezada.values[0][0] = { weight: 100, reps: 5, done: true, pain: 8 };
-  S.aplicarZonaMarcada(empezada, p, hoy);
+  S.aplicarZonaMarcada(empezada, p);
   assert.equal(empezada.exercises[0].sets[0].setType, 'top'); assert.ok(empezada.exercises[0].restriccion);
   assert.equal(JSON.stringify(p.planGuardado), plan, 'el plan guardado no se toca');
 });

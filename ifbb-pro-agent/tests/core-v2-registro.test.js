@@ -57,8 +57,10 @@ test('DEC-043: ajustes y cálculos están fuera de las reglas y sin nivel; las 1
     'MAX_DIAS_GRUPO_CHICO', 'TOP_SET_SOLO_EN_DEFINICION', 'UMBRAL_CUOTA_SUB_PATRON', 'CARDIO_SALUD_MINUTOS', 'CARDIO_DEFINICION_SESIONES', 'CARDIO_MANTENIMIENTO_SESIONES',
     'DIAS_POR_SEMANA_POR_DEFECTO',
     // DEC-071
-    'MAX_LUMBAR_ALTA_POR_SESION', 'MAX_SERIES_LUMBAR_MEDIA_POR_SESION', 'FACTOR_NECESIDAD_DEFINICION', 'FACTOR_NECESIDAD_ENFASIS', 'FACTOR_NECESIDAD_GRUPO_CHICO'].forEach(id => assert.throws(() => R.regla(id), /inexistente/, id));
-  assert.equal(R.REGLAS.length, 48); // DEC-071 quita cinco; DEC-057 agrega una; 65 tras DEC-047; DEC-048 a DEC-051 quitan 25 y agregan 12
+    'MAX_LUMBAR_ALTA_POR_SESION', 'MAX_SERIES_LUMBAR_MEDIA_POR_SESION', 'FACTOR_NECESIDAD_DEFINICION', 'FACTOR_NECESIDAD_ENFASIS', 'FACTOR_NECESIDAD_GRUPO_CHICO',
+    // DEC-073
+    'DOLOR_SESIONES_MINIMAS', 'DOLOR_VENTANA_DIAS', 'DOLOR_SESIONES_LIMPIAS_DESMARCAR', 'MAX_HOMBRO_ALTO_POR_SESION'].forEach(id => assert.throws(() => R.regla(id), /inexistente/, id));
+  assert.equal(R.REGLAS.length, 45); // DEC-073 quita cuatro y agrega una; DEC-071 quita cinco; DEC-057 agrega una; 65 tras DEC-047; DEC-048 a DEC-051 quitan 25 y agregan 12
 });
 
 test('DEC-043: el mínimo de grupo chico y el énfasis reducido salen del factor de mantenimiento; el paseo del granjero, del mínimo por ejercicio', () => {

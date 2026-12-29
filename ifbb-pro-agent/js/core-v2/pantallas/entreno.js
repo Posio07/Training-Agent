@@ -162,6 +162,7 @@
     const dias = { elegido, siguiente, semana, cambios, pidenMasTiempo, sugerencias: ctx.sugerencias || [], conHistorial: (ctx.workouts || []).length > 0, aceptada: i => PLAN.aceptacionVigente(g, datos, i) };
     return `
       <div id="cielo-dia">${htmlCielo(plan.sesiones[elegido], elegido, semana, enDescarga)}</div>
+      ${ctx.dolor || ''}
       ${ctx.sesionEnCurso ? '<div class="card card-aviso"><h3>Tienes una sesión sin terminar</h3><p>Lo que registraste está guardado.</p><button class="gran med" id="btn-reanudar">Reanudar sesión</button></div>' : ''}
       ${semana.completa && !ctx.sesionEnCurso ? `<div class="card card-aviso"><h3>Semana completa</h3><p>Entrenaste los ${semana.dias.length} días${semana.cimas === semana.dias.length ? ' y llegaste a todas las cimas' : ''}. Ahora descansa.</p></div>` : ''}
       ${porLesion ? `<div class="card card-aviso"><h3>Tu plan cambió por tu lesión de ${lesiones(porLesion.zonas)}</h3><ul>${porLesion.salen.length ? `<li>Salen: ${enLista(porLesion.salen)}.</li>` : ''}${porLesion.entran.length ? `<li>Entran: ${enLista(porLesion.entran)}.</li>` : ''}</ul><p class="help">Tus series registradas no se borran.</p><div class="btn-row"><button class="btn btn-primary" data-entendido>Entendido</button></div></div>` : ''}

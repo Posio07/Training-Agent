@@ -321,6 +321,7 @@
       siguiente: p => SS.siguienteDia(p.workouts || [], p.sessions || [], p.planGuardado.plan.sesiones.map(x => x.nombre)),
       sesionEnCurso: p => sesion.hayEnCurso(p.id), alReanudar: () => sesion.reanudar(), // DEC-042
       cabezaProgreso: () => $('#cabeza-progreso'),
+      idEnCurso: () => sesion.idEnCurso(), // también la pausada antes de cerrar la app (DEC-073)
       sesionActivaId: () => { const st = sesion.estado(); return st ? st.sessionId : null; },
       pantallaBloqueo: (destinoRaiz, perfil, salud) => { destinoRaiz.innerHTML = htmlHealthBlock({ health: salud }); wireHealthBlock(perfil); },
       alCambiarDatos: (perfil, antes) => AJUSTE_DIETA.alCambiarDatos(perfil, antes, todayIso()), // DEC-056

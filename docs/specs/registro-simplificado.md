@@ -153,7 +153,7 @@ Seguridad: quien declare presión alta, problema del corazón o síntomas, o no 
 Borrar "para mantener la capacidad aeróbica" y "No interfiere con la hipertrofia a este volumen". Explicar que más cardio puede restar algo de fuerza y músculo, y sugerir hacerlo el mismo día después de las pesas, con días de descanso entre medio (NSCA 221, 330).
 
 ### Fase 6. Seguimiento del dolor (B-019)
-Diseño en `docs/specs/seguimiento-dolor.md`, pendiente de aprobación. Sin código.
+Diseño en `docs/specs/seguimiento-dolor.md`. Implementada con DEC-073 (Aceptado).
 
 Preguntar por el dolor a la mañana siguiente y comparar semana con semana. Quitar DOLOR_VENTANA_DIAS, DOLOR_SESIONES_LIMPIAS_DESMARCAR y MAX_HOMBRO_ALTO_POR_SESION. Cambia el modelo de datos: primero el diseño, después el código. El dato no sale del dispositivo (DEC-009). Que el dolor baje no prueba que el tejido sanó (NSCA 1652): el texto no debe decir "recuperado". Se mantiene la recomendación de consultar a un profesional.
 
