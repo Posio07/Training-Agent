@@ -23,7 +23,7 @@
     ] },
     progreso: { nombre: 'Tu progreso', pasos: [
       { en: '#log-form', titulo: 'Anota tu peso', texto: `En ayunas, ${PESO.PESAJES_POR_SEMANA} días por semana o más. Un día suelto no dice mucho: miro el promedio.` },
-      { en: '#progreso-variante .card:last-child', titulo: 'Revisa lo que anotaste', texto: '¿Un peso quedó mal? Abre esa sesión y toca la serie para corregirla.' },
+      { en: '#progreso-variante .hist-session', titulo: 'Revisa lo que anotaste', texto: '¿Un peso quedó mal? Abre esa sesión y toca la serie para corregirla.' },
     ] },
     dolor: { nombre: 'Cómo amaneció la zona', pasos: [
       { en: '[data-dolor-pregunta]', titulo: 'Compara con antes de entrenar', texto: 'Si está peor, cuido esa zona: sin subir de peso en lo que más la carga.' },
@@ -47,14 +47,14 @@
   const visible = sel => Array.from(document.querySelectorAll(sel)).find(e => e.getClientRects().length) || null;
   const raiz = () => document.getElementById('tuto');
 
-  // `aPedido`: lo pidió el usuario, así que se ve aunque no esté lo que señala. Devuelve si se abrió.
-  function abrir(id, aPedido) {
+  // `pedida`: la pidió el usuario, así que se ve aunque no esté lo que señala. Devuelve si se abrió.
+  function abrir(id, pedida) {
     if (abierto || !TUTORIALES[id]) return false;
-    const pasos = TUTORIALES[id].pasos.filter(p => aPedido || visible(p.en));
+    const pasos = TUTORIALES[id].pasos.filter(p => pedida || visible(p.en));
     if (!pasos.length) return false;
     abierto = { pasos, k: 0, volverA: document.activeElement };
     const r = document.createElement('div'); r.id = 'tuto';
-    r.innerHTML = '<div class="tuto-foco" aria-hidden="true"></div><div class="tuto-caja" role="dialog" aria-modal="true" aria-labelledby="tuto-tit" aria-describedby="tuto-txt"></div>';
+    r.innerHTML = '<div class="tuto-foco" aria-hidden="true"></div><div class="tuto-caja" role="dialog" aria-modal="true" aria-labelledby="tuto-tit" aria-describedby="tuto-txt" aria-live="polite"></div>';
     document.body.append(r);
     r.addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; if ('tutoSaltar' in b.dataset || abierto.k === abierto.pasos.length - 1) cerrar(); else { abierto.k++; pintar(); } });
     pintar();
@@ -89,12 +89,15 @@
   // La primera vez de cada función. Se anota al abrirla: si la app se cierra a medias, no vuelve a salir sola. Devuelve si se abrió.
   function primeraVez(id, perfil, guardar) {
     if (!perfil || vista(perfil, id) || !abrir(id, false)) return false;
-    perfil.guiasVistas = Object.assign({}, perfil.guiasVistas, { [id]: true }); guardar();
-    return true;
+    anotar(id, perfil, guardar); return true;
   }
+  const anotar = (id, perfil, guardar) => { if (perfil && !vista(perfil, id)) { perfil.guiasVistas = Object.assign({}, perfil.guiasVistas, { [id]: true }); guardar(); } };
+  // «Ver tutorial»: también cuenta como vista, para que después no salga sola.
+  function aPedido(id, perfil, guardar) { if (abrir(id, true)) anotar(id, perfil, guardar); }
 
   if (typeof document !== 'undefined') {
     window.addEventListener('resize', ubicar);
+    document.addEventListener('scroll', ubicar, { capture: true, passive: true }); // si la página de atrás se mueve, el hueco la sigue
     document.addEventListener('keydown', ev => {
       if (!abierto) return;
       if (ev.key === 'Escape') { cerrar(); return; }
@@ -104,5 +107,5 @@
     }, true);
   }
 
-  return { TUTORIALES, vista, boton, htmlLista, htmlPaso, abrir, primeraVez };
+  return { TUTORIALES, vista, boton, htmlLista, htmlPaso, aPedido, primeraVez };
 });

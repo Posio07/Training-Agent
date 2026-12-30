@@ -75,11 +75,18 @@
         </div>
       </div>`;
       document.body.appendChild(root);
-      const close = ok => { root.remove(); resolve(ok); };
+      const close = ok => { document.removeEventListener('keydown', tecla, true); root.remove(); resolve(ok); }, abierto = Date.now();
+      const tecla = e => { // Escape cancela y el foco no sale del diálogo
+        if (e.key === 'Escape') { e.stopImmediatePropagation(); close(false); return; }
+        if (e.key !== 'Tab') return;
+        const [a, z] = ['#modal-cancel', '#modal-confirm'].map(s => root.querySelector(s)), f = document.activeElement;
+        if (!root.contains(f) || (e.shiftKey && f === a)) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && f === z) { e.preventDefault(); a.focus(); }
+      };
+      document.addEventListener('keydown', tecla, true);
       root.querySelector('#modal-cancel').focus(); // si no, un segundo Enter repite el botón de atrás
       root.querySelector('#modal-cancel').onclick = () => close(false);
       root.querySelector('#modal-confirm').onclick = () => close(true);
-      root.addEventListener('click', e => { if (e.target === root) close(false); });
+      root.addEventListener('click', e => { if (e.target === root && Date.now() - abierto > 600) close(false); }); // el segundo toque de un doble toque no lo cierra (DEC-074)
     });
   }
 
@@ -123,15 +130,16 @@
     const p = active(); if (p) ESCENAS.fijarMundo(mundoDe(p));
     ROPA.usar(p && p.ketti); // DEC-067: cada perfil viste a Ketti a su gusto
     ({ profiles: renderProfiles, ropa: renderRopa, data: renderData, plan: renderPlan, progress: renderProgress, diet: renderDiet })[ui.tab]();
-    ESCENAS.animar(); tutorialDe(ui.tab);
+    ESCENAS.animar(); tutorialDe(ui.tab, pedidoTutorial); pedidoTutorial = null;
   }
   // DEC-074: la primera vez en cada pestaña, su guía, cuando ya terminó de llegar y si no hay nada más abierto.
-  let esperaTutorial;
-  function tutorialDe(tab) {
+  let esperaTutorial, pedidoTutorial = null; // `pedidoTutorial`: el que se pidió desde Perfil, para cuando llegue a su pestaña
+  function tutorialDe(tab, pedido) {
     clearTimeout(esperaTutorial);
     esperaTutorial = setTimeout(() => {
       if (ui.tab !== tab || document.hidden || document.querySelector('.modal-overlay, .velo, .velo-hoja, #resume-prompt, .session-mode')) return;
       const p = active(), ver = id => TUTORIAL.primeraVez(id, p, save);
+      if (pedido) { TUTORIAL.aPedido(pedido, p, save); return; }
       if (tab === 'plan') { if (!ver('entreno')) ver('dolor'); } else if (tab === 'progress') ver('progreso');
     }, 500);
   }
@@ -139,8 +147,8 @@
   document.addEventListener('click', ev => {
     const b = ev.target.closest && ev.target.closest('[data-tutorial]'); if (!b) return;
     const id = b.dataset.tutorial, tab = { entreno: 'plan', progreso: 'progress' }[id];
-    if (!tab || ui.tab === tab) { TUTORIAL.abrir(id, true); return; }
-    go(tab); clearTimeout(esperaTutorial); setTimeout(() => TUTORIAL.abrir(id, true), 500);
+    if (!tab || ui.tab === tab) { TUTORIAL.aPedido(id, active(), save); return; }
+    pedidoTutorial = id; go(tab);
   });
 
   // Sin perfil, cada pestaña muestra el campamento y el botón para crear el primero.

@@ -14,6 +14,12 @@ const anota = id => CATALOGO.variantePorId(id).anota;
 
 test('cada ejercicio del catálogo dice qué peso se anota', () => {
   CATALOGO.VARIANTES.forEach(v => assert.ok(COMUN.queAnotar(v), v.id));
+  // La lista completa: mover un ejercicio de grupo cambia lo que se le pide al usuario.
+  const grupo = t => CATALOGO.VARIANTES.filter(v => v.anota === t).map(v => v.id).sort();
+  assert.deepEqual(grupo('libre'), ['functional.step_up', 'glutes.bulgarian_hip', 'quads.bulgarian_split_squat', 'quads.lunge']);
+  assert.deepEqual(grupo('discos'), ['calves.calf_raise_seated', 'calves.calf_raise_standing', 'quads.leg_press', 'quads.squat_hack', 'shoulders.press_landmine']);
+  assert.deepEqual(grupo('barra'), ['back.row_barbell', 'back.row_pendlay', 'biceps.curl_barbell', 'biceps.curl_ez', 'chest.bench_press_barbell', 'glutes.hip_thrust', 'hamstrings.rdl', 'quads.squat_back', 'shoulders.press_overhead_barbell', 'triceps.close_grip_press']);
+  assert.equal(grupo('mancuerna').length, 10); assert.equal(grupo('propio').length, 8); assert.deepEqual(grupo('lado'), ['chest.fly_cable']);
   const casos = { 'chest.bench_press_barbell': 'barra', 'biceps.curl_ez': 'barra', 'shoulders.lateral_raise_db': 'mancuerna', 'quads.leg_press': 'discos', 'back.lat_pulldown': 'maquina', 'chest.fly_cable': 'lado', 'back.pull_up': 'propio', 'quads.lunge': 'libre' };
   Object.keys(casos).forEach(id => assert.equal(anota(id), casos[id], id));
   // Lo que en el catálogo dice mancuerna, o en su guía dice mancuernas, no puede pedir otra cosa.
@@ -33,7 +39,7 @@ const DB = 'chest.incline_press_db', BARRA = 'chest.bench_press_barbell';
 
 test('pregunta por el doble, la mitad y kilos por libras, y dice qué se anota', () => {
   const p = caso(DB, { previas: [20, 20] });
-  assert.match(p(40), /Pusiste 40 kg y la vez anterior fueron 20 kg\. Aquí se anota el de una sola mancuerna/);
+  assert.match(p(40), /Pusiste 40 kg y la vez anterior fueron 20 kg\. Aquí anotas el de una sola mancuerna/);
   assert.ok(p(10)); assert.ok(p(44)); assert.ok(p(30)); // 1,5 veces justo
   [18, 20, 21, 22, 22.5, 25, 29].forEach(x => assert.equal(p(x), null, String(x)));
 });
@@ -46,13 +52,21 @@ test('no molesta: primera vez, saltos chicos, peso corporal, peso vacío y un pe
   assert.equal(caso(DB, { previas: [20] })(0), null);
   assert.equal(caso(DB, { previas: [20], hoy: [40] })(40), null);
 });
+test('quien sube 20, 30 y 40 no recibe la misma pregunta en cada sesión', () => {
+  assert.equal(caso(DB, { previas: [20, 30, 40] })(20), null); assert.equal(caso(DB, { previas: [20, 30, 40], hoy: [20] })(30), null);
+  assert.equal(caso(DB, { previas: [40], hoy: [40, 20] })(40), null); assert.ok(caso(DB, { previas: [20, 30, 40], hoy: [40] })(80));
+});
+test('el top set y las demás series se comparan por separado', () => {
+  const sm = { sessionId: 'hoy', exIndex: 0, exercises: [{ exerciseId: BARRA, sets: [{ setType: 'top' }, { setType: 'backoff' }] }], values: [[{ weight: '100', reps: '5', done: true, pain: '' }, { weight: '', reps: '', done: false, pain: '' }]] };
+  assert.equal(SESION.pesoRaro(sm, 0, 1, 60, { data: {}, workouts: [] }), null);
+});
 test('con dolor hoy no pregunta por bajar de peso, y sí por subir', () => {
   const p = caso(DB, { previas: [20], hoy: [20], dolor: 3 });
   assert.equal(p(10), null); assert.ok(p(40));
 });
 test('en barra pregunta por menos que la barra sola, aunque sea la primera vez, y no si ya la usó así', () => {
   assert.match(caso(BARRA)(15), /tu barra sola pesa 20 kg.*barra incluida/);
-  assert.equal(caso(BARRA)(20), null);
+  assert.equal(caso(BARRA)(20), null); assert.ok(caso('triceps.close_grip_press')(5)); assert.equal(caso('biceps.curl_ez')(8), null); // la barra Z pesa menos
   assert.equal(caso(BARRA, { previas: [15] })(15), null); // una barra más liviana de verdad
 });
 

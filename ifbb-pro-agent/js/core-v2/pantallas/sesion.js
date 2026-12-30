@@ -258,9 +258,9 @@
     const mismo = (_, j) => (ex.sets[j].setType === 'top') === (st.setType === 'top');
     const hoy = sm.values[i].filter((x, j) => x.done && Number(x.weight) > 0 && mismo(x, j)), previas = delBloque(SESION.ultimaVez(perfil.workouts || [], ex.exerciseId, sm.sessionId), st).filter(x => x.weight > 0);
     const antes = hoy.length ? Number(hoy[hoy.length - 1].weight) : previas.length ? previas[previas.length - 1].weight : null;
-    if (peso === antes) return null; // ya lo usó: no se le vuelve a preguntar
-    const anota = `Aquí se anota ${queAnotar(v)}.`;
-    if (v.barra && peso < eq.barra) return `Pusiste ${num(peso)} ${u} y tu barra sola pesa ${num(eq.barra)} ${u}. ${anota}`;
+    if (hoy.concat(previas).some(x => Number(x.weight) === peso)) return null; // ya lo usó, hoy o la última vez: no se le vuelve a preguntar
+    const anota = `Aquí anotas ${queAnotar(v)}.`;
+    if (v.anota === 'barra' && v.patron !== 'curl_biceps' && peso < eq.barra) return `Pusiste ${num(peso)} ${u} y tu barra sola pesa ${num(eq.barra)} ${u}. ${anota}`;
     if (antes == null || Math.abs(peso - antes) < DIFERENCIA_MINIMA[u]) return null;
     const sube = peso >= antes * SALTO_RARO, baja = peso * SALTO_RARO <= antes && !conDolorHoy(sm, i);
     return sube || baja ? `Pusiste ${num(peso)} ${u} y la vez anterior fueron ${num(antes)} ${u}. ${anota}` : null;
@@ -791,7 +791,7 @@
       if (abierta.t === 'dolor') LOGROS.conectarDondeDuele(c, abierta.zona, zona => abrir({ t: 'dolor', serie: abierta.serie, zona }));
       c.querySelectorAll('[data-sm-zona]').forEach(b => b.onclick = () => abrir({ t: 'dolor', serie: abierta.serie, zona: b.dataset.smZona }));
       c.querySelectorAll('[data-sm-dolor]').forEach(b => b.onclick = () => anotarDolor(abierta.serie, abierta.zona, Number(b.dataset.smDolor)));
-      en('[data-sm-tutorial]', () => { abrir(null); TUTORIAL.abrir('sesion', true); }); // DEC-074
+      en('[data-sm-tutorial]', () => { abrir(null); TUTORIAL.aPedido('sesion', perfil, ctx.guardar); }); // DEC-074
       en('[data-sm-quitar-dolor]', quitarDolor);
       en('[data-sm-parar]', () => abrir({ t: 'salir' })); // DEC-042: terminar siempre dice antes cuánto falta y que no se reabre
       en('#sm-pausa', () => { cerrar(); ctx.alSalir && ctx.alSalir(); });
