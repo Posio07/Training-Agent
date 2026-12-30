@@ -19,6 +19,7 @@
   const CIERRE = window.CORE_V2_CIERRE;
   const ESCENAS = window.CUMBRE_ESCENAS;
   const GUIA = window.CORE_V2_GUIA;
+  const TUTORIAL = window.CORE_V2_TUTORIAL;
   const ROPA = window.CUMBRE_ROPA, VESTUARIO = window.CORE_V2_VESTUARIO;
   const $ = sel => document.querySelector(sel);
   const view = $('#view');
@@ -122,8 +123,25 @@
     const p = active(); if (p) ESCENAS.fijarMundo(mundoDe(p));
     ROPA.usar(p && p.ketti); // DEC-067: cada perfil viste a Ketti a su gusto
     ({ profiles: renderProfiles, ropa: renderRopa, data: renderData, plan: renderPlan, progress: renderProgress, diet: renderDiet })[ui.tab]();
-    ESCENAS.animar();
+    ESCENAS.animar(); tutorialDe(ui.tab);
   }
+  // DEC-074: la primera vez en cada pestaña, su guía, cuando ya terminó de llegar y si no hay nada más abierto.
+  let esperaTutorial;
+  function tutorialDe(tab) {
+    clearTimeout(esperaTutorial);
+    esperaTutorial = setTimeout(() => {
+      if (ui.tab !== tab || document.hidden || document.querySelector('.modal-overlay, .velo, .velo-hoja, #resume-prompt, .session-mode')) return;
+      const p = active(), ver = id => TUTORIAL.primeraVez(id, p, save);
+      if (tab === 'plan') { if (!ver('entreno')) ver('dolor'); } else if (tab === 'progress') ver('progreso');
+    }, 500);
+  }
+  // «Ver tutorial»: desde Perfil lleva primero a su pestaña. Los de la sesión y el dolor no tienen pantalla propia y se cuentan ahí mismo.
+  document.addEventListener('click', ev => {
+    const b = ev.target.closest && ev.target.closest('[data-tutorial]'); if (!b) return;
+    const id = b.dataset.tutorial, tab = { entreno: 'plan', progreso: 'progress' }[id];
+    if (!tab || ui.tab === tab) { TUTORIAL.abrir(id, true); return; }
+    go(tab); clearTimeout(esperaTutorial); setTimeout(() => TUTORIAL.abrir(id, true), 500);
+  });
 
   // Sin perfil, cada pestaña muestra el campamento y el botón para crear el primero.
   function sinPerfil(titulo, texto) {
@@ -178,6 +196,7 @@
           <div class="btn-row btn-row-2"><button class="btn" id="btn-export">Exportar copia</button>${importar}</div>
           ${hs.blocked || !plan.targets ? '' : '<div class="btn-row"><button class="btn" id="btn-share">Compartir un resumen del plan</button></div>'}
           <div class="btn-row"><button class="btn btn-danger" id="btn-del">Eliminar este perfil</button></div></details>
+        ${TUTORIAL.htmlLista()}
         ${GUIA.htmlLista()}
         ${htmlFuentes()}
       </div>
@@ -665,7 +684,8 @@
         ${log.length ? `<details id="d-medidas"><summary>Medidas anotadas (${log.length})</summary><table><tr><th>Fecha</th><th class="num">Peso</th>${plan.metrics.bodyFat == null ? '' : '<th class="num">Grasa</th>'}<th class="num">Cintura</th><th></th></tr>
         ${log.slice().reverse().map((e, i) => `<tr><td>${fmtDate(e.date)}<br><small>${esc(e.notes || '')}</small></td><td class="num">${n1(e.weightKg)} kg</td>${plan.metrics.bodyFat == null ? '' : `<td class="num">${e.bodyFatPct ? n1(e.bodyFatPct) + ' %' : '—'}</td>`}<td class="num">${e.waistCm ? n1(e.waistCm) : '—'}</td><td class="num"><button class="btn btn-ghost" data-del="${log.length - 1 - i}" title="Eliminar" aria-label="Eliminar medición">✕</button></td></tr>`).join('')}</table></details>
         <div class="btn-row"><button class="btn" id="btn-apply">Usar la última medida y recalcular el plan</button></div>` : ''}
-      </div>`;
+      </div>
+      <div class="lienzo">${TUTORIAL.boton('progreso')}</div>`;
     // Volver a pintar no cierra la lista que se estaba usando.
     const lista = $('#d-medidas'); if (lista) { lista.open = !!ui.medidasAbiertas; lista.ontoggle = () => { ui.medidasAbiertas = lista.open; }; }
 

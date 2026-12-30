@@ -20,5 +20,11 @@
     }
     return `<div class="sugerencia" data-sugerencia="${esc(s.estado)}">${s.bloques.map(b => `<p><b>${esc(con(b) + b.titulo)}.</b> ${esc(b.texto)}</p>`).join('')}</div>`;
   }
-  return { esc, n1, icon, htmlSugerencia };
+  // DEC-074: qué peso se anota, según `variante.anota` del catálogo. Se lee después de «Peso:».
+  const ANOTA = {
+    mancuerna: 'el de una sola mancuerna', libre: 'el de una sola mancuerna. Con barra, el total', barra: 'el total, con la barra incluida', discos: 'los discos que pones, sin la máquina ni la barra. Si no usa discos, lo que marca',
+    maquina: 'lo que marca la máquina', lado: 'lo que marca un solo lado', propio: '0 si no usas peso extra ni ayuda',
+  };
+  const queAnotar = variante => (variante ? ANOTA[variante.anota] : '');
+  return { esc, n1, icon, htmlSugerencia, queAnotar };
 });

@@ -54,16 +54,20 @@ async function abrir(opciones) {
   page.on('pageerror', e => errores.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error' && !/fonts|Failed to load resource/.test(m.text())) errores.push('console: ' + m.text()); });
   if (o.seed) await page.addInitScript(([clave, s]) => { if (!localStorage.getItem(clave)) localStorage.setItem(clave, s); }, [CLAVE, JSON.stringify(estado(o.seed))]);
+  if (!o.tutoriales) await saltarTutoriales(page);
   if (o.abrir !== false) await page.goto(base, { waitUntil: 'networkidle' });
   return { browser, ctx, page, errores, base, cerrar: async () => { await browser.close(); cerrar(); } };
 }
+
+// Las guías de uso (DEC-074) salen solas en un perfil nuevo: si tapan lo que la prueba va a tocar, se saltan.
+const saltarTutoriales = page => page.addLocatorHandler(page.locator('#tuto'), async () => { await page.keyboard.press('Escape'); });
 
 // Un estado del almacenamiento con su versión (lo que la app sabe leer).
 const estado = ({ profiles, activeId }) => ({ version: ALMACEN.VERSION, profiles, activeId: activeId || (profiles[0] && profiles[0].id) || null });
 
 // Un perfil mínimo y válido. `datos` se mezcla con los campos obligatorios; el plan guardado lo genera la app.
 const perfil = (id, datos) => ({
-  id, createdAt: '2026-10-01', updatedAt: '2026-10-20', log: [], workouts: [], sessions: [], painFlags: {}, planGuardado: null,
+  id, createdAt: '2026-10-01', updatedAt: '2026-10-20', log: [], workouts: [], sessions: [], painFlags: {}, planGuardado: null, guiasVistas: { entreno: true, sesion: true, progreso: true, dolor: true }, // DEC-074: las guías de uso se prueban en e2e-tutorial.js
   data: Object.assign({ name: id, sex: 'M', age: 30, heightCm: 178, weightKg: 85, bodyFatPct: 15, activity: 'moderate', level: 'intermediate', daysPerWeek: 4, division: 'general_m', goal: 'cut' }, datos),
 });
 
@@ -83,4 +87,4 @@ const anotarDolor = async (page, zona, n) => {
 // Pasa al ejercicio de un índice, desde la hoja de detalle.
 const irAEjercicio = async (page, i) => { await page.click('#sm-mas'); await page.click(`[data-sm-ir="${i}"]`); await page.waitForSelector('.hoja', { state: 'detached' }); };
 
-module.exports = { ARGUMENTOS_3D, con3D, salir, anotarDolor, irAEjercicio, servir, abrir, estado, perfil, leer, leerSesion, CLAVE, CLAVE_VIEJA, RAIZ };
+module.exports = { saltarTutoriales, ARGUMENTOS_3D, con3D, salir, anotarDolor, irAEjercicio, servir, abrir, estado, perfil, leer, leerSesion, CLAVE, CLAVE_VIEJA, RAIZ };

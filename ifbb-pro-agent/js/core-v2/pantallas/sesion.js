@@ -7,11 +7,11 @@
  *
  * Privacidad (DEC-009): las banderas de dolor se guardan en `perfil.painFlags` (por zona), la misma clave que el export ya excluye. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../knowledge.js'), require('../../engine.js'), require('../../sessionStore.js'), require('../registro.js'), require('../catalogo.js'), require('../sesion.js'), require('../dolor.js'), require('../progresion.js'), require('./comun.js'), require('./editor.js'), require('../descarga.js'), require('../cierre.js'), require('../../cumbre/escenas.js'), require('./guia.js'), require('./logros.js'));
-  else root.CORE_V2_SESION_PANTALLA = factory(root.KNOWLEDGE, root.ENGINE, root.SESSION_STORE, root.CORE_V2_REGISTRO, root.CORE_V2_CATALOGO, root.CORE_V2_SESION, root.CORE_V2_DOLOR, root.CORE_V2_PROGRESION, root.CORE_V2_COMUN, root.CORE_V2_EDITOR, root.CORE_V2_DESCARGA, root.CORE_V2_CIERRE, root.CUMBRE_ESCENAS, root.CORE_V2_GUIA, root.CORE_V2_LOGROS_PANTALLA);
-})(typeof self !== 'undefined' ? self : this, function (K, ENGINE, SS, REGISTRO, CATALOGO, SESION, DOLOR, PROGRESION, COMUN, EDITOR, DESCARGA, CIERRE, ESCENAS, GUIA, LOGROS) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../knowledge.js'), require('../../engine.js'), require('../../sessionStore.js'), require('../registro.js'), require('../catalogo.js'), require('../sesion.js'), require('../dolor.js'), require('../progresion.js'), require('./comun.js'), require('./editor.js'), require('../descarga.js'), require('../cierre.js'), require('../../cumbre/escenas.js'), require('./guia.js'), require('./logros.js'), require('./tutorial.js'));
+  else root.CORE_V2_SESION_PANTALLA = factory(root.KNOWLEDGE, root.ENGINE, root.SESSION_STORE, root.CORE_V2_REGISTRO, root.CORE_V2_CATALOGO, root.CORE_V2_SESION, root.CORE_V2_DOLOR, root.CORE_V2_PROGRESION, root.CORE_V2_COMUN, root.CORE_V2_EDITOR, root.CORE_V2_DESCARGA, root.CORE_V2_CIERRE, root.CUMBRE_ESCENAS, root.CORE_V2_GUIA, root.CORE_V2_LOGROS_PANTALLA, root.CORE_V2_TUTORIAL);
+})(typeof self !== 'undefined' ? self : this, function (K, ENGINE, SS, REGISTRO, CATALOGO, SESION, DOLOR, PROGRESION, COMUN, EDITOR, DESCARGA, CIERRE, ESCENAS, GUIA, LOGROS, TUTORIAL) {
   'use strict';
-  const { esc, icon, htmlSugerencia } = COMUN;
+  const { esc, icon, htmlSugerencia, queAnotar } = COMUN;
   const { setEditorHtml, wireSetEditor } = EDITOR;
   const fmtDate = iso => { const d = new Date(iso + 'T00:00:00'); return esc(isNaN(d) ? iso : d.toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' })); };
 
@@ -248,6 +248,23 @@
     return { weight: peso == null || (!(peso > 0) && !esPesoCorporal(ex.exerciseId)) ? '' : String(peso), reps: String(Math.max(1, Math.min(reps, tope))) };
   }
   const esPesoCorporal = id => { const v = CATALOGO.variantePorId(id); return !!(v && v.pesoCorporal); };
+  /* DEC-074: ¿el peso parece mal anotado? Devuelve la pregunta, o null. Solo pregunta: nunca corrige ni bloquea. Los dos números son criterio de interfaz, sin respaldo
+   * científico: 1,5 veces deja pasar cualquier subida normal (el tope es 10 %, DEC-048) y ataja lo doble, la mitad y kilos por libras; la diferencia mínima evita
+   * preguntar por un paso de mancuerna liviana. Con dolor hoy no pregunta por bajar: bajar es lo que se pide. */
+  const SALTO_RARO = 1.5, DIFERENCIA_MINIMA = { kg: 2.5, lb: 5 };
+  function pesoRaro(sm, i, k, peso, perfil) {
+    const ex = sm.exercises[i], v = CATALOGO.variantePorId(ex.exerciseId), st = ex.sets[k], eq = equipoDe(perfil), u = eq.unidad;
+    if (!(peso > 0) || v.pesoCorporal) return null;
+    const mismo = (_, j) => (ex.sets[j].setType === 'top') === (st.setType === 'top');
+    const hoy = sm.values[i].filter((x, j) => x.done && Number(x.weight) > 0 && mismo(x, j)), previas = delBloque(SESION.ultimaVez(perfil.workouts || [], ex.exerciseId, sm.sessionId), st).filter(x => x.weight > 0);
+    const antes = hoy.length ? Number(hoy[hoy.length - 1].weight) : previas.length ? previas[previas.length - 1].weight : null;
+    if (peso === antes) return null; // ya lo usó: no se le vuelve a preguntar
+    const anota = `Aquí se anota ${queAnotar(v)}.`;
+    if (v.barra && peso < eq.barra) return `Pusiste ${num(peso)} ${u} y tu barra sola pesa ${num(eq.barra)} ${u}. ${anota}`;
+    if (antes == null || Math.abs(peso - antes) < DIFERENCIA_MINIMA[u]) return null;
+    const sube = peso >= antes * SALTO_RARO, baja = peso * SALTO_RARO <= antes && !conDolorHoy(sm, i);
+    return sube || baja ? `Pusiste ${num(peso)} ${u} y la vez anterior fueron ${num(antes)} ${u}. ${anota}` : null;
+  }
   // La primera serie sin registrar de un ejercicio, o -1.
   const pendienteDe = (sm, i) => sm.values[i].findIndex(v => !v.done);
   // Deja escrita la serie que toca: cada número, solo si el usuario no lo cambió.
@@ -334,7 +351,7 @@
     const reloj = descanso ? `<div class="franja desc" id="sm-timer"><b class="cifra" id="sm-timer-num" role="timer" aria-label="Descanso">${fmtTimer(descanso.quedan || 0)}</b><button class="seg" id="sm-timer-plus30">+30 s</button><button class="seg" id="sm-timer-skip">Saltar</button></div>` : '';
     if (k < 0) return `${cabeza}${escena}${reloj || '<div class="franja"><span></span><span><b class="g">Ejercicio completo</b><small>Toca una serie si quieres corregirla.</small></span></div>'}`;
     return `${cabeza}${escena}${reloj || htmlFranja(sm, i, k, sugerenciaDe(sm, i, perfil, hoy), ultima, perfil.data.plateUnit || 'kg')}
-      <div class="mandos">${htmlMando('peso', sm, i, k, perfil, ultima)}${htmlMando('reps', sm, i, k, perfil, ultima)}</div>`;
+      <div class="mandos"><p class="anota">${icon('barbell')}<span><b>Peso:</b> ${esc(queAnotar(CATALOGO.variantePorId(ex.exerciseId)))}</span></p>${htmlMando('peso', sm, i, k, perfil, ultima)}${htmlMando('reps', sm, i, k, perfil, ultima)}</div>`;
   }
 
   // Selector de variante de un ejercicio: las del mismo patrón, habilitadas y que no estén ya en la sesión.
@@ -358,7 +375,7 @@
       ${ex.restriccion && ex.restriccion.sustituciones.length && !hechas ? `<div class="sm-variantes"><p class="fuerte">Variantes más suaves para ${esc(DOLOR_EN[ex.restriccion.zona])}</p>${ex.restriccion.sustituciones.map(s => `<button class="seg" data-sm-variante="${esc(s.varianteId)}">${esc(s.nombre)}</button>`).join('')}</div>` : ''}
       ${htmlVariantes(opciones, hechas, ex.exerciseId)}
       <div class="sm-variantes"><p class="fuerte">¿Máquina ocupada? Ve a otro ejercicio</p>${sm.exercises.map((e, j) => { const h = sm.values[j].filter(v => v.done).length; return `<button class="seg" data-sm-ir="${j}"${j === i ? ' aria-pressed="true"' : ''}><span>${esc(e.name)}</span><small>${!e.sets.length ? 'Hoy no' : h === e.sets.length ? 'Hecho' : `${h} de ${e.sets.length}`}</small></button>`; }).join('')}</div>
-      <p class="help">Con la pantalla bloqueada, el aviso del descanso puede no sonar ni vibrar. Al desbloquear verás el tiempo correcto.</p>`);
+      <p class="help">Con la pantalla bloqueada, el aviso del descanso puede no sonar ni vibrar. Al desbloquear verás el tiempo correcto.</p>${sm.rest ? '' : '<button class="liso" data-sm-tutorial>Ver tutorial</button>'}`);
   }
   // `serie`: a qué ejercicio y serie se le anota. `quitar`: si se puede deshacer lo último que anotó.
   function htmlHojaDolor(zona, serie, quitar) {
@@ -377,7 +394,7 @@
   }
   function htmlHojaEditar(sm, e, unit) {
     const ex = sm.exercises[e.ex], v = sm.values[e.ex][e.set];
-    return hoja(`Corregir ${SET_ETIQUETA(ex, e.set).toLowerCase()}`, `<p class="help">${esc(ex.name)}</p>${setEditorHtml('sm', `${e.ex}:${e.set}`, v.weight, v.reps, unit)}`);
+    return hoja(`Corregir ${SET_ETIQUETA(ex, e.set).toLowerCase()}`, `<p class="help">${esc(ex.name)}</p>${setEditorHtml('sm', `${e.ex}:${e.set}`, v.weight, v.reps, unit, queAnotar(CATALOGO.variantePorId(ex.exerciseId)))}`);
   }
   // DEC-042: una sesión terminada no se reabre. Esta hoja es la confirmación: dice cuántas series faltan antes de terminar.
   function htmlHojaSalir(sm, enDescarga) {
@@ -558,6 +575,11 @@
       }
       const c = SS.validateSetValues({ weight: v.weight, reps });
       if (!c.ok) { ctx.aviso(c.error); return; }
+      const raro = pesoRaro(sm, i, k, c.weight, perfil); // DEC-074
+      if (raro) {
+        if (!(await ctx.confirmar(raro, { confirmLabel: `Sí, son ${num(c.weight)} ${equipoDe(perfil).unidad}`, cancelLabel: 'Corregir el peso' }))) { const campo = raiz().querySelector('[data-mando="peso"] input'); if (campo) campo.focus(); return; }
+        if (!sm || v.done) return;
+      }
       const t = tipoDeSerie(ex, sm.values[i], k, c.weight);
       if (t.aviso) { ctx.aviso(t.aviso); st.setType = 'normal'; } // A5: queda como serie de trabajo
       const logro = logroDe(i, k, c.weight, reps);
@@ -769,6 +791,7 @@
       if (abierta.t === 'dolor') LOGROS.conectarDondeDuele(c, abierta.zona, zona => abrir({ t: 'dolor', serie: abierta.serie, zona }));
       c.querySelectorAll('[data-sm-zona]').forEach(b => b.onclick = () => abrir({ t: 'dolor', serie: abierta.serie, zona: b.dataset.smZona }));
       c.querySelectorAll('[data-sm-dolor]').forEach(b => b.onclick = () => anotarDolor(abierta.serie, abierta.zona, Number(b.dataset.smDolor)));
+      en('[data-sm-tutorial]', () => { abrir(null); TUTORIAL.abrir('sesion', true); }); // DEC-074
       en('[data-sm-quitar-dolor]', quitarDolor);
       en('[data-sm-parar]', () => abrir({ t: 'salir' })); // DEC-042: terminar siempre dice antes cuánto falta y que no se reabre
       en('#sm-pausa', () => { cerrar(); ctx.alSalir && ctx.alSalir(); });
@@ -793,6 +816,7 @@
       sm = SS.newSession({ profileId: p.id, sessionId: ctx.id(), dayIndex: indiceDia, dayName: prep.planSesion.nombre, short: !!minutos, exercises: prep.ejercicios, now: ctx.reloj() });
       sm.planSesion = prep.planSesion; sm.sesionBase = prep.sesionBase; sm.elecciones = prep.elecciones; sm.avisos = prep.avisos; sm.minutos = minutos || 0;
       persistir(); pedirBloqueo(); render();
+      TUTORIAL.primeraVez('sesion', p, ctx.guardar); // DEC-074: solo al empezar, sin series ni descanso
     }
     // La sesión guardada que se puede reanudar, con su perfil; descarta la que ya no sirve.
     function enCurso() {
@@ -835,5 +859,5 @@
     return { iniciar, ofrecerReanudar, reanudar, hayEnCurso: idPerfil => { const r = SS.loadActive(ctx.storage); return !!r && r.profileId === idPerfil; }, idEnCurso: () => (SS.loadActive(ctx.storage) || {}).sessionId || null, estado: () => sm };
   }
 
-  return { crearSesion, htmlVariantes, prepararSesion, sugerenciasDelDia, corregirSesionEnCurso, aplicarZonaMarcada, prellenar, siguienteAjuste, tipoDeSerie, htmlEjercicioSesion, htmlHojaDetalle, htmlHojaSalir, htmlResumen, platesForWeight, parseRestSeconds };
+  return { crearSesion, htmlVariantes, prepararSesion, sugerenciasDelDia, corregirSesionEnCurso, aplicarZonaMarcada, prellenar, pesoRaro, siguienteAjuste, tipoDeSerie, htmlEjercicioSesion, htmlHojaDetalle, htmlHojaSalir, htmlResumen, platesForWeight, parseRestSeconds };
 });

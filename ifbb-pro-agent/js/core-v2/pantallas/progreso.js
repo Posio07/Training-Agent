@@ -113,7 +113,7 @@
     const fila = w => {
       const id = SS.rowId(w);
       const etiqueta = { top: 'Top set', backoff: 'Back-off', normal: `Serie ${w.setNumber}` }[w.setType] || `Serie ${w.setNumber}`;
-      if (e.editandoId === id) return `<li class="hist-row editing"><div class="muted">${esc(w.exercise)} · ${esc(etiqueta)}</div>${setEditorHtml('hist', id, w.weight, w.reps, unit)}</li>`;
+      if (e.editandoId === id) return `<li class="hist-row editing"><div class="muted">${esc(w.exercise)} · ${esc(etiqueta)}</div>${setEditorHtml('hist', id, w.weight, w.reps, unit, COMUN.queAnotar(CATALOGO.variantePorId(w.exerciseId)))}</li>`;
       return `<li class="hist-row"><button class="btn btn-ghost" data-hist-edit="${esc(id)}" aria-label="Editar o borrar: ${esc(w.exercise)}, ${esc(etiqueta)}"><b>${esc(w.exercise)}</b> · ${esc(etiqueta)} · ${num(w.weight)} ${esc(unit)} × ${esc(w.reps)}${w.editedAt ? ' <span class="muted">(editada)</span>' : ''}</button></li>`;
     };
     return `<div class="card"><h3>Sesiones registradas</h3>
