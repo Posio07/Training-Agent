@@ -37,7 +37,7 @@
   const htmlLista = () => `<details id="d-tutoriales"><summary>Cómo usar la app (${Object.keys(TUTORIALES).length})</summary><div class="g-lista">${Object.keys(TUTORIALES).map(id => `<button type="button" class="seg" data-tutorial="${esc(id)}">${esc(TUTORIALES[id].nombre)}</button>`).join('')}</div></details>`;
   function htmlPaso(pasos, k) {
     const p = pasos[k], ultimo = k === pasos.length - 1;
-    return `<svg class="tuto-ketti" viewBox="-75 -165 150 175" aria-hidden="true">${ESCENAS.companero({ mov: 'saluda', cara: 'neutro' })}</svg>
+    return `<svg class="tuto-ketti" viewBox="-85 -165 175 175" aria-hidden="true">${ESCENAS.companero({ mov: 'saluda', cara: 'neutro' })}</svg>
       <div><h3 id="tuto-tit">${esc(p.titulo)}</h3><p id="tuto-txt">${esc(p.texto)}</p></div>
       <div class="tuto-pie">${pasos.length > 1 ? `<span>${k + 1} de ${pasos.length}</span>` : '<span></span>'}${ultimo ? '' : '<button type="button" class="liso" data-tuto-saltar>Saltar</button>'}<button type="button" class="seg" data-tuto-sigue>${ultimo ? 'Entendido' : 'Siguiente'}</button></div>`;
   }
