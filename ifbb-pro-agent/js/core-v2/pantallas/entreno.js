@@ -6,9 +6,9 @@
  *   data-descarga="empezar|ahora-no|deshacer" · data-regenerar · data-aplicar-version · data-ahora-no · data-entendido · data-salida="mas-tiempo|mas-dias|aceptar" · data-toggle-day · data-start-session.
  * DEC-058: se ve un día a la vez, con su montaña arriba (`cumbre/escenas.js`); lo que no hace falta para empezar está plegado. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../knowledge.js'), require('../registro.js'), require('../catalogo.js'), require('../plan.js'), require('../aviso.js'), require('../textos.js'), require('../cardio.js'), require('./comun.js'), require('../sesion.js'), require('../cierre.js'), require('../../cumbre/escenas.js'), require('./guia.js'), require('../exclusiones.js'));
-  else root.CORE_V2_ENTRENO = factory(root.KNOWLEDGE, root.CORE_V2_REGISTRO, root.CORE_V2_CATALOGO, root.CORE_V2_PLAN, root.CORE_V2_AVISO, root.CORE_V2_TEXTOS, root.CORE_V2_CARDIO, root.CORE_V2_COMUN, root.CORE_V2_SESION, root.CORE_V2_CIERRE, root.CUMBRE_ESCENAS, root.CORE_V2_GUIA, root.CORE_V2_EXCLUSIONES);
-})(typeof self !== 'undefined' ? self : this, function (K, REGISTRO, CATALOGO, PLAN, AVISO, TEXTOS, CARDIO, COMUN, SESION, CIERRE, ESCENAS, GUIA, EXCLUSIONES) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../knowledge.js'), require('../registro.js'), require('../catalogo.js'), require('../plan.js'), require('../aviso.js'), require('../textos.js'), require('../cardio.js'), require('./comun.js'), require('../sesion.js'), require('../cierre.js'), require('../../cumbre/escenas.js'), require('./guia.js'), require('../exclusiones.js'), require('./tutorial.js'));
+  else root.CORE_V2_ENTRENO = factory(root.KNOWLEDGE, root.CORE_V2_REGISTRO, root.CORE_V2_CATALOGO, root.CORE_V2_PLAN, root.CORE_V2_AVISO, root.CORE_V2_TEXTOS, root.CORE_V2_CARDIO, root.CORE_V2_COMUN, root.CORE_V2_SESION, root.CORE_V2_CIERRE, root.CUMBRE_ESCENAS, root.CORE_V2_GUIA, root.CORE_V2_EXCLUSIONES, root.CORE_V2_TUTORIAL);
+})(typeof self !== 'undefined' ? self : this, function (K, REGISTRO, CATALOGO, PLAN, AVISO, TEXTOS, CARDIO, COMUN, SESION, CIERRE, ESCENAS, GUIA, EXCLUSIONES, TUTORIAL) {
   'use strict';
   const { esc, n1, icon, htmlSugerencia } = COMUN;
   const cite = ids => (Array.isArray(ids) ? ids : [ids]).map(id => `<span class="cite" title="${esc(K.SOURCES[id] ? K.SOURCES[id].short : id)}">${esc(id)}</span>`).join('');
@@ -191,7 +191,8 @@
           <p class="muted">Generado el ${esc(g.creadoEn)} (generador ${esc(g.versionMotor)}). No cambia solo: se regenera cuando cambias el tiempo, los días, el objetivo, el nivel, la división, los rezagados, los prioritarios, las lesiones, el remo con barra o la bandera de salud, o cuando lo pides. Si cambias los ejercicios que no quieres, te pregunta antes.</p>
           <button class="seg" data-regenerar>Regenerar el plan</button></details>
       </div>
-      ${cardio.salud === 'condicion' ? `<div class="card card-aviso"><h3>Antes de hacer cardio</h3><p>${esc(cardio.aviso)}</p></div>` : ''}`;
+      ${cardio.salud === 'condicion' ? `<div class="card card-aviso"><h3>Antes de hacer cardio</h3><p>${esc(cardio.aviso)}</p></div>` : ''}
+      <div class="lienzo">${TUTORIAL.boton('entreno')}</div>`;
   }
 
   return { htmlEntreno, htmlCielo, avisosDelPlan };

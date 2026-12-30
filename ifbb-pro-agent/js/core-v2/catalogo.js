@@ -161,6 +161,18 @@
   const PESO_CORPORAL = ['back.pull_up', 'chest.dip_parallel', 'triceps.dips', 'abs.ab_wheel', 'abs.hanging_leg_raise', 'abs.vacuum', 'glutes.hip_abduction_sidelying', 'glutes.hip_abduction_band'];
   VARIANTES.forEach(x => { x.pesoCorporal = PESO_CORPORAL.includes(x.id); });
 
+  // DEC-074: qué peso se anota en cada variante. `mancuerna` va por la guía del ejercicio (una en cada mano, js/guias.js); `libre` son las que se pueden hacer con
+  // mancuernas o con barra; `discos`, las máquinas que se cargan a mano (algunas traen placas). Lo que no está en ninguna lista es máquina o polea.
+  const CON_MANCUERNAS = ['chest.incline_press_db', 'back.row_chest_supported_bench', 'shoulders.press_overhead_db', 'shoulders.press_overhead_db_seated', 'shoulders.lateral_raise_db', 'shoulders.rear_delt_fly',
+    'shoulders.press_neutral_grip', 'biceps.curl_incline', 'functional.bulgarian_db', 'functional.farmer_carry'];
+  const LIBRES = ['quads.lunge', 'quads.bulgarian_split_squat', 'glutes.bulgarian_hip', 'functional.step_up'];
+  const BARRA_SIN_DIBUJO = ['biceps.curl_barbell', 'biceps.curl_ez', 'triceps.close_grip_press'];
+  const CON_DISCOS = ['quads.leg_press', 'quads.squat_hack', 'calves.calf_raise_standing', 'calves.calf_raise_seated', 'shoulders.press_landmine'];
+  VARIANTES.forEach(x => {
+    x.anota = x.pesoCorporal ? 'propio' : x.barra || BARRA_SIN_DIBUJO.includes(x.id) ? 'barra' : CON_MANCUERNAS.includes(x.id) ? 'mancuerna' : LIBRES.includes(x.id) ? 'libre' : CON_DISCOS.includes(x.id) ? 'discos' : x.id === 'chest.fly_cable' ? 'lado' : 'maquina';
+    x.cargas = x.anota === 'mancuerna' ? 2 : 1; // por cuánto se multiplica lo anotado para saber lo que se movió
+  });
+
   const PATRON_POR_ID = {};
   PATRONES.forEach(p => { PATRON_POR_ID[p.id] = p; });
   const VARIANTE_POR_ID = {};

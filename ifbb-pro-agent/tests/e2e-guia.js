@@ -38,7 +38,7 @@ const seed = { profiles: [C.perfil('p1', { name: 'Ana', daysPerWeek: 4 })] };
   await page.waitForFunction(() => document.querySelector('.escena .subidor .comp') && document.querySelector('.escena canvas.m3'));
   // Si el dibujo falla en plena sesión, queda plano y se sigue registrando con el reloj andando
   await page.evaluate(() => { WebGL2RenderingContext.prototype.drawElements = () => { throw new Error('falla a propósito'); }; });
-  await page.waitForTimeout(900); await page.fill('[data-sm-weight]', '10'); await page.click('[data-sm-done]'); await page.waitForFunction(() => document.querySelectorAll('.sm-set.done').length === 2 && !document.querySelector('canvas.m3') && document.querySelector('.escena .subidor .comp'));
+  await page.waitForTimeout(900); await page.fill('[data-sm-weight]', '22'); await page.click('[data-sm-done]'); await page.waitForFunction(() => document.querySelectorAll('.sm-set.done').length === 2 && !document.querySelector('canvas.m3') && document.querySelector('.escena .subidor .comp'));
   const reloj = await page.textContent('#sm-timer-num'); await page.waitForFunction(r => document.querySelector('#sm-timer-num').textContent !== r, reloj);
   await page.click('#sm-close'); await page.click('#sm-finish'); await page.click('#sm-back-to-plan'); await page.waitForSelector('#cielo-dia .comp');
   assert.deepEqual(a.errores, []); await a.cerrar();

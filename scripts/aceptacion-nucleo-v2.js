@@ -242,6 +242,7 @@ const SOLO_TESTS_QUE_SE_QUEDAN = [ // prueban comportamiento real: se conservan
   'sesion.js: `progreso`',
   ...['aplicarZonaMarcada', 'prellenar', 'siguienteAjuste', 'htmlHojaDetalle', 'htmlHojaSalir'].map(n => 'pantallas/sesion.js: `' + n + '`'), // DEC-058: las usa la pantalla por dentro; los tests las prueban sin navegador
   'pantallas/guia.js: `GUARDADO`', 'pantallas/guia.js: `htmlGuia`', 'pantallas/guia.js: `cuadroDe`', // DEC-059: las usa la guía por dentro
+  'pantallas/sesion.js: `pesoRaro`', 'pantallas/tutorial.js: `TUTORIALES`', 'pantallas/tutorial.js: `htmlPaso`', // DEC-074: las usan sus pantallas por dentro; los tests las prueban sin navegador
   'pantallas/sesion.js: `corregirSesionEnCurso`', // DEC-046: la usa `reanudar` por dentro; los tests la prueban sin navegador
 ];
 // Números escritos en el código de core-v2 fuera del registro (se ignoran 0, 1, 2, -1, los índices y los que están en comentarios o cadenas) y funciones exportadas

@@ -12,6 +12,7 @@
  *   - `platos`: su día normal, una lista por comida (DEC-063, js/comidas.js); tampoco se exporta;
  *   - `diario`: lo que comió cada día (DEC-072, js/diario.js); tampoco se exporta;
  *   - `descarga`: la fecha de la última semana de descarga (DEC-057); tampoco se exporta;
+ *   - `guiasVistas`: qué guías de uso ya salieron solas (DEC-074); tampoco se exporta;
  *   - `planGuardado`: el plan guardado de `core-v2/plan.js`.
  * Sin migraciones (DEC-023, DEC-032): un estado ilegible o de otra versión se ignora y se empieza vacío; un plan guardado inválido se descarta y se regenera.
  * La sesión en curso (DEC-015) vive aparte, en su propia clave de `sessionStore.js`, que el corte no cambia: una sesión guardada por el modo anterior no se puede
@@ -46,6 +47,7 @@
       diario: DIARIO.leer(p.diario, leerPlatos),
       ketti: p.ketti && typeof p.ketti === 'object' ? p.ketti : null, // DEC-067: la ropa del compañero; quien la usa la revisa (cumbre/ropa.js)
       descarga: p.descarga && typeof p.descarga === 'object' ? p.descarga : null,
+      guiasVistas: p.guiasVistas && typeof p.guiasVistas === 'object' ? p.guiasVistas : {},
       planGuardado: PLAN.leerPlanGuardado(p.planGuardado), // inválido → null: se regenera con `asegurarPlan`
     };
   }
@@ -82,7 +84,7 @@
   function crearPerfil(datos, opciones) {
     const o = opciones || {};
     if (!o.id || !o.planId) throw new Error('crearPerfil necesita un id y un id de plan');
-    return { id: o.id, createdAt: o.ahora || '', updatedAt: o.ahora || '', data: datos, log: [medicionInicial(datos, o.ahora || '')], workouts: [], sessions: [], painFlags: {}, ajusteDieta: null, cumplimiento: {}, platos: [], diario: {}, ketti: null, descarga: null, planGuardado: PLAN.crearPlan(datos, { id: o.planId, ahora: o.ahora }) };
+    return { id: o.id, createdAt: o.ahora || '', updatedAt: o.ahora || '', data: datos, log: [medicionInicial(datos, o.ahora || '')], workouts: [], sessions: [], painFlags: {}, ajusteDieta: null, cumplimiento: {}, platos: [], diario: {}, ketti: null, descarga: null, guiasVistas: {}, planGuardado: PLAN.crearPlan(datos, { id: o.planId, ahora: o.ahora }) };
   }
 
   // Si el perfil no tiene un plan guardado válido (por ejemplo, el guardado era ilegible), se genera uno. Devuelve true si lo regeneró.

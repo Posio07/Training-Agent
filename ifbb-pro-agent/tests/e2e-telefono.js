@@ -9,6 +9,7 @@ const C = require('./e2e-comun.js');
   const browser = await chromium.launch();
   const ctx = await browser.newContext(Object.assign({}, devices['Pixel 7'], { timezoneId: 'America/Bogota' }));
   const page = await ctx.newPage();
+  await C.saltarTutoriales(page);
   const errores = [];
   page.on('pageerror', e => errores.push(e.message));
   // 9 de la noche del 22 en Bogotá: en UTC ya es el 23.

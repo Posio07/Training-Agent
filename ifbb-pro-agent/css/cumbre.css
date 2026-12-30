@@ -166,6 +166,8 @@ button.franja { cursor: pointer; }
 .franja.desc .cifra { font-size: 3.6rem; line-height: .95; }
 .franja.desc .casi { color: var(--naranja-claro); }
 .mandos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px var(--esp-5) 4px; }
+.anota { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--txt-s); line-height: 1.25; }
+.anota .icon { flex: none; color: var(--naranja-claro); }
 .mando { padding: 6px 8px 12px; border-radius: 20px; background: var(--superficie); text-align: center; }
 .mando .v { display: flex; align-items: baseline; justify-content: center; gap: 4px; font: 600 1.2rem var(--font-display); color: var(--texto-suave); }
 .mando input { width: var(--w, 2ch); min-width: 50px; height: 56px; min-height: 0; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--texto); text-align: center; font: 800 3.5rem/1 var(--font-display); }
@@ -307,6 +309,18 @@ button.franja { cursor: pointer; }
 .premio h3 { margin: 0; font-size: 1.8rem; line-height: 1; }
 .premio p { margin: 0; }
 .premio p:first-child { color: #ffae80; font-weight: var(--peso-fuerte); }
+
+/* ---------- Guías de uso (DEC-074) ---------- */
+#tuto { position: fixed; inset: 0; z-index: var(--z-dialogo); overflow: hidden; }
+.tuto-foco { position: absolute; border-radius: 18px; border: 3px solid var(--naranja-claro); box-shadow: 0 0 0 200vmax var(--velo); }
+.tuto-foco.sin { left: 50%; top: 40%; width: 0; height: 0; border: 0; }
+.tuto-caja { position: absolute; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); max-width: var(--ancho-dialogo); margin: 0 auto; display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 6px 12px; align-items: center; padding: 14px 16px 10px; border-radius: 22px; background: var(--superficie); box-shadow: var(--sombra-flotante); }
+.tuto-caja.arriba { bottom: auto; top: calc(14px + env(safe-area-inset-top)); }
+.tuto-ketti { width: 76px; height: 88px; }
+.tuto-caja h3 { margin: 0 0 4px; font-size: 1.5rem; line-height: 1.05; }
+.tuto-caja p { margin: 0; }
+.tuto-pie { grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.tuto-pie span { margin-right: auto; font-size: var(--txt-s); color: var(--texto-suave); }
 
 @media (prefers-reduced-motion: no-preference) {
   .gran, .seg, .mando .bt button { transition: transform .07s, box-shadow .07s; }

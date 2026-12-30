@@ -8,8 +8,9 @@
   'use strict';
   const { esc } = COMUN;
 
-  function setEditorHtml(attr, id, weight, reps, unit) {
-    return `<form class="set-editor" data-set-editor data-editor-id="${esc(id)}" novalidate>
+  // `ayuda`: qué peso se anota en ese ejercicio (DEC-074).
+  function setEditorHtml(attr, id, weight, reps, unit, ayuda) {
+    return `${ayuda ? `<p class="help">Peso: ${esc(ayuda)}</p>` : ''}<form class="set-editor" data-set-editor data-editor-id="${esc(id)}" novalidate>
       <div class="sm-set-row">
         <div class="fieldwrap"><input type="number" inputmode="decimal" step="any" name="weight" value="${esc(weight)}" aria-label="Peso (${esc(unit)})"><div class="unit">peso (${esc(unit)})</div></div>
         <div class="fieldwrap"><input type="number" inputmode="numeric" step="1" name="reps" value="${esc(reps)}" aria-label="Repeticiones"><div class="unit">reps</div></div>
